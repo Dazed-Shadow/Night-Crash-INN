@@ -49,14 +49,16 @@ function boot(): void {
   const save: SaveData = loadSave()
   const audio = createAudio()
   audio.setEnabled(save.settings.sound)
-  // browsers only allow audio after a gesture; re-arm until the context is actually running
+  // browsers only allow audio after a gesture (iOS counts touchend/click, not pointerdown);
+  // listen on all of them until the context is actually running
+  const GESTURES = ['pointerup', 'touchend', 'click', 'keydown'] as const
   const unlockOnGesture = (): void => {
-    audio.unlock()
-    addEventListener('pointerdown', unlockOnGesture, { once: true })
-    addEventListener('keydown', unlockOnGesture, { once: true })
+    if (audio.running) { for (const g of GESTURES) removeEventListener(g, unlockOnGesture); return }
+    audio.unlock() // synchronous, inside the gesture
+    // resume() settles shortly after; re-check then
+    setTimeout(() => { if (audio.running) for (const g of GESTURES) removeEventListener(g, unlockOnGesture) }, 300)
   }
-  addEventListener('pointerdown', unlockOnGesture, { once: true })
-  addEventListener('keydown', unlockOnGesture, { once: true })
+  for (const g of GESTURES) addEventListener(g, unlockOnGesture)
   const getSettings = (): Settings => save.settings
   const setSettings = (patch: Partial<Settings>): void => {
     const camChanged = patch.camera !== undefined && patch.camera !== save.settings.camera
@@ -207,7 +209,7 @@ function boot(): void {
     fx.onEvents(events, cars, race.playerId)
     audio.onEvents(events, race.playerId, cars, track)
     const live = phase === 'countdown' || phase === 'green'
-    audio.setEngine(live ? player().v / track.def.topSpeed : 0, live ? player().draft : 0)
+    audio.setEngine(live ? player().v / track.def.topSpeed : 0, live ? player().draft : 0, live)
     audio.setScrape(live && player().onWall)
     events.length = 0
     fx.update(dt)

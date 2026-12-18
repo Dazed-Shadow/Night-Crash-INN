@@ -10,7 +10,8 @@ export function engineFreq(speedRatio: number): number {
 
 export type Audio = {
   unlock(): void
-  setEngine(speedRatio: number, draft: number): void
+  readonly running: boolean // the context exists and is running (gesture unlock succeeded)
+  setEngine(speedRatio: number, draft: number, active?: boolean): void
   setScrape(on: boolean): void
   onEvents(events: SimEvent[], playerId: number, cars: CarState[], track: Track): void
   setEnabled(on: boolean): void
@@ -24,7 +25,13 @@ const FAR_VOLUME = 0.6 // volume scale for a non-player event at zero distance
 const MAX_ONE_SHOTS = 4
 const SMOOTH = 0.06 // setTargetAtTime time constant, seconds
 
-export function createAudio(): Audio {
+type Opts = { makeContext?: () => AudioContext }
+
+// Skip a param update when the change is tiny, unless it has been quiet for STALE seconds.
+const STALE = 0.5
+type Guard = { v: number; t: number }
+
+export function createAudio(opts: Opts = {}): Audio {
   let ctx: AudioContext | null = null
   let master: GainNode
   let engineOsc: OscillatorNode[] = []
@@ -34,7 +41,19 @@ export function createAudio(): Audio {
   let noise: AudioBuffer
   let enabled = true
   let paused = false
-  let oneShots = 0
+  let oneShots = 0 // live one-shot nodes (a crash is two)
+  let scrapeOn = false
+  const gFreq: Guard = { v: NaN, t: -1 }
+  const gFilter: Guard = { v: NaN, t: -1 }
+  const gGain: Guard = { v: NaN, t: -1 }
+
+  // true when the value should be sent now; records it
+  const due = (g: Guard, v: number, eps: number, now: number): boolean => {
+    if (Math.abs(v - g.v) < eps && now - g.t < STALE) return false
+    g.v = v
+    g.t = now
+    return true
+  }
 
   const running = (): boolean => !!ctx && enabled && !paused && ctx.state === 'running'
 
@@ -118,7 +137,7 @@ export function createAudio(): Audio {
 
   function play(kind: SimEvent['kind'], vol: number): void {
     const c = ctx!
-    if (oneShots >= MAX_ONE_SHOTS) return
+    if (oneShots + (kind === 'crash' ? 2 : 1) > MAX_ONE_SHOTS) return
     if (kind === 'crash') {
       noiseShot(c, 0.9 * vol, 0.35, 'lowpass', 1400)
       thump(c, 1.0 * vol)
@@ -129,10 +148,10 @@ export function createAudio(): Audio {
 
   return {
     unlock() {
-      if (typeof AudioContext === 'undefined') return
+      if (!opts.makeContext && typeof AudioContext === 'undefined') return
       if (!ctx) {
         try {
-          ctx = new AudioContext()
+          ctx = opts.makeContext ? opts.makeContext() : new AudioContext()
           build(ctx)
         } catch {
           ctx = null
@@ -142,17 +161,22 @@ export function createAudio(): Audio {
       if (paused) { void ctx.suspend().catch(() => {}); return }
       void ctx.resume().catch(() => {})
     },
-    setEngine(speedRatio, draft) {
+    get running() { return !!ctx && ctx.state === 'running' },
+    setEngine(speedRatio, draft, active = true) {
       if (!ctx) return
       const t = ctx.currentTime
       const r = Math.min(1, Math.max(0, speedRatio))
       const dr = Math.min(1, Math.max(0, draft))
-      for (const o of engineOsc) o.frequency.setTargetAtTime(engineFreq(r), t, SMOOTH)
-      engineFilter.frequency.setTargetAtTime(380 + 700 * r + 900 * dr, t, SMOOTH)
-      engineGain.gain.setTargetAtTime(0.05 + 0.1 * r, t, SMOOTH)
+      const f = engineFreq(r)
+      if (due(gFreq, f, 0.5, t)) for (const o of engineOsc) o.frequency.setTargetAtTime(f, t, SMOOTH)
+      const flt = 380 + 700 * r + 900 * dr
+      if (due(gFilter, flt, 20, t)) engineFilter.frequency.setTargetAtTime(flt, t, SMOOTH)
+      const g = active ? 0.05 + 0.1 * r : 0
+      if (due(gGain, g, 0.005, t)) engineGain.gain.setTargetAtTime(g, t, SMOOTH)
     },
     setScrape(on) {
-      if (!ctx) return
+      if (!ctx || on === scrapeOn) return
+      scrapeOn = on
       scrapeGain.gain.setTargetAtTime(on ? 0.35 : 0, ctx.currentTime, 0.03)
     },
     onEvents(events, playerId, cars, track) {
