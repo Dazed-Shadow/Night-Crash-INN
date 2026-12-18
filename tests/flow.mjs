@@ -1,0 +1,116 @@
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+
+const URL_ = process.env.GAME_URL ?? 'http://127.0.0.1:5175/'
+const shot = (p, n) => p.screenshot({ path: `reports/flow-${n}.jpg`, type: 'jpeg', quality: 70 })
+const state = (p) => p.evaluate(() => window.__RACE_DEBUG__.state())
+
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-swiftshader'] })
+const errors = []
+try {
+  // warm the dev server so first-compile time is not counted against the 10 s budget
+  const warm = await browser.newPage()
+  await warm.goto(URL_)
+  await warm.waitForFunction(() => window.__RACE_DEBUG__?.ready())
+  await warm.close()
+
+  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
+  const p = await ctx.newPage()
+  p.on('pageerror', (e) => errors.push('pageerror: ' + e))
+  p.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()) })
+
+  const t0 = Date.now()
+  await p.goto(URL_)
+  await p.fill('input[placeholder="Driver name"]', 'Ace')
+  await shot(p, '1-first-launch')
+  await p.tap('text=Start your engines')
+  await p.waitForFunction(() => window.__RACE_DEBUG__.state().phase === 'countdown')
+  const card = p.locator('#control-card')
+  await card.waitFor({ state: 'visible' })
+  assert.match(await card.innerText(), /Hold left or right side to steer/)
+  await shot(p, '2-countdown')
+  await p.waitForFunction(() => window.__RACE_DEBUG__.state().phase === 'green', null, { timeout: 15000 })
+  const toGreen = Date.now() - t0
+  console.log(`time to green: ${toGreen} ms`)
+  assert(toGreen < 10000, `time to green ${toGreen} ms must be < 10000`)
+  assert(await card.isHidden(), 'control card hidden after green')
+
+  // hold the right half for 2 s
+  const cdp = await ctx.newCDPSession(p)
+  const pt = [{ x: 700, y: 200, id: 1 }]
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt })
+  await p.waitForTimeout(2000)
+  const s = await state(p)
+  await shot(p, '3-racing')
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  assert(s.mph > 0, `mph ${s.mph} > 0`)
+  assert.match(await p.locator('.hud-lap').innerText(), /^LAP 1\/10$/)
+  console.log('state after hold:', JSON.stringify(s), 'HUD:', (await p.locator('.hud').innerText()).replace(/\n/g, ' | '))
+
+  // phone interrupted: hidden -> pause card, never auto-resumes
+  const hide = (v) => p.evaluate((vis) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => vis })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, v)
+  await hide('hidden')
+  await hide('hidden') // idempotent: a second event must not stack a second card
+  assert.equal((await state(p)).paused, true)
+  await p.locator('.screen.pause').waitFor({ state: 'visible' })
+  assert.equal(await p.locator('.screen.pause .panel').count(), 1)
+  await hide('visible')
+  assert.equal((await state(p)).paused, true, 'still paused after returning')
+  await shot(p, '4-pause')
+  await p.tap('text=Resume')
+  assert.equal((await state(p)).paused, false)
+  assert(await p.locator('.screen.pause').isHidden())
+
+  // rotate to portrait and back
+  await p.setViewportSize({ width: 390, height: 844 })
+  await p.locator('#rotate-card').waitFor({ state: 'visible' })
+  assert.match(await p.locator('#rotate-card').innerText(), /Turn your phone sideways to race/)
+  assert.equal((await state(p)).paused, true)
+  await shot(p, '5-rotate')
+  await p.setViewportSize({ width: 844, height: 390 })
+  await p.locator('#rotate-card').waitFor({ state: 'hidden' })
+  await p.locator('.screen.pause').waitFor({ state: 'visible' })
+  assert.equal((await state(p)).paused, true)
+  await p.tap('text=Resume')
+  assert.equal((await state(p)).paused, false)
+
+  // settings from the pause card (Escape pauses, card Settings opens the layer)
+  await p.keyboard.press('Escape')
+  await p.locator('.screen.pause').waitFor({ state: 'visible' })
+  await p.tap('.screen.pause >> text=Settings')
+  await p.locator('#settings-card').waitFor({ state: 'visible' })
+  await p.tap('#settings-card >> text=Hood')
+  const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('race_time_save_v1')))
+  assert.equal(saved.settings.camera, 'hood')
+  await shot(p, '6-settings')
+  await p.tap('#settings-card >> text=Chase')
+  await p.tap('#settings-card >> text=Back')
+  await p.tap('text=Resume')
+
+  // finish the race
+  await p.evaluate(() => window.__RACE_DEBUG__.finishRace())
+  await p.waitForFunction(() => window.__RACE_DEBUG__.state().phase === 'results', null, { timeout: 15000 })
+  await p.locator('.res-row').first().waitFor()
+  assert.equal(await p.locator('.res-row').count(), 16)
+  assert.equal(await p.locator('.res-row.you').count(), 1)
+  await shot(p, '7-results')
+  const bests = await p.evaluate(() => JSON.parse(localStorage.getItem('race_time_save_v1')).bests)
+  assert(Number.isInteger(bests.short), 'best finish saved')
+  await p.tap('text=Race again')
+  assert.equal((await state(p)).phase, 'countdown')
+  await shot(p, '8-race-again')
+
+  // reload: name persisted, straight to the countdown
+  await p.reload()
+  await p.waitForFunction(() => window.__RACE_DEBUG__?.ready())
+  assert.equal(await p.locator('input[placeholder="Driver name"]').count(), 0)
+  assert.equal((await state(p)).phase, 'countdown')
+
+  assert.deepEqual(errors, [], 'no page or console errors')
+  console.log('flow ok; screenshots in reports/flow-*.jpg')
+} finally {
+  await browser.close()
+}
