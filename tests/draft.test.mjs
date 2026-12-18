@@ -34,3 +34,23 @@ test('a close follower pushes the leader (tandem) and alongside slows (side draf
   const a = newCar(0, 100, -1.5, look), b = newCar(1, 101, 1.5, look); tick([a, b], 0.5)
   assert(a.draftBonus < 0 && b.draftBonus < 0)
 })
+
+test('a gradual pull-out (small per-tick steps) fires exactly one slingshot', () => {
+  const ev = []; const [l, f] = pair(8, 0); tick([l, f], 3)
+  for (let i = 0; i < 120; i++) { f.x += 4 * DT; updateDraft([l, f], t, DT, ev); if (f.x >= 3) break }
+  assert(f.x >= 3)
+  assert.equal(ev.filter(e => e.kind === 'slingshot' && e.a === 1).length, 1)
+  assert(f.slingshot > 0)
+})
+
+test('drifting back into line after a partial pull-out fires nothing', () => {
+  const ev = []; const [l, f] = pair(8, 0); tick([l, f], 3)
+  f.x = 1.6; tick([l, f], 0.2, ev); f.x = 0; tick([l, f], 0.2, ev)
+  assert.equal(ev.length, 0); assert.equal(f.draft, 1)
+})
+
+test('draft works across the start/finish wrap', () => {
+  const lead = newCar(0, 2, 0, look), f = newCar(1, t.length + 2 - 5.2 - 8, 0, look)
+  tick([lead, f], 3)
+  assert.equal(f.draft, 1)
+})
