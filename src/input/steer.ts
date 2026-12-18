@@ -56,3 +56,23 @@ export function tiltSteer(gamma: number, beta: number, angle: 0 | 90 | -90 | 180
 export function toTrackSteer(screen: number): number {
   return screen
 }
+
+export type Source = { steer: number; brake: boolean; throttle?: number }
+
+// Merge rule: largest |steer| wins; brake from any source; throttle per auto-throttle setting.
+export function mergeInputs(
+  sources: readonly Source[],
+  autoThrottle: boolean,
+  touchSeen: boolean,
+): { steer: number; throttle: number; brake: boolean } {
+  let steer = 0
+  let brake = false
+  let srcThrottle = 0
+  for (const s of sources) {
+    if (Math.abs(s.steer) > Math.abs(steer)) steer = s.steer
+    if (s.brake) brake = true
+    srcThrottle = Math.max(srcThrottle, s.throttle ?? 0)
+  }
+  const throttle = brake ? 0 : autoThrottle ? 1 : Math.max(srcThrottle, touchSeen ? 1 : 0)
+  return { steer: toTrackSteer(steer), throttle, brake }
+}

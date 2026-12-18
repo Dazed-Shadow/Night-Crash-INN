@@ -88,3 +88,23 @@ test('tilt: granted with events succeeds without fallback', async () => {
   assert.equal(await requestTiltWith({ waitForOrientation: orientOk }, () => fb++), true) // no permission API (Android)
   assert.equal(fb, 0)
 })
+
+import { mergeInputs } from '../src/input/steer.ts'
+
+test('mergeInputs: largest |steer| wins, brake from any, throttle rules', () => {
+  assert.equal(mergeInputs([{ steer: 0.3, brake: false }, { steer: -0.8, brake: false }], true, false).steer, -0.8)
+  assert.equal(mergeInputs([{ steer: 0.5, brake: false }, { steer: 0, brake: true }], true, false).brake, true)
+  assert.equal(mergeInputs([{ steer: 0, brake: false }], true, false).throttle, 1)
+  assert.equal(mergeInputs([{ steer: 0, brake: true }], true, false).throttle, 0)
+  assert.equal(mergeInputs([{ steer: 0, brake: false, throttle: 0.4 }, { steer: 0, brake: false, throttle: 0.7 }], false, false).throttle, 0.7)
+  assert.equal(mergeInputs([{ steer: 0, brake: false }], false, false).throttle, 0)
+  assert.equal(mergeInputs([{ steer: 0, brake: false }], false, true).throttle, 1)
+  assert.equal(mergeInputs([{ steer: 0, brake: true, throttle: 1 }], false, true).throttle, 0)
+})
+
+test('tiltSteer portrait uses gamma; 180 flips sign', () => {
+  assert.equal(tiltSteer(25, 99, 0), 1)
+  assert.equal(tiltSteer(-12.5, 99, 0), -0.5)
+  assert.equal(tiltSteer(25, 99, 180), -1)
+  assert.equal(Math.abs(tiltSteer(0, 25, 180)), 0)
+})

@@ -1,6 +1,6 @@
 import type { InputState } from '../sim/types.ts'
 import type { Settings } from '../core/storage.ts'
-import { touchSteer, keyboardSteer, gamepadSteer, tiltSteer, toTrackSteer } from './steer.ts'
+import { touchSteer, keyboardSteer, gamepadSteer, tiltSteer, mergeInputs } from './steer.ts'
 
 export const TILT_FALLBACK_NOTICE = "Tilt isn't available, using touch steering."
 
@@ -69,7 +69,8 @@ export function createInput(
     const b = document.createElement('button')
     b.type = 'button'
     b.textContent = label
-    b.disabled = disabled
+    if (disabled) b.setAttribute('aria-disabled', 'true')
+    b.dataset.zone = label === 'BRAKE' ? 'brake' : 'item'
     b.style.cssText = `position:absolute;bottom:16px;${side}:16px;min-width:72px;min-height:72px;border-radius:50%;` +
       `border:2px solid ${color};background:rgba(11,23,38,0.55);color:${color};font:700 14px system-ui,sans-serif;` +
       `touch-action:none;opacity:${disabled ? 0.35 : 1};`
@@ -105,16 +106,24 @@ export function createInput(
   root.addEventListener('touchcancel', onCancel, opt)
 
   // --- keyboard ---
+  const isTyping = (t: EventTarget | null) => {
+    const el = t as HTMLElement | null
+    return !!el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable)
+  }
   const onKeyDown = (e: KeyboardEvent) => {
+    if (isTyping(e.target)) return
     if (e.code === 'KeyC' && !e.repeat) camToggle = true
     keys.add(e.code)
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
   }
   const onKeyUp = (e: KeyboardEvent) => { keys.delete(e.code) }
   const onBlur = () => { keys.clear(); tracker.clear() }
+  const onVis = () => { if (document.visibilityState === 'hidden') onBlur() }
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
   window.addEventListener('blur', onBlur)
+  window.addEventListener('pagehide', onBlur)
+  document.addEventListener('visibilitychange', onVis)
 
   // --- tilt ---
   const onOrient = (e: DeviceOrientationEvent) => {
@@ -167,17 +176,15 @@ export function createInput(
       ? tiltSteer(gamma, beta, screenAngle())
       : touchSteer(tracker.points(), root.clientWidth || window.innerWidth, tracker.buttons())
 
-    // Largest |steer| wins.
-    let steer = primary
-    if (Math.abs(kb.steer) > Math.abs(steer)) steer = kb.steer
-    if (Math.abs(gp.steer) > Math.abs(steer)) steer = gp.steer
-
-    const brake = tracker.braking() || kb.brake || gp.brake
-
-    let throttle: number
-    if (brake) throttle = 0
-    else if (settings.autoThrottle) throttle = 1
-    else throttle = Math.max(kb.throttle, gp.throttle, touchSeen ? 1 : 0)
+    const merged = mergeInputs(
+      [
+        { steer: primary, brake: tracker.braking() },
+        { steer: kb.steer, brake: kb.brake, throttle: kb.throttle },
+        { steer: gp.steer, brake: gp.brake, throttle: gp.throttle },
+      ],
+      settings.autoThrottle,
+      touchSeen,
+    )
 
     let cam = camToggle
     camToggle = false
@@ -185,7 +192,7 @@ export function createInput(
     if (yNow && !padYDown) cam = true
     padYDown = yNow
 
-    return { steer: toTrackSteer(steer), throttle, brake, camToggle: cam }
+    return { ...merged, camToggle: cam }
   }
 
   const dispose = () => {
@@ -196,6 +203,8 @@ export function createInput(
     window.removeEventListener('keydown', onKeyDown)
     window.removeEventListener('keyup', onKeyUp)
     window.removeEventListener('blur', onBlur)
+    window.removeEventListener('pagehide', onBlur)
+    document.removeEventListener('visibilitychange', onVis)
     window.removeEventListener('deviceorientation', onOrient)
     tracker.clear()
     keys.clear()
