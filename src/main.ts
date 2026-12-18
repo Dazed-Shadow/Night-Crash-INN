@@ -16,6 +16,7 @@ import { buildTrackMesh } from './render/trackMesh.ts'
 import { applyCarLod, buildCar, placeCar } from './render/carMesh.ts'
 import { resetCamera, updateCamera } from './render/camera.ts'
 import { createFx } from './render/fx.ts'
+import { createAudio } from './audio/audio.ts'
 import { createQualityGovernor, QUALITY_DENSITY } from './render/quality.ts'
 import { createHud } from './ui/hud.ts'
 import { createControlCard } from './ui/controlCard.ts'
@@ -46,11 +47,22 @@ if (new URLSearchParams(location.search).get('view') === 'track') {
 
 function boot(): void {
   const save: SaveData = loadSave()
+  const audio = createAudio()
+  audio.setEnabled(save.settings.sound)
+  // browsers only allow audio after a gesture; re-arm until the context is actually running
+  const unlockOnGesture = (): void => {
+    audio.unlock()
+    addEventListener('pointerdown', unlockOnGesture, { once: true })
+    addEventListener('keydown', unlockOnGesture, { once: true })
+  }
+  addEventListener('pointerdown', unlockOnGesture, { once: true })
+  addEventListener('keydown', unlockOnGesture, { once: true })
   const getSettings = (): Settings => save.settings
   const setSettings = (patch: Partial<Settings>): void => {
     const camChanged = patch.camera !== undefined && patch.camera !== save.settings.camera
     Object.assign(save.settings, patch)
     writeSave(save)
+    if (patch.sound !== undefined) audio.setEnabled(patch.sound)
     if (camChanged) resetCamera(kit.camera)
   }
 
@@ -175,6 +187,11 @@ function boot(): void {
     render: () => paint(),
   })
   loop.onHidden = () => pauseGame()
+  // every pause path (hidden, button, Escape, rotate) goes through loop.pause/resume, so audio follows them here
+  const loopPause = loop.pause.bind(loop)
+  const loopResume = loop.resume.bind(loop)
+  loop.pause = () => { loopPause(); audio.suspend() }
+  loop.resume = () => { loopResume(); audio.resume() }
 
   function paint(): void {
     const now = performance.now()
@@ -188,6 +205,10 @@ function boot(): void {
     for (let i = 0; i < cars.length; i++) placeCar(groups[i], track.frameInto(frame, cars[i].s, cars[i].x), cars[i])
     updateCamera(kit.camera, track, player(), save.settings.camera, dt)
     fx.onEvents(events, cars, race.playerId)
+    audio.onEvents(events, race.playerId, cars, track)
+    const live = phase === 'countdown' || phase === 'green'
+    audio.setEngine(live ? player().v / track.def.topSpeed : 0, live ? player().draft : 0)
+    audio.setScrape(live && player().onWall)
     events.length = 0
     fx.update(dt)
     const [sx, sy] = fx.shakeOffset()
@@ -252,6 +273,7 @@ function boot(): void {
     closeScreen = showFirstLaunch(el('screen'), (name) => {
       save.driverName = name
       writeSave(save)
+      audio.unlock()
       closeScreen()
       phase = 'countdown'
       count.show()
