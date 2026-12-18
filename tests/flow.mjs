@@ -38,12 +38,15 @@ try {
   // hold the right half for 2 s
   const cdp = await ctx.newCDPSession(p)
   const pt = [{ x: 700, y: 200, id: 1 }]
+  const x0 = (await state(p)).playerX
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt })
   await p.waitForTimeout(2000)
   const s = await state(p)
   await shot(p, '3-racing')
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   assert(s.mph > 0, `mph ${s.mph} > 0`)
+  // right half -> touchSteer +1 -> car.vx = steer*STEER_MAX, so x increases (+x is the track's right)
+  assert(s.playerX > x0 + 0.1, `player x moved toward +x: ${x0} -> ${s.playerX}`)
   assert.match(await p.locator('.hud-lap').innerText(), /^LAP 1\/10$/)
   console.log('state after hold:', JSON.stringify(s), 'HUD:', (await p.locator('.hud').innerText()).replace(/\n/g, ' | '))
 
@@ -90,15 +93,74 @@ try {
   await p.tap('#settings-card >> text=Back')
   await p.tap('text=Resume')
 
-  // finish the race
-  await p.evaluate(() => window.__RACE_DEBUG__.finishRace())
-  await p.waitForFunction(() => window.__RACE_DEBUG__.state().phase === 'results', null, { timeout: 15000 })
-  await p.locator('.res-row').first().waitFor()
+  // stacking across triggers: pause button, hidden, Escape must never stack cards
+  const cards = () => p.locator('.screen.pause:visible .panel').count()
+  await p.tap('.hud-pause')
+  assert.equal(await cards(), 1)
+  await hide('hidden')
+  assert.equal(await cards(), 1, 'hidden while paused does not stack')
+  await hide('visible')
+  await p.keyboard.press('Escape') // card up -> resume
+  assert.equal(await cards(), 0)
+  assert.equal((await state(p)).paused, false)
+  await p.keyboard.press('Escape')
+  await hide('hidden')
+  assert.equal(await cards(), 1, 'Escape + hidden leave exactly one card')
+  await hide('visible')
+  await p.tap('.screen.pause >> text=Restart')
+  assert.equal(await cards(), 0)
+  let st = await state(p)
+  assert.equal(st.phase, 'countdown')
+  assert.equal(st.paused, false)
+
+  // rotate during the countdown: paused, countdown frozen, pause card on return
+  await p.setViewportSize({ width: 390, height: 844 })
+  await p.locator('#rotate-card').waitFor({ state: 'visible' })
+  const c0 = (await state(p)).countdown
+  await p.waitForTimeout(600)
+  const c1 = await state(p)
+  assert.equal(c1.paused, true)
+  assert.equal(c1.countdown, c0, 'countdown does not advance while paused')
+  await p.setViewportSize({ width: 844, height: 390 })
+  await p.locator('.screen.pause').waitFor({ state: 'visible' })
+  assert.equal(await cards(), 1)
+  await p.tap('text=Resume')
+
+  // five full races: no growth in GPU geometries/textures across Race again
+  const mem = () => p.evaluate(() => window.__RACE_DEBUG__.renderInfo())
+  const memAfter = []
+  for (let n = 1; n <= 5; n++) {
+    await p.waitForFunction(() => window.__RACE_DEBUG__.state().phase === 'green', null, { timeout: 15000 })
+    await p.evaluate(() => window.__RACE_DEBUG__.finishRace())
+    await p.waitForFunction(() => window.__RACE_DEBUG__.state().phase === 'results', null, { timeout: 15000 })
+    await p.locator('.res-row').first().waitFor()
+    if (n === 1) {
+      assert.equal(await p.locator('.res-row').count(), 16)
+      assert.equal(await p.locator('.res-row.you').count(), 1)
+      await shot(p, '7-results')
+      const bests = await p.evaluate(() => JSON.parse(localStorage.getItem('race_time_save_v1')).bests)
+      assert(Number.isInteger(bests.short), 'best finish saved')
+      assert.match(await p.locator('.hud-lap').innerText(), /^LAP 10\/10$/)
+    }
+    await p.waitForTimeout(300)
+    memAfter.push(await mem())
+    if (n < 5) {
+      await p.tap('text=Race again')
+      assert.equal((await state(p)).phase, 'countdown')
+    }
+  }
+  console.log('memory per race:', memAfter.map((m) => `${m.geometries}g/${m.textures}t`).join(' '))
+  assert(Math.abs(memAfter[4].geometries - memAfter[0].geometries) <= 2, 'geometries stable')
+  assert(Math.abs(memAfter[4].textures - memAfter[0].textures) <= 2, 'textures stable')
+
+  // rotate on the results screen: results stay up
+  await p.setViewportSize({ width: 390, height: 844 })
+  await p.locator('#rotate-card').waitFor({ state: 'visible' })
+  await p.setViewportSize({ width: 844, height: 390 })
+  await p.locator('#rotate-card').waitFor({ state: 'hidden' })
+  assert.equal((await state(p)).phase, 'results')
   assert.equal(await p.locator('.res-row').count(), 16)
-  assert.equal(await p.locator('.res-row.you').count(), 1)
-  await shot(p, '7-results')
-  const bests = await p.evaluate(() => JSON.parse(localStorage.getItem('race_time_save_v1')).bests)
-  assert(Number.isInteger(bests.short), 'best finish saved')
+  assert(await p.locator('.screen.pause').isHidden())
   await p.tap('text=Race again')
   assert.equal((await state(p)).phase, 'countdown')
   await shot(p, '8-race-again')

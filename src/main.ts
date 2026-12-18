@@ -86,6 +86,10 @@ function boot(): void {
   let lastDraw = 0
   let hudFrame = 0
 
+  // the first mesh in a car's high group is its own vertex-coloured body; the decal quad geometry is shared
+  const bodyGeo = (g: THREE.Group): THREE.BufferGeometry | undefined =>
+    ((g.userData.high as THREE.Group).children[0] as THREE.Mesh | undefined)?.geometry
+
   const disposeCars = (): void => {
     for (const g of groups) {
       kit.scene.remove(g)
@@ -93,7 +97,7 @@ function boot(): void {
         const m = o as THREE.Mesh
         if (!m.isMesh) return
         // bodies and decal sprites are per car; the low box geometry and its material are shared
-        if (m.geometry && m.parent === (g.userData.high as THREE.Object3D)) m.geometry.dispose()
+        if (m.geometry && m.geometry === bodyGeo(g)) m.geometry.dispose()
         const mat = m.material as THREE.MeshBasicMaterial
         if (mat && mat.map) { mat.map.dispose(); mat.dispose() }
       })
@@ -118,6 +122,7 @@ function boot(): void {
     count.setStep(0)
     hud.show()
     hudFrame = 0
+    updateHud()
   }
 
   const player = () => race.world.cars[race.playerId]
@@ -198,18 +203,19 @@ function boot(): void {
     else if (phase === 'green' && race.world.time < GREEN_LINGER) count.setStep(3)
     else if (phase !== 'firstLaunch') { count.setStep(-1) }
 
-    if (++hudFrame % 6 === 0 && phase !== 'firstLaunch') {
-      const p = player()
-      hud.update({
-        pos: `P${posOf()}/${cars.length}`,
-        lap: `LAP ${lapOf()}/${SHORT_TRACK.laps}`,
-        mph: Math.round(p.v * MPH),
-        draft: p.draft,
-        slingshot: p.slingshot > 0,
-        pips: Math.ceil(p.damage * 5 - 1e-9),
-        rumble: p.edgeWarn || p.onWall || p.onApron,
-      })
-    }
+    if (++hudFrame % 6 === 0 && phase !== 'firstLaunch' && phase !== 'results') updateHud()
+  }
+  function updateHud(): void {
+    const p = player()
+    hud.update({
+      pos: `P${posOf()}/${race.world.cars.length}`,
+      lap: `LAP ${lapOf()}/${SHORT_TRACK.laps}`,
+      mph: Math.round(p.v * MPH),
+      draft: p.draft,
+      slingshot: p.slingshot > 0,
+      pips: Math.ceil(p.damage * 5 - 1e-9),
+      rumble: p.edgeWarn || p.onWall || p.onApron,
+    })
   }
   // redraw the frozen scene (after resize or when a card opens) without advancing anything
   function paintOnce(): void {
@@ -263,7 +269,7 @@ function boot(): void {
     if (inPortrait()) {
       loop.pause()
       ov.showRotate()
-    } else {
+    } else if (isTouch) {
       ov.hideRotate()
       if (racing()) { loop.pause(); showPauseCard() } else loop.resume()
     }
@@ -294,6 +300,8 @@ function boot(): void {
       quality: kit.level,
       paused: loop.paused,
       seed,
+      countdown: race.countdown,
+      playerX: p.x,
     }
   })
   registerDebug('finishRace', () => {
@@ -306,6 +314,8 @@ function boot(): void {
     calls: kit.renderer.info.render.calls,
     triangles: kit.renderer.info.render.triangles,
     level: kit.level,
+    geometries: kit.renderer.info.memory.geometries,
+    textures: kit.renderer.info.memory.textures,
   }))
   registerDebug('setQuality', (l: number) => applyLevel(l))
 }

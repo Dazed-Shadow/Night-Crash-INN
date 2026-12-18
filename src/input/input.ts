@@ -18,9 +18,20 @@ export function createTouchTracker() {
     },
     end(id: number) { pts.delete(id) },
     cancel(id: number) { pts.delete(id) },
-    points(): Point[] { return [...pts.values()].map(({ x, y, id }) => ({ x, y, id })) },
-    buttons(): { id: number }[] { return [...pts.values()].filter((p) => p.zone).map((p) => ({ id: p.id })) },
-    braking(): boolean { return [...pts.values()].some((p) => p.zone === 'brake') },
+    points(): Point[] {
+      const out: Point[] = []
+      for (const p of pts.values()) out.push({ x: p.x, y: p.y, id: p.id })
+      return out
+    },
+    buttons(): { id: number }[] {
+      const out: { id: number }[] = []
+      for (const p of pts.values()) if (p.zone) out.push({ id: p.id })
+      return out
+    },
+    braking(): boolean {
+      for (const p of pts.values()) if (p.zone === 'brake') return true
+      return false
+    },
     clear() { pts.clear() },
   }
 }
@@ -71,7 +82,7 @@ export function createInput(
     b.textContent = label
     if (disabled) b.setAttribute('aria-disabled', 'true')
     b.dataset.zone = label === 'BRAKE' ? 'brake' : 'item'
-    b.style.cssText = `position:absolute;bottom:16px;${side}:16px;min-width:72px;min-height:72px;border-radius:50%;` +
+    b.style.cssText = `position:absolute;bottom:max(16px,env(safe-area-inset-bottom));${side}:max(16px,env(safe-area-inset-${side}));min-width:72px;min-height:72px;border-radius:50%;` +
       `border:2px solid ${color};background:rgba(11,23,38,0.55);color:${color};font:700 14px system-ui,sans-serif;` +
       `touch-action:none;opacity:${disabled ? 0.35 : 1};`
     return b

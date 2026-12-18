@@ -63,6 +63,13 @@ export function createRace(opts: { track: TrackDef; seed: number; playerGrid: nu
 
   const distance = (i: number) => cars[i].lap * track.length + cars[i].s
   const live = (): number[] => cars.map(c => c.id).sort((a, b) => distance(b) - distance(a) || a - b)
+  // leader id without allocating (called every tick); ties break to the lowest id like live()
+  const leaderId = (): number => {
+    let best = 0
+    for (let i = 1; i < cars.length; i++) if (distance(i) > distance(best)) best = i
+    return best
+  }
+  const inputs: InputState[] = new Array(cars.length)
   let frozen: number[] | null = null
   let frozenLaps: number[] = []
 
@@ -79,10 +86,9 @@ export function createRace(opts: { track: TrackDef; seed: number; playerGrid: nu
         race.phase = 'green'
         return
       }
-      const inputs = cars.map(c => (c.id === playerSlot ? player : aiInput(c, world, rng, pace[c.id])))
+      for (let i = 0; i < cars.length; i++) inputs[i] = i === playerSlot ? player : aiInput(cars[i], world, rng, pace[i])
       stepWorld(world, inputs, dt)
-      const leader = live()[0]
-      if (cars[leader].lap >= opts.track.laps) {
+      if (cars[leaderId()].lap >= opts.track.laps) {
         frozen = live()
         frozenLaps = cars.map(c => Math.max(0, c.lap))
         race.phase = 'finished'
