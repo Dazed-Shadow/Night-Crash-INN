@@ -26,8 +26,14 @@ function shiftX(car: CarState, dx: number, track: Track): void {
   car.x = Math.max(lo, Math.min(hi, car.x + dx))
 }
 
-function swipe(car: CarState): void {
-  car.v *= 1 - T.SWIPE_LOSS
+// non-crash contact never takes a car below the floor (unless it was already below it)
+function loseSpeed(car: CarState, track: Track, v: number): void {
+  const floor = T.FLOOR * track.def.topSpeed
+  car.v = Math.max(v, Math.min(floor, car.v))
+}
+
+function swipe(car: CarState, track: Track): void {
+  loseSpeed(car, track, car.v * (1 - T.SWIPE_LOSS))
   addDamage(car, T.SWIPE_DAMAGE)
 }
 
@@ -37,17 +43,33 @@ export function createContactTracker(): { resolve(cars: CarState[], track: Track
   // last tick's signed gap per pair, keyed by car ids
   const last = new Map<string, Seen>()
 
-  function resolvePair(a: CarState, b: CarState, track: Track, events: SimEvent[]): void {
+  function resolvePair(a: CarState, b: CarState, track: Track, events: SimEvent[], fresh: boolean): void {
     const d = fwd(track, a, b) // > 0: b is ahead of a
     const dx = b.x - a.x
     const rear = Math.abs(d) / T.CAR_LEN > Math.abs(dx) / T.CAR_W
+
+    if (!fresh) {
+      // sustained contact: separate and remove the closing velocity only; no penalty, no event
+      separate(a, b, d, dx, rear, track)
+      if (rear) {
+        const leader = d > 0 ? b : a
+        const follower = d > 0 ? a : b
+        loseSpeed(follower, track, Math.min(follower.v, leader.v))
+      } else {
+        const low = dx >= 0 ? a : b
+        const high = low === a ? b : a
+        low.vx = Math.min(low.vx, 0)
+        high.vx = Math.max(high.vx, 0)
+      }
+      return
+    }
 
     if (a.spin > 0 || b.spin > 0) {
       // R4: a spinning car cannot be crashed again; separation plus a speed loss for the other car
       separate(a, b, d, dx, rear, track)
       if (a.spin > 0 && b.spin > 0) return
       const other = a.spin > 0 ? b : a
-      other.v *= 1 - T.SWIPE_LOSS
+      loseSpeed(other, track, other.v * (1 - T.SWIPE_LOSS))
       events.push({ kind: 'sideswipe', a: a.id, b: b.id })
       return
     }
@@ -70,8 +92,8 @@ export function createContactTracker(): { resolve(cars: CarState[], track: Track
         follower.v -= 0.5 * closing
         events.push({ kind: 'bumpDraft', a: leader.id, b: follower.id })
       } else {
-        swipe(leader)
-        swipe(follower)
+        swipe(leader, track)
+        swipe(follower, track)
         events.push({ kind: 'sideswipe', a: leader.id, b: follower.id })
       }
       return
@@ -90,8 +112,8 @@ export function createContactTracker(): { resolve(cars: CarState[], track: Track
       applyCrash(victim, track)
       events.push({ kind: 'crash', a: victim.id, b: hitter.id })
     } else {
-      swipe(a)
-      swipe(b)
+      swipe(a, track)
+      swipe(b, track)
       events.push({ kind: 'sideswipe', a: a.id, b: b.id })
     }
   }
@@ -121,7 +143,7 @@ export function createContactTracker(): { resolve(cars: CarState[], track: Track
           const d = fwd(track, a, b)
           const dx = Math.abs(b.x - a.x)
           const overlap = Math.abs(d) < T.CAR_LEN && dx < T.CAR_W
-          if (overlap) resolvePair(a, b, track, events)
+          if (overlap) resolvePair(a, b, track, events, !prev?.touched)
           if (
             prev && !overlap && !prev.touched &&
             Math.abs(d) < T.CAR_LEN && Math.abs(prev.d) < T.CAR_LEN &&
@@ -130,7 +152,9 @@ export function createContactTracker(): { resolve(cars: CarState[], track: Track
             if (prev.d > 0 && d <= 0) events.push({ kind: 'nearMiss', a: a.id, b: b.id }) // a passed b
             else if (prev.d < 0 && d >= 0) events.push({ kind: 'nearMiss', a: b.id, b: a.id })
           }
-          last.set(key, { d: fwd(track, a, b), touched: overlap })
+          // touched keeps a small margin so a pair resting on the contact boundary stays "in contact"
+          const near = Math.abs(d) < T.CAR_LEN + T.CONTACT_MARGIN && dx < T.CAR_W + T.CONTACT_MARGIN
+          last.set(key, { d: fwd(track, a, b), touched: overlap || near })
         }
       }
     },

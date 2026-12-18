@@ -86,3 +86,28 @@ test('damage is capped at 1 from contact', () => {
   stepWorld(w, [GAS, GAS], DT)
   assert(w.cars.every(c => c.damage <= 1))
 })
+
+const FLOOR = 0.4 * TOP
+const run = (w, inputs, secs, seen = []) => { for (let i = 0; i < secs / DT; i++) { stepWorld(w, inputs, DT); seen.push(...w.events) } return seen }
+
+test('a 2 s side squeeze costs one sideswipe, stays above the floor', () => {
+  const w = worldOf([50, -0.9, 60], [50, 0.9, 60])
+  const seen = run(w, [{ ...GAS, steer: 1 }, { ...GAS, steer: -1 }], 2)
+  assert(seen.filter(e => e.kind === 'sideswipe').length <= 1)
+  assert(w.cars.every(c => c.v >= FLOOR && c.damage <= 0.05 + 1e-9), w.cars.map(c => `${c.v}/${c.damage}`).join())
+})
+
+test('driving into a spinning car for 2 s stays above the floor with at most one event', () => {
+  const w = worldOf([50, 0, 30], [50 - 5.1, 0, 66]); w.cars[0].spin = 5
+  const seen = run(w, [GAS, GAS], 2)
+  assert(seen.length <= 1)
+  assert(w.cars[1].v >= FLOOR, `v=${w.cars[1].v}`)
+})
+
+test('contact edge re-arms after the cars separate', () => {
+  const w = worldOf([50, -0.9, 60], [50, 0.9, 60])
+  assert.equal(run(w, [GAS, GAS], 0.1).filter(e => e.kind === 'sideswipe').length, 1)
+  w.cars[0].x = -3; w.cars[1].x = 3; run(w, [GAS, GAS], 0.1)
+  w.cars[0].x = -0.9; w.cars[1].x = 0.9; w.cars[0].vx = w.cars[1].vx = 0
+  assert.equal(run(w, [GAS, GAS], 0.05).filter(e => e.kind === 'sideswipe').length, 1)
+})
