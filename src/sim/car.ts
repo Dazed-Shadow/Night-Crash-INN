@@ -43,6 +43,7 @@ export function stepCar(car: CarState, input: InputState, track: Track, dt: numb
   const bankTan = Math.tan(track.bank(car.s) * DEG)
   const push = T.CENTRIFUGAL_K * Math.max(0, v * v * kappa - G * bankTan)
 
+  v = Math.max(0, v)
   car.s += v * dt
   car.x += (car.vx + push) * dt
 
@@ -58,7 +59,7 @@ export function stepCar(car: CarState, input: InputState, track: Track, dt: numb
     if (car.vx > 0) car.vx = 0
     car.onWall = true
     v *= 1 - T.WALL_DRAG * dt
-    car.damage += T.WALL_DAMAGE * dt
+    car.damage = Math.min(1, car.damage + T.WALL_DAMAGE * dt)
     if (!wasOnWall) events.push({ kind: 'wall', a: car.id })
   } else if (car.x - HALF_W < -def.halfWidth) {
     car.onApron = true

@@ -2,16 +2,15 @@ import type { Track } from '../track/track.ts'
 import type { CarState, SimEvent } from './types.ts'
 import { TUNING as T } from './tuning.ts'
 
+// signed forward distance from a to b along the track, in (-length/2, length/2]
+export function fwd(track: Track, a: CarState, b: CarState): number {
+  const d = track.wrap(b.s - a.s)
+  return d > track.length / 2 ? d - track.length : d
+}
+
 // Sets draft, draftBonus, slingshot and draftLeader for every car. Run before each car's stepCar.
 // A pure function of car state: the previous tick's draft/draftLeader is the only memory.
 export function updateDraft(cars: CarState[], track: Track, dt: number, events: SimEvent[]): void {
-  const half = track.length / 2
-  // signed forward distance from a to b along the track, in (-length/2, length/2]
-  const fwd = (a: CarState, b: CarState): number => {
-    const d = track.wrap(b.s - a.s)
-    return d > half ? d - track.length : d
-  }
-
   for (const car of cars) {
     let leader: CarState | null = null
     let leaderGap = Infinity
@@ -20,7 +19,7 @@ export function updateDraft(cars: CarState[], track: Track, dt: number, events: 
 
     for (const o of cars) {
       if (o === car) continue
-      const d = fwd(car, o)
+      const d = fwd(track, car, o)
       const dx = Math.abs(o.x - car.x)
       const gap = Math.abs(d) - T.CAR_LEN // nose-to-tail
       if (d > 0 && gap >= 0 && gap <= T.DRAFT_RANGE && dx < T.DRAFT_LANE && gap < leaderGap) {
@@ -39,7 +38,7 @@ export function updateDraft(cars: CarState[], track: Track, dt: number, events: 
     if (!leader && car.draft === 1 && car.draftLeader >= 0) {
       const prev = cars.find(c => c.id === car.draftLeader)
       if (prev && prev !== car) {
-        const d = fwd(car, prev)
+        const d = fwd(track, car, prev)
         if (d > 0 && d - T.CAR_LEN <= T.DRAFT_RANGE) {
           if (Math.abs(prev.x - car.x) > T.SLINGSHOT_PULLOUT) {
             fired = true
