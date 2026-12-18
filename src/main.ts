@@ -15,6 +15,7 @@ import { createScene } from './render/scene.ts'
 import { buildTrackMesh } from './render/trackMesh.ts'
 import { applyCarLod, buildCar, placeCar } from './render/carMesh.ts'
 import { resetCamera, updateCamera } from './render/camera.ts'
+import { lerp, lerpWrap } from './render/interp.ts'
 import { createFx } from './render/fx.ts'
 import { createAudio } from './audio/audio.ts'
 import { createQualityGovernor, QUALITY_DENSITY } from './render/quality.ts'
@@ -99,6 +100,14 @@ function boot(): void {
   let closeScreen: () => void = () => {}
   let lastDraw = 0
   let hudFrame = 0
+  // previous-tick (s, x) per car for render interpolation; reused, never reallocated
+  const prevS = new Float64Array(16)
+  const prevX = new Float64Array(16)
+  const view = { s: 0, x: 0 } // interpolated player pose handed to the camera
+  const snapPrev = (): void => {
+    const cs = race.world.cars
+    for (let i = 0; i < cs.length; i++) { prevS[i] = cs[i].s; prevX[i] = cs[i].x }
+  }
 
   // the first mesh in a car's high group is its own vertex-coloured body; the decal quad geometry is shared
   const bodyGeo = (g: THREE.Group): THREE.BufferGeometry | undefined =>
@@ -130,6 +139,7 @@ function boot(): void {
       return g
     })
     events.length = 0
+    snapPrev()
     resetCamera(kit.camera)
     count.show()
     count.setCard(true)
@@ -177,6 +187,7 @@ function boot(): void {
   // ---- sim step and render ----
   const loop = createLoop({
     step(dt) {
+      snapPrev() // also when idle, so prev == cur and nothing wobbles
       if (phase === 'firstLaunch' || phase === 'results') return
       const i = input.read()
       if (i.camToggle) setSettings({ camera: save.settings.camera === 'chase' ? 'hood' : 'chase' })
@@ -186,7 +197,7 @@ function boot(): void {
       if (phase === 'countdown' && race.phase === 'green') { phase = 'green'; count.setCard(false) }
       if (race.phase === 'finished') finish()
     },
-    render: () => paint(),
+    render: (alpha) => paint(alpha),
   })
   loop.onHidden = () => pauseGame()
   // every pause path (hidden, button, Escape, rotate) goes through loop.pause/resume, so audio follows them here
@@ -195,7 +206,7 @@ function boot(): void {
   loop.pause = () => { loopPause(); audio.suspend() }
   loop.resume = () => { loopResume(); audio.resume() }
 
-  function paint(): void {
+  function paint(alpha: number): void {
     const now = performance.now()
     const ms = lastDraw ? now - lastDraw : 0
     lastDraw = now
@@ -204,8 +215,13 @@ function boot(): void {
     if (gov.level !== level) applyLevel(gov.level)
 
     const cars = race.world.cars
-    for (let i = 0; i < cars.length; i++) placeCar(groups[i], track.frameInto(frame, cars[i].s, cars[i].x), cars[i])
-    updateCamera(kit.camera, track, player(), save.settings.camera, dt)
+    for (let i = 0; i < cars.length; i++) {
+      placeCar(groups[i], track.frameInto(frame, lerpWrap(prevS[i], cars[i].s, alpha, track.length), lerp(prevX[i], cars[i].x, alpha)), cars[i])
+    }
+    const pid = race.playerId
+    view.s = lerpWrap(prevS[pid], cars[pid].s, alpha, track.length)
+    view.x = lerp(prevX[pid], cars[pid].x, alpha)
+    updateCamera(kit.camera, track, view, save.settings.camera, dt)
     fx.onEvents(events, cars, race.playerId)
     audio.onEvents(events, race.playerId, cars, track)
     const live = phase === 'countdown' || phase === 'green'
@@ -216,7 +232,7 @@ function boot(): void {
     const [sx, sy] = fx.shakeOffset()
     kit.camera.translateX(sx)
     kit.camera.translateY(sy)
-    track.frameInto(frame, player().s, player().x)
+    track.frameInto(frame, view.s, view.x)
     kit.focus(frame.pos[0], frame.pos[1], frame.pos[2])
     applyCarLod(groups, kit.camera.position, kit.level)
     kit.render()

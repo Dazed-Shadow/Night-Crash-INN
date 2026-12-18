@@ -87,3 +87,9 @@ test('the pack actually races: finishing orders differ from the grid and positio
   }
   assert(changes >= 3, `only ${changes} position changes`)
 })
+
+test('R6: cars at exactly equal standings distance sort by grid slot ascending', () => {
+  const r = createRace({ track: SHORT_TRACK, seed: 3, playerGrid: 12, playerLook: PLAYER_LOOK })
+  for (const id of [9, 4, 12]) { r.world.cars[id].lap = 5; r.world.cars[id].s = 100 }
+  assert.deepEqual(r.standings().slice(0, 3), [4, 9, 12])
+})

@@ -28,7 +28,7 @@ function stateFor(cam: THREE.PerspectiveCamera): CamState {
 // Chase: exactly 9 m behind (along s) and 3.2 m above the track frame at any speed. Only the lateral
 // offset and the roll are smoothed, so the follow distance cannot grow with speed. Hood: rigid at the windshield.
 // Call once per rendered frame. Snaps on first call, dt <= 0, or after a teleport.
-export function updateCamera(cam: THREE.PerspectiveCamera, track: Track, car: CarState, mode: 'chase' | 'hood', dt: number): void {
+export function updateCamera(cam: THREE.PerspectiveCamera, track: Track, car: Pick<CarState, 's' | 'x'>, mode: 'chase' | 'hood', dt: number): void {
   const st = stateFor(cam)
   const snap = !st.init || dt <= 0
   if (mode === 'chase') {

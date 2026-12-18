@@ -1,3 +1,4 @@
+// Needs the dev server running (npm run dev, port 5175); verify does not start it.
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 
