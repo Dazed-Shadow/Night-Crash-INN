@@ -16,6 +16,7 @@ export type CarState = {
   draft: number
   draftBonus: number
   slingshot: number
+  draftLeader: number // id of the car drafted last tick, or -1
   spin: number
   damage: number
   onWall: boolean

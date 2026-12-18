@@ -8,7 +8,7 @@ const HALF_W = T.CAR_W / 2
 
 export function newCar(id: number, s: number, x: number, look: CarLook): CarState {
   return {
-    id, s, x, v: 0, vx: 0, lap: 0, draft: 0, draftBonus: 0, slingshot: 0, spin: 0, damage: 0,
+    id, s, x, v: 0, vx: 0, lap: 0, draft: 0, draftBonus: 0, slingshot: 0, draftLeader: -1, spin: 0, damage: 0,
     onWall: false, onApron: false, edgeWarn: false, look,
   }
 }
