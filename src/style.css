@@ -1,0 +1,5 @@
+:root{--ink:#0B1726;--ocean:#4A7BAA;--ember:#C97B4A;--mint:#7FD1AE;--alert:#D96A5A;--gold:#F2B705}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--ink);color:#fff;font-family:system-ui,sans-serif;overflow:hidden;touch-action:none}
+#track{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}

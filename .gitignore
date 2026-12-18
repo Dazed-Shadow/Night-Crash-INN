@@ -1,0 +1,8 @@
+node_modules/
+dist/
+reports/
+.worktrees/
+.superpowers/
+*.log
+.DS_Store
+Thumbs.db
