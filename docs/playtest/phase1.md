@@ -4,6 +4,7 @@ Phone: ______ (model, iOS/Android version)   URL: ______   Date: ______
 - [ ] Holds 60 fps through a full race (quality level settled at: __ )
 - [ ] Touch steering feels direct; brake button reachable with a thumb
 - [ ] Tilt steering: permission prompt appears; steering works / falls back cleanly
+- [ ] Reload with Tilt saved: tilt still steers, or it falls back to touch with the notice; touching the screen steers in either case
 - [ ] Rotate to portrait pauses; rotate back resumes from the pause card
 - [ ] Incoming text/app switch pauses; no lost race time
 - [ ] Race 1 — finish __ /16, full stops: __   Race 2 — __ /16, full stops: __   Race 3 — __ /16, full stops: __

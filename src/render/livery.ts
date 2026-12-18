@@ -4,7 +4,7 @@ import type { CarLook } from '../sim/types.ts'
 //   top half    : door/flank panel, 4:1 aspect, drawn on both sides of the car
 //   bottom-left : square roof number plate (top of the plate points at the car's nose)
 // Background is transparent so the decals sit on the vertex-coloured body.
-// Real driver names are never drawn: only the number and the sponsor text.
+// Only the number and the invented sponsor word are drawn. look.label (the driver name) is for HUD and results, never the body.
 
 const INK = '#0B1726'
 

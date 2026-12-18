@@ -6,7 +6,7 @@ import { newCar } from '../src/sim/car.ts'
 import { updateDraft } from '../src/sim/draft.ts'
 
 const t = buildTrack(SHORT_TRACK), DT = 1 / 120
-const look = { number: 1, primary: '#fff', secondary: '#000', sponsor: '' }
+const look = { number: 1, primary: '#fff', secondary: '#000', sponsor: '', label: '' }
 const pair = (gap, dx) => { const lead = newCar(0, 100, 0, look), f = newCar(1, 100 - 5.2 - gap, dx, look); lead.v = f.v = 60; return [lead, f] }
 const tick = (cars, secs, ev = []) => { for (let i = 0; i < secs / DT; i++) updateDraft(cars, t, DT, ev) }
 

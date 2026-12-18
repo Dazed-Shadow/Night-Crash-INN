@@ -29,26 +29,32 @@ async function profile(name, ctxOpts, throttle, minFps) {
     return e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown'
   })
   await p.waitForFunction(() => window.__RACE_DEBUG__.state().phase === 'green', null, { timeout: 20000 })
+  // line-holding input: steer toward x = -3 with the keyboard (auto-throttle supplies the throttle)
+  let held = null
+  const holdLine = async (ms) => {
+    const end = Date.now() + ms
+    while (Date.now() < end) {
+      const x = await p.evaluate(() => window.__RACE_DEBUG__.state().playerX)
+      const want = x > -2.5 ? 'ArrowLeft' : x < -3.5 ? 'ArrowRight' : null
+      if (want !== held) { if (held) await p.keyboard.up(held); if (want) await p.keyboard.down(want); held = want }
+      await p.waitForTimeout(60)
+    }
+  }
+  await holdLine(3000) // the governor gets 3 s of green before measuring, so settling is not in the numbers
   await p.evaluate(() => {
     const w = window; w.__frames = []
     let last = 0
     const f = (t) => { if (last) w.__frames.push(t - last); last = t; w.__rafId = requestAnimationFrame(f) }
     w.__rafId = requestAnimationFrame(f)
   })
-  // line-holding input: steer toward x = -3 with the keyboard (auto-throttle supplies the throttle)
-  const end = Date.now() + 30000
-  let held = null
-  while (Date.now() < end) {
-    const x = await p.evaluate(() => window.__RACE_DEBUG__.state().playerX)
-    const want = x > -2.5 ? 'ArrowLeft' : x < -3.5 ? 'ArrowRight' : null
-    if (want !== held) { if (held) await p.keyboard.up(held); if (want) await p.keyboard.down(want); held = want }
-    await p.waitForTimeout(60)
-  }
+  await holdLine(30000)
   if (held) await p.keyboard.up(held)
   const { frames, level, info, st } = await p.evaluate(() => ({
     frames: window.__frames, level: window.__RACE_DEBUG__.state().quality,
     info: window.__RACE_DEBUG__.renderInfo(), st: window.__RACE_DEBUG__.state(),
   }))
+  assert(frames.length > 600, `${name}: only ${frames.length} frames measured`)
+  assert.equal(st.phase, 'green', `${name}: phase was ${st.phase} at the end of the window`)
   const sum = frames.reduce((a, b) => a + b, 0)
   const fps = 1000 / (sum / frames.length)
   const sorted = [...frames].sort((a, b) => a - b)

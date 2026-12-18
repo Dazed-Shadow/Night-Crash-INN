@@ -12,7 +12,9 @@ export function touchSteer(
   let left = false
   let right = false
   for (const p of points) {
-    if (buttons.some((b) => b.id === p.id)) continue
+    let onButton = false
+    for (let i = 0; i < buttons.length; i++) if (buttons[i].id === p.id) { onButton = true; break }
+    if (onButton) continue
     if (p.x < width / 2) left = true
     else right = true
   }
@@ -64,15 +66,20 @@ export function mergeInputs(
   sources: readonly Source[],
   autoThrottle: boolean,
   touchSeen: boolean,
+  out: { steer: number; throttle: number; brake: boolean } = { steer: 0, throttle: 0, brake: false },
 ): { steer: number; throttle: number; brake: boolean } {
   let steer = 0
   let brake = false
   let srcThrottle = 0
-  for (const s of sources) {
+  for (let i = 0; i < sources.length; i++) {
+    const s = sources[i]
     if (Math.abs(s.steer) > Math.abs(steer)) steer = s.steer
     if (s.brake) brake = true
     srcThrottle = Math.max(srcThrottle, s.throttle ?? 0)
   }
   const throttle = brake ? 0 : autoThrottle ? 1 : Math.max(srcThrottle, touchSeen ? 1 : 0)
-  return { steer: toTrackSteer(steer), throttle, brake }
+  out.steer = toTrackSteer(steer)
+  out.throttle = throttle
+  out.brake = brake
+  return out
 }

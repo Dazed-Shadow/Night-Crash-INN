@@ -5,7 +5,7 @@ import { SHORT_TRACK } from '../src/track/shortTrack.ts'
 import { newCar, stepCar } from '../src/sim/car.ts'
 
 const t = buildTrack(SHORT_TRACK), DT = 1 / 120, TOP = 66
-const look = { number: 1, primary: '#C97B4A', secondary: '#0B1726', sponsor: 'FAMILY' }
+const look = { number: 1, primary: '#C97B4A', secondary: '#0B1726', sponsor: 'FAMILY', label: '' }
 const run = (car, secs, input, ev = []) => { for (let i = 0; i < secs / DT; i++) stepCar(car, typeof input === 'function' ? input(car) : input, t, DT, ev) }
 const GAS = { steer: 0, throttle: 1, brake: false }
 // simple line-holding driver used by several tests: steer toward target lane

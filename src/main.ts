@@ -32,7 +32,7 @@ import type * as THREE from 'three'
 type Phase = 'firstLaunch' | 'countdown' | 'green' | 'results'
 
 const MPH = 2.23694
-const PLAYER_GRID = 11 // P12 of 16
+const PLAYER_GRID = 12 // 1-based grid slot: P12 of 16
 const GREEN_LINGER = 0.8 // seconds the GREEN call stays on screen
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
@@ -85,6 +85,7 @@ function boot(): void {
 
   const ov = createOverlays(el('card'), el('notice'))
   const input = createInput(el('touch'), getSettings, setSettings, (m) => ov.toast(m))
+  input.verifyTilt() // a saved Tilt setting must still work after a reload, or fall back to touch
   const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
   const hud = createHud(el('hud'), () => pauseGame())
   const count = createControlCard(el('countdown'), isTouch)
@@ -130,7 +131,7 @@ function boot(): void {
 
   const newRace = (): void => {
     seed = (Date.now() ^ (Math.random() * 2 ** 31)) >>> 0
-    race = createRace({ track: SHORT_TRACK, seed, playerGrid: PLAYER_GRID, playerLook: PLAYER_LOOK })
+    race = createRace({ track: SHORT_TRACK, seed, playerGrid: PLAYER_GRID, playerLook: { ...PLAYER_LOOK, label: save.driverName || 'YOU' } })
     disposeCars()
     groups = race.world.cars.map((c) => {
       const g = buildCar(c.look)
@@ -211,7 +212,7 @@ function boot(): void {
     const ms = lastDraw ? now - lastDraw : 0
     lastDraw = now
     const dt = ms > 0 && ms < 250 ? ms / 1000 : 1 / 60
-    if (ms > 0 && ms < 250) gov.sample(ms)
+    if (phase === 'green' && ms > 0 && ms < 250) gov.sample(ms) // only real racing frames, not menus, countdown, pause or results
     if (gov.level !== level) applyLevel(gov.level)
 
     const cars = race.world.cars
@@ -269,7 +270,7 @@ function boot(): void {
     const rows: ResultRow[] = order.map((r) => {
       const c = race.world.cars[r.id]
       const you = r.id === race.playerId
-      return { pos: r.position, number: c.look.number, name: you ? save.driverName || 'YOU' : c.look.sponsor, isPlayer: you }
+      return { pos: r.position, number: c.look.number, name: c.look.label, isPlayer: you }
     })
     const mine = order.find((r) => r.id === race.playerId)!.position
     const best = save.bests.short
@@ -291,6 +292,7 @@ function boot(): void {
     closeScreen = showFirstLaunch(el('screen'), (name) => {
       save.driverName = name
       writeSave(save)
+      player().look.label = name // the first race was built before the name was known
       audio.unlock()
       closeScreen()
       phase = 'countdown'

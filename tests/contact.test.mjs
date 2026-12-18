@@ -7,7 +7,7 @@ import { createWorld, stepWorld } from '../src/sim/world.ts'
 import { applyCrash } from '../src/sim/contact.ts'
 
 const t = buildTrack(SHORT_TRACK), DT = 1 / 120, TOP = 66
-const look = { number: 1, primary: '#fff', secondary: '#000', sponsor: '' }
+const look = { number: 1, primary: '#fff', secondary: '#000', sponsor: '', label: '' }
 const GAS = { steer: 0, throttle: 1, brake: false }
 const worldOf = (...specs) => createWorld(t, specs.map(([s, x, v], i) => Object.assign(newCar(i, s, x, look), { v })))
 
@@ -110,4 +110,14 @@ test('contact edge re-arms after the cars separate', () => {
   w.cars[0].x = -3; w.cars[1].x = 3; run(w, [GAS, GAS], 0.1)
   w.cars[0].x = -0.9; w.cars[1].x = 0.9; w.cars[0].vx = w.cars[1].vx = 0
   assert.equal(run(w, [GAS, GAS], 0.05).filter(e => e.kind === 'sideswipe').length, 1)
+})
+
+test('applyCrash never raises speed: a slow car stays slow, a fast car drops to the crash speed', () => {
+  const slow = newCar(0, 50, 0, look); slow.v = 5
+  applyCrash(slow, t)
+  assert.equal(slow.v, 5)
+  assert(slow.spin > 0)
+  const fast = newCar(1, 50, 0, look); fast.v = TOP
+  applyCrash(fast, t)
+  assert(fast.v < TOP && fast.v > 5)
 })

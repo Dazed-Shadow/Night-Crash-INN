@@ -50,7 +50,7 @@ export function createRace(opts: { track: TrackDef; seed: number; playerGrid: nu
     if (slot === playerSlot) look = opts.playerLook
     else {
       const d = ROSTER[order[ai++]]
-      look = { number: d.number, primary: d.primary, secondary: d.secondary, sponsor: d.short }
+      look = { number: d.number, primary: d.primary, secondary: d.secondary, sponsor: d.sponsor, label: d.short }
     }
     const car = newCar(slot, s, x, look)
     car.lap = -1

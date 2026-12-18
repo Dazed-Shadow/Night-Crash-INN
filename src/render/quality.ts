@@ -4,7 +4,9 @@
 export type QualityOptions = {
   levels?: number // number of levels (default 4)
   downMs?: number // step down after a window averaging above this (default 18)
-  upMs?: number // step up after three windows averaging below this (default 12)
+  // Step up after three consecutive windows averaging at most this (default 17.5 ms). The plan said 12 ms, but a
+  // 60 Hz display never frames faster than 16.7 ms, so 12 could never be met; 17.5 means "holding vsync".
+  upMs?: number
   window?: number // frames per window (default 90)
   startLevel?: number
 }
@@ -18,6 +20,8 @@ export type QualityGovernor = {
 export const QUALITY_DENSITY = [1, 1, 0.5, 0.25]
 
 const UP_WINDOWS = 3
+const BACKOFF_WINDOWS = 2 // a step-down this soon after a step-up means the step-up was a mistake
+const BACKOFF_MS = 30000 // ...and step-ups are then blocked for this long
 
 function defaultStartLevel(): number {
   const coarse = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
@@ -27,27 +31,33 @@ function defaultStartLevel(): number {
 export function createQualityGovernor(opts: QualityOptions = {}): QualityGovernor {
   const levels = opts.levels ?? 4
   const downMs = opts.downMs ?? 18
-  const upMs = opts.upMs ?? 12
+  const upMs = opts.upMs ?? 17.5
   const win = opts.window ?? 90
   let level = Math.max(0, Math.min(levels - 1, opts.startLevel ?? defaultStartLevel()))
   let sum = 0
   let count = 0
   let goodWindows = 0
+  let clock = 0 // total sampled time, ms
+  let blockUntil = 0
+  let sinceUp = -1 // windows completed since the last step-up, -1 when not tracking
 
   return {
     sample(frameMs: number) {
       sum += frameMs
+      clock += frameMs
       if (++count < win) return
       const avg = sum / count
       sum = 0
       count = 0
+      if (sinceUp >= 0 && ++sinceUp > BACKOFF_WINDOWS) sinceUp = -1
       if (avg > downMs) {
         goodWindows = 0
+        if (sinceUp >= 0) { blockUntil = clock + BACKOFF_MS; sinceUp = -1 }
         if (level < levels - 1) level++
-      } else if (avg < upMs) {
-        if (++goodWindows >= UP_WINDOWS) {
+      } else if (avg <= upMs) {
+        if (++goodWindows >= UP_WINDOWS && clock >= blockUntil) {
           goodWindows = 0
-          if (level > 0) level--
+          if (level > 0) { level--; sinceUp = 0 }
         }
       } else goodWindows = 0
     },

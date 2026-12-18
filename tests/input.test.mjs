@@ -108,3 +108,12 @@ test('tiltSteer portrait uses gamma; 180 flips sign', () => {
   assert.equal(tiltSteer(25, 99, 180), -1)
   assert.equal(Math.abs(tiltSteer(0, 25, 180)), 0)
 })
+
+test('tilt mode: touch halves still steer when tilt reads 0', () => {
+  // read() feeds tilt and touch as separate sources; the largest |steer| wins
+  const tilt = tiltSteer(0, 0, 90)
+  const touch = touchSteer([{ x: 700, y: 300, id: 1 }], 800, [])
+  assert.equal(mergeInputs([{ steer: touch, brake: false }, { steer: tilt, brake: false }], true, true).steer, 1)
+  // and a real tilt still wins over a weaker touch
+  assert.equal(mergeInputs([{ steer: 0.2, brake: false }, { steer: -0.9, brake: false }], true, true).steer, -0.9)
+})

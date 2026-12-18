@@ -1,5 +1,6 @@
 import type { InputState } from '../sim/types.ts'
 import type { Settings } from '../core/storage.ts'
+import type { Source } from './steer.ts'
 import { touchSteer, keyboardSteer, gamepadSteer, tiltSteer, mergeInputs } from './steer.ts'
 
 export const TILT_FALLBACK_NOTICE = "Tilt isn't available, using touch steering."
@@ -10,6 +11,10 @@ type Point = { x: number; y: number; id: number }
 // Pure touch bookkeeping; DOM listeners just forward to it.
 export function createTouchTracker() {
   const pts = new Map<number, Point & { zone?: Zone }>()
+  const ptsOut: Point[] = []
+  const btnOut: { id: number }[] = []
+  const addPoint = (p: Point & { zone?: Zone }): void => { ptsOut.push(p) }
+  const addButton = (p: Point & { zone?: Zone }): void => { if (p.zone) btnOut.push(p) }
   return {
     start(id: number, x: number, y: number, zone?: Zone) { pts.set(id, { id, x, y, zone }) },
     move(id: number, x: number, y: number) {
@@ -18,15 +23,16 @@ export function createTouchTracker() {
     },
     end(id: number) { pts.delete(id) },
     cancel(id: number) { pts.delete(id) },
+    // both return a reused array that is overwritten by the next call (read it, don't keep it)
     points(): Point[] {
-      const out: Point[] = []
-      for (const p of pts.values()) out.push({ x: p.x, y: p.y, id: p.id })
-      return out
+      ptsOut.length = 0
+      pts.forEach(addPoint)
+      return ptsOut
     },
     buttons(): { id: number }[] {
-      const out: { id: number }[] = []
-      for (const p of pts.values()) if (p.zone) out.push({ id: p.id })
-      return out
+      btnOut.length = 0
+      pts.forEach(addButton)
+      return btnOut
     },
     braking(): boolean {
       for (const p of pts.values()) if (p.zone === 'brake') return true
@@ -59,12 +65,27 @@ function screenAngle(): 0 | 90 | -90 | 180 {
   return a === 90 ? 90 : a === 270 ? -90 : a === 180 ? 180 : 0
 }
 
+// Resolves true as soon as a deviceorientation event with data arrives, false after `ms`.
+function waitForOrientation(ms: number): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
+    if (typeof window.DeviceOrientationEvent === 'undefined') return resolve(false)
+    const done = (v: boolean) => {
+      clearTimeout(timer)
+      window.removeEventListener('deviceorientation', handler)
+      resolve(v)
+    }
+    const handler = (e: DeviceOrientationEvent) => { if (e.gamma != null || e.beta != null) done(true) }
+    const timer = setTimeout(() => done(false), ms)
+    window.addEventListener('deviceorientation', handler)
+  })
+}
+
 export function createInput(
   root: HTMLElement,
   getSettings: () => Settings,
   setSettings: (patch: Partial<Settings>) => void,
   notify: (msg: string) => void,
-): { read(): InputState & { camToggle: boolean }; requestTilt(): Promise<boolean>; dispose(): void } {
+): { read(): InputState & { camToggle: boolean }; requestTilt(): Promise<boolean>; verifyTilt(): void; dispose(): void } {
   const tracker = createTouchTracker()
   const keys = new Set<string>()
   let camToggle = false
@@ -151,18 +172,7 @@ export function createInput(
     return requestTiltWith(
       {
         requestPermission: typeof reqPerm === 'function' ? () => reqPerm.call(DOE) : undefined,
-        waitForOrientation: (ms) =>
-          new Promise<boolean>((resolve) => {
-            if (typeof window.DeviceOrientationEvent === 'undefined') return resolve(false)
-            const done = (v: boolean) => {
-              clearTimeout(timer)
-              window.removeEventListener('deviceorientation', handler)
-              resolve(v)
-            }
-            const handler = (e: DeviceOrientationEvent) => { if (e.gamma != null || e.beta != null) done(true) }
-            const timer = setTimeout(() => done(false), ms)
-            window.addEventListener('deviceorientation', handler)
-          }),
+        waitForOrientation,
       },
       () => {
         setSettings({ steerMode: 'touch' })
@@ -171,11 +181,30 @@ export function createInput(
     )
   }
 
+  // At boot with Tilt saved: only the wait part of requestTilt (a permission prompt needs a gesture).
+  // No orientation events within 1 s means no working tilt here, so fall back to touch.
+  const verifyTilt = (): void => {
+    if (getSettings().steerMode !== 'tilt') return
+    void waitForOrientation(1000).then((ok) => {
+      if (ok || getSettings().steerMode !== 'tilt') return
+      setSettings({ steerMode: 'touch' })
+      notify(TILT_FALLBACK_NOTICE)
+    })
+  }
+
   const activePad = (): Gamepad | null => {
     const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : []
     for (const p of pads) if (p) return p
     return null
   }
+
+  // scratch objects reused every tick (read() runs at 120 Hz)
+  const srcTouch: Source = { steer: 0, brake: false }
+  const srcTilt: Source = { steer: 0, brake: false }
+  const srcKb: Source = { steer: 0, brake: false, throttle: 0 }
+  const srcPad: Source = { steer: 0, brake: false, throttle: 0 }
+  const sources: Source[] = [srcTouch, srcTilt, srcKb, srcPad]
+  const out = { steer: 0, throttle: 0, brake: false, camToggle: false }
 
   const read = (): InputState & { camToggle: boolean } => {
     const settings = getSettings()
@@ -183,19 +212,14 @@ export function createInput(
     const pad = activePad()
     const gp = pad ? gamepadSteer(pad.axes, pad.buttons) : { steer: 0, brake: false, throttle: 0 }
 
-    const primary = settings.steerMode === 'tilt'
-      ? tiltSteer(gamma, beta, screenAngle())
-      : touchSteer(tracker.points(), root.clientWidth || window.innerWidth, tracker.buttons())
+    // touch always steers, in tilt mode too; the largest |steer| wins in the merge
+    srcTouch.steer = touchSteer(tracker.points(), root.clientWidth || window.innerWidth, tracker.buttons())
+    srcTouch.brake = tracker.braking()
+    srcTilt.steer = settings.steerMode === 'tilt' ? tiltSteer(gamma, beta, screenAngle()) : 0
+    srcKb.steer = kb.steer; srcKb.brake = kb.brake; srcKb.throttle = kb.throttle
+    srcPad.steer = gp.steer; srcPad.brake = gp.brake; srcPad.throttle = gp.throttle
 
-    const merged = mergeInputs(
-      [
-        { steer: primary, brake: tracker.braking() },
-        { steer: kb.steer, brake: kb.brake, throttle: kb.throttle },
-        { steer: gp.steer, brake: gp.brake, throttle: gp.throttle },
-      ],
-      settings.autoThrottle,
-      touchSeen,
-    )
+    mergeInputs(sources, settings.autoThrottle, touchSeen, out)
 
     let cam = camToggle
     camToggle = false
@@ -203,7 +227,8 @@ export function createInput(
     if (yNow && !padYDown) cam = true
     padYDown = yNow
 
-    return { ...merged, camToggle: cam }
+    out.camToggle = cam
+    return out
   }
 
   const dispose = () => {
@@ -223,5 +248,5 @@ export function createInput(
     itemBtn.remove()
   }
 
-  return { read, requestTilt, dispose }
+  return { read, requestTilt, verifyTilt, dispose }
 }

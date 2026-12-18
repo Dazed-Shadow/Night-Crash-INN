@@ -70,5 +70,10 @@ export function aiInput(car: CarState, world: World, rng: () => number, pace: nu
     if (closing > T.BUMP_DV && aheadGap < (closing * closing) / (2 * T.BRAKE * 0.8) + 3) brake = true
   }
   const throttle = !brake && car.v < pace * effectiveTop(car, track) ? 1 : 0
-  return { steer, throttle, brake }
+  // one reused object per car: valid until this car's next aiInput call
+  const out = st.input
+  out.steer = steer
+  out.throttle = throttle
+  out.brake = brake
+  return out
 }

@@ -23,3 +23,34 @@ test('a single hitch does not drop quality', () => {
 test('omitted startLevel defaults to 0 off-device (no window in Node)', () => {
   assert.equal(createQualityGovernor().level, 0)
 })
+
+test('holding vsync on a 60 Hz display (16.7 ms) steps quality up', () => {
+  const g = createQualityGovernor({ startLevel: 2 })
+  for (let i = 0; i < 90 * 3; i++) g.sample(16.7)
+  assert.equal(g.level, 1)
+})
+
+test('a step-up followed by a step-down within 2 windows blocks step-ups for 30 s', () => {
+  const g = createQualityGovernor({ startLevel: 3 })
+  for (let i = 0; i < 90 * 3; i++) g.sample(10)
+  assert.equal(g.level, 2)                       // stepped up
+  for (let i = 0; i < 90; i++) g.sample(25)
+  assert.equal(g.level, 3)                       // stepped straight back down: backoff starts
+  for (let i = 0; i < 90 * 6; i++) g.sample(10)  // ~5.4 s of good frames: still blocked
+  assert.equal(g.level, 3)
+  for (let i = 0; i < 2400; i++) g.sample(10)    // 24 s more (~29 s in total): still blocked
+  assert.equal(g.level, 3)
+  for (let i = 0; i < 90 * 3; i++) g.sample(10)  // past 30 s: allowed again
+  assert.equal(g.level, 2)
+})
+
+test('a step-down long after a step-up does not trigger the backoff', () => {
+  const g = createQualityGovernor({ startLevel: 3 })
+  for (let i = 0; i < 90 * 3; i++) g.sample(10)
+  assert.equal(g.level, 2)
+  for (let i = 0; i < 90 * 3; i++) g.sample(17.8) // neither good nor bad: 3 windows pass
+  for (let i = 0; i < 90; i++) g.sample(25)
+  assert.equal(g.level, 3)
+  for (let i = 0; i < 90 * 3; i++) g.sample(10)
+  assert.equal(g.level, 2)                       // no block
+})

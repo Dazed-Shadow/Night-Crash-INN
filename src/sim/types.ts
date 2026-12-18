@@ -4,7 +4,8 @@ export type InputState = {
   brake: boolean
 }
 
-export type CarLook = { number: number; primary: string; secondary: string; sponsor: string }
+// `sponsor` is the invented word painted on the body; `label` is the name HUD and results show.
+export type CarLook = { number: number; primary: string; secondary: string; sponsor: string; label: string }
 
 export type CarState = {
   id: number

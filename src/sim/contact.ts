@@ -9,7 +9,7 @@ const addDamage = (car: CarState, amount: number): void => {
 
 export function applyCrash(car: CarState, track: Track): void {
   car.spin = T.SPIN_TIME
-  car.v = T.CRASH_SPEED * track.def.topSpeed
+  car.v = Math.min(car.v, T.CRASH_SPEED * track.def.topSpeed) // a crash never speeds a slow car up
   addDamage(car, T.CRASH_DAMAGE)
 }
 
@@ -37,11 +37,12 @@ function swipe(car: CarState, track: Track): void {
   addDamage(car, T.SWIPE_DAMAGE)
 }
 
-type Seen = { d: number; touched: boolean }
-
 export function createContactTracker(): { resolve(cars: CarState[], track: Track, events: SimEvent[]): void } {
-  // last tick's signed gap per pair, keyed by car ids
-  const last = new Map<string, Seen>()
+  // last tick's state per pair (i < j), flat arrays indexed i * n + j; grown only if the field size changes
+  let n = 0
+  let lastD = new Float64Array(0)
+  let seen = new Uint8Array(0) // 1 once the pair has been recorded
+  let touchedBefore = new Uint8Array(0)
 
   function resolvePair(a: CarState, b: CarState, track: Track, events: SimEvent[], fresh: boolean): void {
     const d = fwd(track, a, b) // > 0: b is ahead of a
@@ -135,26 +136,36 @@ export function createContactTracker(): { resolve(cars: CarState[], track: Track
 
   return {
     resolve(cars, track, events) {
-      for (let i = 0; i < cars.length; i++) {
-        for (let j = i + 1; j < cars.length; j++) {
+      if (cars.length !== n) {
+        n = cars.length
+        lastD = new Float64Array(n * n)
+        seen = new Uint8Array(n * n)
+        touchedBefore = new Uint8Array(n * n)
+      }
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
           const a = cars[i], b = cars[j]
-          const key = a.id < b.id ? `${a.id}:${b.id}` : `${b.id}:${a.id}`
-          const prev = last.get(key)
+          const k = i * n + j
+          const hadPrev = seen[k] === 1
+          const prevD = lastD[k]
+          const prevTouched = touchedBefore[k] === 1
           const d = fwd(track, a, b)
           const dx = Math.abs(b.x - a.x)
           const overlap = Math.abs(d) < T.CAR_LEN && dx < T.CAR_W
-          if (overlap) resolvePair(a, b, track, events, !prev?.touched)
+          if (overlap) resolvePair(a, b, track, events, !(hadPrev && prevTouched))
           if (
-            prev && !overlap && !prev.touched &&
-            Math.abs(d) < T.CAR_LEN && Math.abs(prev.d) < T.CAR_LEN &&
+            hadPrev && !overlap && !prevTouched &&
+            Math.abs(d) < T.CAR_LEN && Math.abs(prevD) < T.CAR_LEN &&
             dx >= T.CAR_W && dx <= T.CAR_W + T.NEAR_MISS_BAND
           ) {
-            if (prev.d > 0 && d <= 0) events.push({ kind: 'nearMiss', a: a.id, b: b.id }) // a passed b
-            else if (prev.d < 0 && d >= 0) events.push({ kind: 'nearMiss', a: b.id, b: a.id })
+            if (prevD > 0 && d <= 0) events.push({ kind: 'nearMiss', a: a.id, b: b.id }) // a passed b
+            else if (prevD < 0 && d >= 0) events.push({ kind: 'nearMiss', a: b.id, b: a.id })
           }
           // touched keeps a small margin so a pair resting on the contact boundary stays "in contact"
           const near = Math.abs(d) < T.CAR_LEN + T.CONTACT_MARGIN && dx < T.CAR_W + T.CONTACT_MARGIN
-          last.set(key, { d: fwd(track, a, b), touched: overlap || near })
+          lastD[k] = fwd(track, a, b)
+          seen[k] = 1
+          touchedBefore[k] = overlap || near ? 1 : 0
         }
       }
     },

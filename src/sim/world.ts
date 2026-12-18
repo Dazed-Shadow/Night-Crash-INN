@@ -4,7 +4,7 @@ import { stepCar } from './car.ts'
 import { updateDraft } from './draft.ts'
 import { createContactTracker } from './contact.ts'
 
-export type AiState = { lane: number; nextChange: number } // lane = index into track.def.lanes
+export type AiState = { lane: number; nextChange: number; input: InputState } // lane = index into track.def.lanes
 
 export type World = {
   track: Track
@@ -20,7 +20,7 @@ export function createWorld(track: Track, cars: CarState[]): World {
   const ai = cars.map(c => {
     let lane = 0
     for (let i = 1; i < lanes.length; i++) if (Math.abs(lanes[i] - c.x) < Math.abs(lanes[lane] - c.x)) lane = i
-    return { lane, nextChange: 0 }
+    return { lane, nextChange: 0, input: { steer: 0, throttle: 0, brake: false } }
   })
   return { track, cars, time: 0, events: [], contacts: createContactTracker(), ai }
 }

@@ -32,17 +32,30 @@ test('a 10-lap race finishes in under 3 minutes and classifies everyone', () => 
   assert.deepEqual(res.map(x => x.position), Array.from({ length: 16 }, (_, i) => i + 1))
 })
 
-test('the pack keeps racing: no AI car stays below 40% of top for more than 3 s', () => {
-  const r = createRace({ track: SHORT_TRACK, seed: 3, playerGrid: 12, playerLook: PLAYER_LOOK })
+// longest stretch any AI car spends below 40% of top over `secs` of racing
+const worstSlow = (seed, secs) => {
+  const r = createRace({ track: SHORT_TRACK, seed, playerGrid: 12, playerLook: PLAYER_LOOK })
   const slow = new Map(); let worst = 0
-  for (let i = 0; i < 90 / DT; i++) {
+  for (let i = 0; i < secs / DT; i++) {
     r.step(DT, hold(r.world.cars[r.playerId]))
     if (r.phase !== 'green') continue
     for (const c of r.world.cars) if (c.id !== r.playerId) {
       const n = c.v < 0.4 * SHORT_TRACK.topSpeed ? (slow.get(c.id) ?? 0) + DT : 0; slow.set(c.id, n); worst = Math.max(worst, n)
     }
   }
+  return worst
+}
+
+test('the pack keeps racing: no AI car stays below 40% of top for more than 3 s', () => {
+  const worst = worstSlow(3, 90)
   assert(worst <= 3, `an AI car was stuck ${worst.toFixed(2)} s`)
+})
+
+test('the pack keeps racing across seeds 1-12: no AI car below 40% of top for more than 3 s', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const worst = worstSlow(seed, 90)
+    assert(worst <= 3, `seed ${seed}: an AI car was stuck ${worst.toFixed(2)} s`)
+  }
 })
 
 const snap = r => r.world.cars.map(c => [c.s, c.x, c.v, c.lap])
