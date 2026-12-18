@@ -41,6 +41,8 @@ export type Track = {
   curvature(s: number): number
   bank(s: number): number
   frame(s: number, x?: number): TrackFrame
+  // Same as frame() but writes into `out` (no allocation) and returns it.
+  frameInto(out: TrackFrame, s: number, x?: number): TrackFrame
 }
 
 const BANK_BLEND = 20 // metres at each end of an arc
@@ -118,7 +120,7 @@ export function buildTrack(def: TrackDef): Track {
     return bankAt(p, sw - p.start)
   }
 
-  function frame(sv: number, lateral = 0): TrackFrame {
+  function frameInto(out: TrackFrame, sv: number, lateral = 0): TrackFrame {
     const sw = wrap(sv)
     const p = find(sw)
     const d = sw - p.start
@@ -132,29 +134,34 @@ export function buildTrack(def: TrackDef): Track {
       const r = p.seg.radius
       h = p.heading + d / r
       const c = arcCentre(p.x, p.z, p.heading, r)
-      const rt = rightOf(h)
-      px = c[0] + rt[0] * r
-      pz = c[1] + rt[2] * r
+      px = c[0] + Math.sin(h) * r
+      pz = c[1] + Math.cos(h) * r
       k = 1 / r
     }
     const b = bankAt(p, d)
-    const tangent: Vec3 = [Math.cos(h), 0, -Math.sin(h)]
-    const rh = rightOf(h)
+    const ch = Math.cos(h), sh = Math.sin(h)
     const cb = Math.cos(b * DEG), sb = Math.sin(b * DEG)
-    const right: Vec3 = [rh[0] * cb, sb, rh[2] * cb]
+    // tangent = (cos h, 0, -sin h); right = (sin h * cb, sb, cos h * cb)
+    const t = out.tangent, r2 = out.right, u = out.up
+    t[0] = ch; t[1] = 0; t[2] = -sh
+    r2[0] = sh * cb; r2[1] = sb; r2[2] = ch * cb
     // up = right x tangent
-    const up: Vec3 = [
-      right[1] * tangent[2] - right[2] * tangent[1],
-      right[2] * tangent[0] - right[0] * tangent[2],
-      right[0] * tangent[1] - right[1] * tangent[0],
-    ]
-    return {
-      pos: [px + right[0] * lateral, right[1] * lateral, pz + right[2] * lateral],
-      tangent, right, up, bank: b, curvature: k,
-    }
+    u[0] = r2[1] * t[2] - r2[2] * t[1]
+    u[1] = r2[2] * t[0] - r2[0] * t[2]
+    u[2] = r2[0] * t[1] - r2[1] * t[0]
+    out.pos[0] = px + r2[0] * lateral
+    out.pos[1] = r2[1] * lateral
+    out.pos[2] = pz + r2[2] * lateral
+    out.bank = b
+    out.curvature = k
+    return out
   }
 
-  return { def, length, wrap, curvature, bank, frame }
+  function frame(sv: number, lateral = 0): TrackFrame {
+    return frameInto({ pos: [0, 0, 0], tangent: [0, 0, 0], right: [0, 0, 0], up: [0, 0, 0], bank: 0, curvature: 0 }, sv, lateral)
+  }
+
+  return { def, length, wrap, curvature, bank, frame, frameInto }
 }
 
 // Horizontal right-of-travel unit vector for heading h: tangent x Y.
