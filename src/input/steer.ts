@@ -1,0 +1,58 @@
+// Pure mapping functions: device input -> steer/brake/throttle. No DOM.
+
+export type PadResult = { steer: number; brake: boolean; throttle: number }
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+
+export function touchSteer(
+  points: { x: number; y: number; id: number }[],
+  width: number,
+  buttons: { id: number }[],
+): number {
+  let left = false
+  let right = false
+  for (const p of points) {
+    if (buttons.some((b) => b.id === p.id)) continue
+    if (p.x < width / 2) left = true
+    else right = true
+  }
+  return left === right ? 0 : left ? -1 : 1
+}
+
+export function keyboardSteer(keys: ReadonlySet<string>): PadResult {
+  const left = keys.has('ArrowLeft') || keys.has('KeyA')
+  const right = keys.has('ArrowRight') || keys.has('KeyD')
+  return {
+    steer: (right ? 1 : 0) - (left ? 1 : 0),
+    brake: keys.has('ArrowDown') || keys.has('KeyS') || keys.has('Space'),
+    throttle: keys.has('ArrowUp') || keys.has('KeyW') ? 1 : 0,
+  }
+}
+
+const DEADZONE = 0.15
+
+export function gamepadSteer(
+  axes: readonly number[],
+  buttons: readonly { pressed: boolean; value: number }[],
+): PadResult {
+  const a = axes[0] ?? 0
+  const mag = Math.abs(a)
+  const steer = mag <= DEADZONE ? 0 : Math.sign(a) * Math.min(1, (mag - DEADZONE) / (1 - DEADZONE))
+  return {
+    steer,
+    brake: !!(buttons[6]?.pressed || buttons[0]?.pressed),
+    throttle: clamp(buttons[7]?.value ?? 0, 0, 1),
+  }
+}
+
+export function tiltSteer(gamma: number, beta: number, angle: 0 | 90 | -90 | 180): number {
+  const landscape = angle === 90 || angle === -90
+  const raw = landscape ? beta : gamma
+  const sign = angle === -90 || angle === 180 ? -1 : 1
+  return clamp((sign * raw) / 25, -1, 1)
+}
+
+// Cars run counter-clockwise: screen-left is track steer -1. Single place to flip for a clockwise track.
+export function toTrackSteer(screen: number): number {
+  return screen
+}

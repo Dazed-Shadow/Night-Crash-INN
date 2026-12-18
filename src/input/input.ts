@@ -1,0 +1,207 @@
+import type { InputState } from '../sim/types.ts'
+import type { Settings } from '../core/storage.ts'
+import { touchSteer, keyboardSteer, gamepadSteer, tiltSteer, toTrackSteer } from './steer.ts'
+
+export const TILT_FALLBACK_NOTICE = "Tilt isn't available, using touch steering."
+
+type Zone = 'brake' | 'item'
+type Point = { x: number; y: number; id: number }
+
+// Pure touch bookkeeping; DOM listeners just forward to it.
+export function createTouchTracker() {
+  const pts = new Map<number, Point & { zone?: Zone }>()
+  return {
+    start(id: number, x: number, y: number, zone?: Zone) { pts.set(id, { id, x, y, zone }) },
+    move(id: number, x: number, y: number) {
+      const p = pts.get(id)
+      if (p) { p.x = x; p.y = y }
+    },
+    end(id: number) { pts.delete(id) },
+    cancel(id: number) { pts.delete(id) },
+    points(): Point[] { return [...pts.values()].map(({ x, y, id }) => ({ x, y, id })) },
+    buttons(): { id: number }[] { return [...pts.values()].filter((p) => p.zone).map((p) => ({ id: p.id })) },
+    braking(): boolean { return [...pts.values()].some((p) => p.zone === 'brake') },
+    clear() { pts.clear() },
+  }
+}
+
+export type TiltDeps = {
+  requestPermission?: () => Promise<'granted' | 'denied'>
+  waitForOrientation: (timeoutMs: number) => Promise<boolean>
+}
+
+export async function requestTiltWith(deps: TiltDeps, onFallback: () => void): Promise<boolean> {
+  let ok = false
+  try {
+    const perm = deps.requestPermission ? await deps.requestPermission() : 'granted'
+    ok = perm === 'granted' && (await deps.waitForOrientation(1000))
+  } catch {
+    ok = false
+  }
+  if (!ok) onFallback()
+  return ok
+}
+
+function screenAngle(): 0 | 90 | -90 | 180 {
+  const raw = (screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 0) | 0
+  const a = ((raw % 360) + 360) % 360
+  return a === 90 ? 90 : a === 270 ? -90 : a === 180 ? 180 : 0
+}
+
+export function createInput(
+  root: HTMLElement,
+  getSettings: () => Settings,
+  setSettings: (patch: Partial<Settings>) => void,
+  notify: (msg: string) => void,
+): { read(): InputState & { camToggle: boolean }; requestTilt(): Promise<boolean>; dispose(): void } {
+  const tracker = createTouchTracker()
+  const keys = new Set<string>()
+  let camToggle = false
+  let padYDown = false
+  let touchSeen = false
+  let gamma = 0
+  let beta = 0
+
+  // --- touch layer ---
+  root.hidden = false
+  root.style.cssText = 'position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;'
+  const mkBtn = (label: string, side: 'left' | 'right', color: string, disabled: boolean) => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.textContent = label
+    b.disabled = disabled
+    b.style.cssText = `position:absolute;bottom:16px;${side}:16px;min-width:72px;min-height:72px;border-radius:50%;` +
+      `border:2px solid ${color};background:rgba(11,23,38,0.55);color:${color};font:700 14px system-ui,sans-serif;` +
+      `touch-action:none;opacity:${disabled ? 0.35 : 1};`
+    return b
+  }
+  const brakeBtn = mkBtn('BRAKE', 'left', '#D96A5A', false)
+  const itemBtn = mkBtn('ITEM', 'right', '#F2B705', true)
+  root.append(brakeBtn, itemBtn)
+
+  const zoneOf = (t: EventTarget | null): Zone | undefined =>
+    t === brakeBtn ? 'brake' : t === itemBtn ? 'item' : undefined
+
+  const onStart = (e: TouchEvent) => {
+    e.preventDefault()
+    touchSeen = true
+    for (const t of Array.from(e.changedTouches)) tracker.start(t.identifier, t.clientX, t.clientY, zoneOf(t.target))
+  }
+  const onMove = (e: TouchEvent) => {
+    e.preventDefault()
+    for (const t of Array.from(e.changedTouches)) tracker.move(t.identifier, t.clientX, t.clientY)
+  }
+  const onEnd = (e: TouchEvent) => {
+    e.preventDefault()
+    for (const t of Array.from(e.changedTouches)) tracker.end(t.identifier)
+  }
+  const onCancel = (e: TouchEvent) => {
+    for (const t of Array.from(e.changedTouches)) tracker.cancel(t.identifier)
+  }
+  const opt = { passive: false } as const
+  root.addEventListener('touchstart', onStart, opt)
+  root.addEventListener('touchmove', onMove, opt)
+  root.addEventListener('touchend', onEnd, opt)
+  root.addEventListener('touchcancel', onCancel, opt)
+
+  // --- keyboard ---
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.code === 'KeyC' && !e.repeat) camToggle = true
+    keys.add(e.code)
+    if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
+  }
+  const onKeyUp = (e: KeyboardEvent) => { keys.delete(e.code) }
+  const onBlur = () => { keys.clear(); tracker.clear() }
+  window.addEventListener('keydown', onKeyDown)
+  window.addEventListener('keyup', onKeyUp)
+  window.addEventListener('blur', onBlur)
+
+  // --- tilt ---
+  const onOrient = (e: DeviceOrientationEvent) => {
+    gamma = e.gamma ?? 0
+    beta = e.beta ?? 0
+  }
+  window.addEventListener('deviceorientation', onOrient)
+
+  const requestTilt = () => {
+    const DOE = (window as unknown as {
+      DeviceOrientationEvent?: { requestPermission?: () => Promise<'granted' | 'denied'> }
+    }).DeviceOrientationEvent
+    const reqPerm = DOE?.requestPermission
+    return requestTiltWith(
+      {
+        requestPermission: typeof reqPerm === 'function' ? () => reqPerm.call(DOE) : undefined,
+        waitForOrientation: (ms) =>
+          new Promise<boolean>((resolve) => {
+            if (typeof window.DeviceOrientationEvent === 'undefined') return resolve(false)
+            const done = (v: boolean) => {
+              clearTimeout(timer)
+              window.removeEventListener('deviceorientation', handler)
+              resolve(v)
+            }
+            const handler = (e: DeviceOrientationEvent) => { if (e.gamma != null || e.beta != null) done(true) }
+            const timer = setTimeout(() => done(false), ms)
+            window.addEventListener('deviceorientation', handler)
+          }),
+      },
+      () => {
+        setSettings({ steerMode: 'touch' })
+        notify(TILT_FALLBACK_NOTICE)
+      },
+    )
+  }
+
+  const activePad = (): Gamepad | null => {
+    const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : []
+    for (const p of pads) if (p) return p
+    return null
+  }
+
+  const read = (): InputState & { camToggle: boolean } => {
+    const settings = getSettings()
+    const kb = keyboardSteer(keys)
+    const pad = activePad()
+    const gp = pad ? gamepadSteer(pad.axes, pad.buttons) : { steer: 0, brake: false, throttle: 0 }
+
+    const primary = settings.steerMode === 'tilt'
+      ? tiltSteer(gamma, beta, screenAngle())
+      : touchSteer(tracker.points(), root.clientWidth || window.innerWidth, tracker.buttons())
+
+    // Largest |steer| wins.
+    let steer = primary
+    if (Math.abs(kb.steer) > Math.abs(steer)) steer = kb.steer
+    if (Math.abs(gp.steer) > Math.abs(steer)) steer = gp.steer
+
+    const brake = tracker.braking() || kb.brake || gp.brake
+
+    let throttle: number
+    if (brake) throttle = 0
+    else if (settings.autoThrottle) throttle = 1
+    else throttle = Math.max(kb.throttle, gp.throttle, touchSeen ? 1 : 0)
+
+    let cam = camToggle
+    camToggle = false
+    const yNow = !!pad?.buttons[3]?.pressed
+    if (yNow && !padYDown) cam = true
+    padYDown = yNow
+
+    return { steer: toTrackSteer(steer), throttle, brake, camToggle: cam }
+  }
+
+  const dispose = () => {
+    root.removeEventListener('touchstart', onStart)
+    root.removeEventListener('touchmove', onMove)
+    root.removeEventListener('touchend', onEnd)
+    root.removeEventListener('touchcancel', onCancel)
+    window.removeEventListener('keydown', onKeyDown)
+    window.removeEventListener('keyup', onKeyUp)
+    window.removeEventListener('blur', onBlur)
+    window.removeEventListener('deviceorientation', onOrient)
+    tracker.clear()
+    keys.clear()
+    brakeBtn.remove()
+    itemBtn.remove()
+  }
+
+  return { read, requestTilt, dispose }
+}
