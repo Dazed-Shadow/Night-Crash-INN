@@ -10,7 +10,7 @@ import { PLAYER_LOOK } from '../race/roster.ts'
 import { registerDebug } from '../debug.ts'
 import { createScene } from './scene.ts'
 import { buildTrackMesh } from './trackMesh.ts'
-import { buildCar, placeCar, setCarLow } from './carMesh.ts'
+import { applyCarLod, buildCar, placeCar } from './carMesh.ts'
 import { updateCamera } from './camera.ts'
 import { createFx } from './fx.ts'
 import { createQualityGovernor, QUALITY_DENSITY } from './quality.ts'
@@ -73,9 +73,7 @@ export function startTrackView(canvas: HTMLCanvasElement): void {
       const [sx, sy] = fx.shakeOffset()
       kit.camera.translateX(sx); kit.camera.translateY(sy)
     }
-    if (kit.level >= 3) {
-      for (let i = 0; i < groups.length; i++) setCarLow(groups[i], groups[i].position.distanceTo(kit.camera.position) > 120)
-    } else for (let i = 0; i < groups.length; i++) setCarLow(groups[i], false)
+    applyCarLod(groups, kit.camera.position, kit.level)
     fx.update(dt)
     kit.render()
     requestAnimationFrame(tick)

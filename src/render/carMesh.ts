@@ -117,12 +117,30 @@ export function buildCar(look: CarLook): THREE.Group {
   return group
 }
 
-// Level-of-detail switch used at the lowest quality level for distant cars.
+// Level-of-detail: at quality level >= 3, cars farther than LOD_FAR render as a box; they switch
+// back below LOD_NEAR. In between the current state is kept (hysteresis, no flicker).
+export const LOD_FAR = 125
+export const LOD_NEAR = 115
+
+export function lodNext(isLow: boolean, dist: number, level: number): boolean {
+  if (level < 3) return false
+  if (dist > LOD_FAR) return true
+  if (dist < LOD_NEAR) return false
+  return isLow
+}
+
 export function setCarLow(group: THREE.Group, low: boolean): void {
   const u = group.userData as CarGroup['userData']
   if (u.low.visible === low) return
   u.low.visible = low
   u.high.visible = !low
+}
+
+export function applyCarLod(groups: THREE.Group[], camPos: THREE.Vector3, level: number): void {
+  for (let i = 0; i < groups.length; i++) {
+    const g = groups[i]
+    setCarLow(g, lodNext((g.userData as CarGroup['userData']).low.visible, g.position.distanceTo(camPos), level))
+  }
 }
 
 const basis = new THREE.Matrix4()

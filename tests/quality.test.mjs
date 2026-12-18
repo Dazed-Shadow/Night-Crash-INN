@@ -19,3 +19,7 @@ test('a single hitch does not drop quality', () => {
   for (let i = 0; i < 89; i++) g.sample(10); g.sample(200)
   assert.equal(g.level, 0)
 })
+
+test('omitted startLevel defaults to 0 off-device (no window in Node)', () => {
+  assert.equal(createQualityGovernor().level, 0)
+})

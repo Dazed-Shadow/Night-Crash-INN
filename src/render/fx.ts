@@ -110,6 +110,7 @@ function stepPool(pl: Pool, dt: number): void {
 }
 
 export type Fx = {
+  // call once per rendered frame with that frame's events; also records the cars update() reads for spin smoke
   onEvents(events: SimEvent[], cars: CarState[], playerId: number): void
   update(dt: number): void
   shakeOffset(): [number, number]
@@ -130,6 +131,7 @@ export function createFx(scene: THREE.Scene, track: Track): Fx {
   let rumble = false
   let clock = 0
   let density = 1
+  let lastCars: CarState[] = []
 
   const spark = (count: number) => {
     const n = Math.max(1, Math.round(count * density))
@@ -175,18 +177,19 @@ export function createFx(scene: THREE.Scene, track: Track): Fx {
           if (mine) shake = 1
         }
       }
-      // continuous: spinning cars smoke, the player's edge warning rumbles
-      for (let i = 0; i < cars.length; i++) {
-        const c = cars[i]
-        if (c.spin > 0 && Math.random() < 0.6 * density) {
-          at(c.s, c.x)
-          puff(1, 2.4)
-        }
-      }
+      lastCars = cars
       rumble = !!cars[playerId]?.edgeWarn
     },
     update(dt) {
       clock += dt
+      // spinning cars smoke at ~36 puffs/s each, independent of frame rate
+      for (let i = 0; i < lastCars.length; i++) {
+        const c = lastCars[i]
+        if (c.spin > 0 && Math.random() < 36 * dt * density) {
+          at(c.s, c.x)
+          puff(1, 2.4)
+        }
+      }
       shake *= Math.exp(-3.2 * dt)
       if (shake < 0.002) shake = 0
       stepPool(sparks, dt)
