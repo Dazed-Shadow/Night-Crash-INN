@@ -60,3 +60,9 @@ test('the step is deterministic', () => {
   run(a, 5, hold(2)); run(b, 5, hold(2))
   assert.deepEqual(a, b)
 })
+
+test('lines matter: a bot in the low lane laps faster than one in the high lane', () => {
+  const lap = lane => { const c = newCar(0, 0, lane, look); c.v = TOP; let time = 0; while (c.lap < 1 && time < 30) { stepCar(c, hold(lane)(c), t, DT, []); time += DT } return time }
+  const low = lap(-3), high = lap(3)
+  assert(low < high, `low ${low.toFixed(2)} s, high ${high.toFixed(2)} s`)
+})

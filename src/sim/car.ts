@@ -17,6 +17,13 @@ export function effectiveTop(car: CarState, track: Track): number {
   return track.def.topSpeed * (1 - T.DAMAGE_TOP_LOSS * car.damage) * (1 + car.draftBonus)
 }
 
+// Lateral push (m/s) from curvature not cancelled by banking; stepCar applies exactly this.
+export function centrifugalPush(car: CarState, track: Track): number {
+  const kappa = track.curvature(car.s)
+  const bankTan = Math.tan(track.bank(car.s) * DEG)
+  return T.CENTRIFUGAL_K * Math.max(0, car.v * car.v * kappa - G * bankTan)
+}
+
 export function stepCar(car: CarState, input: InputState, track: Track, dt: number, events: SimEvent[]): void {
   const def = track.def
   const top = effectiveTop(car, track)
@@ -40,11 +47,11 @@ export function stepCar(car: CarState, input: InputState, track: Track, dt: numb
   // lateral: first-order response toward steer target, plus centrifugal push
   car.vx += (steer * T.STEER_MAX - car.vx) * (1 - Math.exp(-dt / T.STEER_RESPONSE))
   const kappa = track.curvature(car.s)
-  const bankTan = Math.tan(track.bank(car.s) * DEG)
-  const push = T.CENTRIFUGAL_K * Math.max(0, v * v * kappa - G * bankTan)
+  const push = centrifugalPush(car, track)
 
   v = Math.max(0, v)
-  car.s += v * dt
+  // path length of the car's line: the outside (x > 0) is longer, the inside shorter
+  car.s += (v * dt) / (1 + car.x * kappa)
   car.x += (car.vx + push) * dt
 
   // wall / apron clamps

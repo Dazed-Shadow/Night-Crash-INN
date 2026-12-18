@@ -39,13 +39,51 @@ test('the pack keeps racing: no AI car stays below 40% of top for more than 3 s'
     r.step(DT, hold(r.world.cars[r.playerId]))
     if (r.phase !== 'green') continue
     for (const c of r.world.cars) if (c.id !== r.playerId) {
-      const n = c.v < 0.4 * 66 ? (slow.get(c.id) ?? 0) + DT : 0; slow.set(c.id, n); worst = Math.max(worst, n)
+      const n = c.v < 0.4 * SHORT_TRACK.topSpeed ? (slow.get(c.id) ?? 0) + DT : 0; slow.set(c.id, n); worst = Math.max(worst, n)
     }
   }
   assert(worst <= 3, `an AI car was stuck ${worst.toFixed(2)} s`)
 })
 
-test('the same seed and inputs replay identically', () => {
-  const a = runRace(11).r.results(), b = runRace(11).r.results()
-  assert.deepEqual(a, b)
+const snap = r => r.world.cars.map(c => [c.s, c.x, c.v, c.lap])
+const stateAt30 = seed => {
+  const r = createRace({ track: SHORT_TRACK, seed, playerGrid: 12, playerLook: PLAYER_LOOK })
+  for (let i = 0; i < 30 / DT; i++) r.step(DT, hold(r.world.cars[r.playerId]))
+  return snap(r)
+}
+
+test('the same seed and inputs replay identically; different seeds differ', () => {
+  assert.deepEqual(stateAt30(11), stateAt30(11))
+  assert.notDeepEqual(stateAt30(11), stateAt30(12))
+  const a = runRace(11).r, b = runRace(11).r
+  assert.deepEqual(snap(a), snap(b))
+  assert.deepEqual(a.results(), b.results())
+})
+
+test('the pack actually races: finishing orders differ from the grid and positions change', () => {
+  let differs = false
+  for (let seed = 1; seed <= 5; seed++) {
+    const r = createRace({ track: SHORT_TRACK, seed, playerGrid: 12, playerLook: PLAYER_LOOK })
+    const grid = r.standings().filter(id => id !== r.playerId)
+    let t = 0; while (r.phase !== 'finished' && t < 400) { r.step(DT, hold(r.world.cars[r.playerId])); t += DT }
+    const fin = r.standings().filter(id => id !== r.playerId)
+    if (fin.join() !== grid.join()) differs = true
+  }
+  assert(differs, 'every seed finished in grid order')
+
+  // seed 7: count pairwise order swaps among AI cars between consecutive green-flag seconds
+  const r = createRace({ track: SHORT_TRACK, seed: 7, playerGrid: 12, playerLook: PLAYER_LOOK })
+  const aiOrder = () => r.standings().filter(id => id !== r.playerId)
+  let prev = null, changes = 0, ticks = 0
+  while (r.phase !== 'finished' && ticks < 400 * 120) {
+    r.step(DT, hold(r.world.cars[r.playerId])); ticks++
+    if (r.phase !== 'green' || ticks % 120) continue
+    const cur = aiOrder()
+    if (prev) {
+      const rank = new Map(prev.map((id, i) => [id, i]))
+      for (let i = 0; i < cur.length; i++) for (let j = i + 1; j < cur.length; j++) if (rank.get(cur[i]) > rank.get(cur[j])) changes++
+    }
+    prev = cur
+  }
+  assert(changes >= 3, `only ${changes} position changes`)
 })

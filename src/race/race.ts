@@ -55,9 +55,11 @@ export function createRace(opts: { track: TrackDef; seed: number; playerGrid: nu
     const car = newCar(slot, s, x, look)
     car.lap = -1
     cars.push(car)
-    pace.push(slot === playerSlot ? 1 : rngRange(rng, 0.985, 1.0))
+    pace.push(slot === playerSlot ? 1 : rngRange(rng, 0.97, 1.0))
   }
   const world = createWorld(track, cars)
+  // seeded starting lane preference for each AI car (it moves over before the first contact range)
+  for (const c of cars) if (c.id !== playerSlot) world.ai[c.id].lane = Math.floor(rng() * lanes.length)
 
   const distance = (i: number) => cars[i].lap * track.length + cars[i].s
   const live = (): number[] => cars.map(c => c.id).sort((a, b) => distance(b) - distance(a) || a - b)
