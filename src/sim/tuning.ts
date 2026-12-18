@@ -1,0 +1,16 @@
+export const TUNING = {
+  ACCEL: 26,
+  BRAKE: 20,
+  STEER_MAX: 9,
+  STEER_RESPONSE: 0.15,
+  CENTRIFUGAL_K: 0.06,
+  SCRUB: 0.05,
+  WALL_DRAG: 0.6,
+  WALL_DAMAGE: 0.03,
+  APRON_DRAG: 0.5,
+  FLOOR: 0.4,
+  EDGE_WARN: 0.6,
+  CAR_LEN: 5.2,
+  CAR_W: 2.0,
+  DAMAGE_TOP_LOSS: 0.05,
+}

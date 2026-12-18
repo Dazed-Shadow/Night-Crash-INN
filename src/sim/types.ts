@@ -1,0 +1,31 @@
+export type InputState = {
+  steer: number // -1 down ... +1 up
+  throttle: number // 0..1
+  brake: boolean
+}
+
+export type CarLook = { number: number; primary: string; secondary: string; sponsor: string }
+
+export type CarState = {
+  id: number
+  s: number
+  x: number
+  v: number
+  vx: number
+  lap: number
+  draft: number
+  draftBonus: number
+  slingshot: number
+  spin: number
+  damage: number
+  onWall: boolean
+  onApron: boolean
+  edgeWarn: boolean
+  look: CarLook
+}
+
+export type SimEvent = {
+  kind: 'nearMiss' | 'sideswipe' | 'crash' | 'bumpDraft' | 'slingshot' | 'wall'
+  a: number
+  b?: number
+}
