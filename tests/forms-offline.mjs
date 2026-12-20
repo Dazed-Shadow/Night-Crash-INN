@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { probe, hear } from './sound-probe.mjs'
+import { FORMS } from '../src/data/forms.ts'
 import { offline } from './browser.mjs'
 
 for(const [width,height] of [[844,390],[1366,768]]){
@@ -29,10 +31,12 @@ for(const [width,height] of [[844,390],[1366,768]]){
     assert.equal(before.bank,4)
     assert.equal(before.formUses,0)
     assert(before.cpuForms>0)
+    await probe(p,FORMS.flatMap(f=>['form:'+f.id,'alt:'+f.id]))
     if(width===844)await click('[data-zone=transform]')
     else await p.keyboard.press('t')
     await p.waitForFunction(()=>window.__RACE_DEBUG__.state().formUses===1)
     const active=await state()
+    await hear(p,(active.variant?'alt:':'form:')+active.form)
     assert.equal(active.bank,0)
     assert(active.formLeft>9&&active.formLeft<=10)
     await p.waitForTimeout(690)

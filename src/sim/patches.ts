@@ -27,12 +27,13 @@ export function addPatch(w: World, c: CarState, index = Math.floor(w.mc.rng() * 
   refreshStats(c, w.track)
   if (quiet) return
   m.patchCount++
+  const formReady = !m.form.active && m.form.bank === FORM_COST - 1
   if(!m.form.active){
     if(m.form.chips.length===FORM_COST)m.form.chips.shift()
     m.form.bank=m.form.chips.push(index)
   }
   m.score += 25
-  w.events.push({ kind: 'patch', a: c.id, patchIndex:index, text: '+' + PATCHES[index].tag })
+  w.events.push({ kind: 'patch', a: c.id, patchIndex:index, formReady, text: '+' + PATCHES[index].tag })
 }
 
 export function addPart(w: World, c: CarState, crate: boolean): void {

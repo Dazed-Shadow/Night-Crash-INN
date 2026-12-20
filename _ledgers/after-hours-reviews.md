@@ -2,12 +2,16 @@
 
 **2026-12-20** · Automated verification record · Human listening pending
 
-The [renamed build](../docs/playtest/night-crash-inn.md) passed all seven suites. This table records the earlier run from `reports/night-crash-inn.log`. The optional After Hours edition used temporary recordings. The [earlier driving review](../docs/playtest/midnight-circuit.md) preserves the previous measurements.
+The effects rows cover the [NCI-14 sound review](../docs/playtest/sound-effects.md) with the Treblo soundtrack. The remaining rows cover the [earlier build](../docs/playtest/night-crash-inn.md) and its temporary recordings. The [driving review](../docs/playtest/midnight-circuit.md) preserves the earlier measurements.
 
 ## Recorded checks
 
 | ID | Suite | Check | Result | Evidence |
 |---|---|---|---|---|
+| effects-catalog | Unit tests | Sound bank | Passed | 61 distinct mono cues with bounded peaks, silent endpoints and 2.88 MiB of PCM if all are cached. |
+| effects-mix | verify:sound | Offline Web Audio | Passed | Rendered the same sequence dry, over Infused Racer at 70% and over Streets of Shakes at 100%. No clipped samples in the three renders. |
+| effects-shift | verify:forms | Portable lean edition | Passed | Matched the activated form to the waveform started in Chrome on touch and keyboard. |
+| effects-pocket | verify:inn | Portable After Hours | Passed | The Magnet launch in Brawl started the expected waveform. The song continued through green. |
 | radio-lean | radio-offline | Portable edition | Passed | Live synth produced a signal. Adding the test pack left the lean HTML unchanged. |
 | radio-layout | radio-offline | Landscape controls | Passed | Checked deck overflow and control sizes at 667×375, 844×390 and 1366×768. |
 | radio-transport | radio-offline | Cue and playback controls | Passed | Selected cue 7, paused and resumed. A preview returned to the queued track. |
@@ -41,6 +45,10 @@ The local edition contains 26 MP3s. Browser and FFmpeg checks decoded all files.
 
 The two playback decks use equal-power fades. A measured transition between two Treblo MP3s reached approximately 0.707 gain per deck halfway through the 2.5-second overlap. Both embedded and imported games preserved playback through the green flag, results and lobby. The radio test also covered delayed decoding, manual skips and rapid changes. The full edition now shows the [Treblo catalog](treblo.md). It remaps saved synth picks where the recording slot exists. The earlier synth remains available to the lean edition.
 
+## Effects review · 2026-12-20
+
+The [sound review](../docs/playtest/sound-effects.md) records the initial gaps, cue design, corrections and mix checks. Local transformations dip the music by about 2 dB for 320 ms. Warnings still use 8 dB, and wrecks muffle the music through recovery. Rival effects have lower priority. Audio tests now identify the two radio deck outputs directly.
+
 ## Listening queue
 
-No human listening review or track approval is on record. For a future session, log the date, reviewer, device, track ID, scene, cue and decision. After gameplay sign-off, check warnings, engine, impacts and items during boost, Showdown, boss encounters and results. Log any needed SFX changes under SOUND-03.
+No human listening review or track approval is on record. For a future session, log the date, reviewer, device, track ID, scene, cue and decision. During the next drive, compare phone speakers with headphones for engine fatigue and threat clarity. Keep the device verdict under SOUND-03.

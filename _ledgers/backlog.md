@@ -24,7 +24,7 @@ December 20, 2026 · G1–G5, C1 and R1 retain the [original handoff IDs](../doc
 | DOC-01 | P1 | Planning | Import the local snapshot into the maintainer’s Notion space when ready. | Waiting for space | Check IDs, decisions, track slots and record counts against the snapshot. Record the import date. | DEC-031 |
 | FORM-01 | P1 | Handling | Gather two different stat pairs, bank a full charge and trigger on demand against transformed rivals. | Playtest | Compare skill and penalty of base and variant. Record time to bank and shifts per race. | DEC-039 |
 | CUP-01 | P1 | Progression | Play through the first three league cups and revisit both modes. | Playtest | Check the new recipe, perceived fairness and next cup goal after each clear. | DEC-040 |
-| SOUND-03 | P1 | Sound effects | After approving the gameplay mix, review engine, item, impact, warning and transformation cues in traffic. | After playtest | Record clarity, fatigue and relative levels on phone and headphones before retuning. | DEC-042 |
+| SOUND-03 | P1 | Sound effects | Compare the new mix on phone speakers and headphones at the same volume. | Device listening due | Identify a launch, a glancing blow, a full bank, an alternate form and a distant Thunder warning. Check music clarity and fatigue after a full race. | DEC-045 |
 | ART-01 | P2 | Artwork | Replace the temporary moonlit logo card with the creator’s final artwork. | Awaiting artwork | Check landscape crop, legibility, reduced motion and timing at race and Inn entry. | DEC-042 |
 | R1 | Later | Release | Decide separately whether to host a phone build after device and audio review. | On hold | Record explicit approval, host, audience, approved files and rollback before deploying. | DEC-007 |
 

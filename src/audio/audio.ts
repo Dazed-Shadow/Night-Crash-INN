@@ -1,19 +1,18 @@
 import type { CarState, SimEvent } from '../sim/types.ts'
 import type { Track } from '../track/track.ts'
-import { fwd } from '../sim/draft.ts'
+import { createMotor } from './motor.ts'
+import { raceSounds, type Strike } from './raceSounds.ts'
+import { renderSound, type Sound } from './signatures.ts'
+import { FX_RATE } from './sample.ts'
 import type { SaveData } from '../core/storage.ts'
 import { createRadio } from './radio.ts'
 
-// Pure: engine pitch for a speed ratio (0..1). 55 Hz idle up to 220 Hz at top speed.
-export function engineFreq(speedRatio: number): number {
-  const r = Math.min(1, Math.max(0, speedRatio))
-  return 55 + 165 * Math.pow(r, 0.8)
-}
+export { engineFreq } from './motor.ts'
 
 export type Audio = {
   unlock(): void
   readonly running: boolean // the context exists and is running (gesture unlock succeeded)
-  setEngine(speedRatio: number, draft: number, active?: boolean): void
+  setEngine(speedRatio: number, draft: number, active?: boolean, car?: CarState | string): void
   setScrape(on: boolean, slip?:number): void
   onEvents(events: SimEvent[], playerId: number, cars: CarState[], track: Track): void
   setEnabled(on: boolean): void
@@ -27,10 +26,7 @@ export type Audio = {
 }
 
 const MASTER = 0.5
-const HEARING_RANGE = 30 // metres: other cars' events are audible within this
-const FAR_VOLUME = 0.6 // volume scale for a non-player event at zero distance
 const MAX_ONE_SHOTS = 4
-const SMOOTH = 0.06 // setTargetAtTime time constant, seconds
 const DUCK = 10 ** (-8 / 20)
 const OPEN = 20000
 // Volume, start pitch and end pitch. Only audible driver cues claim a voice.
@@ -39,20 +35,14 @@ const CHIMES: Partial<Record<SimEvent['kind'], [number, number, number, Oscillat
   clean: [.18, 660, 1320],
   patch: [.23, 988, 1480, 'triangle'],
   guard: [.2, 392, 784],
-  block: [.2, 392, 784],
   kick: [.25, 147, 587],
   surge: [.25, 147, 587],
   slingshot: [.25, 147, 587],
   pulse: [.18, 880, 110],
   hit: [.4, 220, 54, 'triangle'],
-  dodge: [.12, 494, 988],
 }
 
 type Opts = { makeContext?: () => AudioContext }
-
-// Skip a param update when the change is tiny, unless it has been quiet for STALE seconds.
-const STALE = 0.5
-type Guard = { v: number; t: number }
 
 export function createAudio(opts: Opts = {}): Audio {
   let ctx: AudioContext | null = null
@@ -61,27 +51,14 @@ export function createAudio(opts: Opts = {}): Audio {
   let musicFilter: BiquadFilterNode
   let sfxVolume = 1, musicVolume = .7, duckUntil = 0
   const radio = createRadio()
-  let engineOsc: OscillatorNode[] = []
-  let engineFilter: BiquadFilterNode
-  let engineGain: GainNode
-  let scrapeGain: GainNode
-  let noise: AudioBuffer
+  let motor: ReturnType<typeof createMotor>
+  let transformed = false
+  const samples = new Map<Sound, AudioBuffer>()
+  const nextCue = new Map<string, number>()
   let enabled = true
   let paused = false
   let hidden = typeof document !== 'undefined' && document.hidden
   const shots = new Map<AudioScheduledSourceNode, number>()
-  let scrapeLevel = 0
-  const gFreq: Guard = { v: NaN, t: -1 }
-  const gFilter: Guard = { v: NaN, t: -1 }
-  const gGain: Guard = { v: NaN, t: -1 }
-
-  // true when the value should be sent now; records it
-  const due = (g: Guard, v: number, eps: number, now: number): boolean => {
-    if (Math.abs(v - g.v) < eps && now - g.t < STALE) return false
-    g.v = v
-    g.t = now
-    return true
-  }
 
   const running = (): boolean => !!ctx && enabled && !paused && !hidden && ctx.state === 'running'
 
@@ -104,50 +81,20 @@ export function createAudio(opts: Opts = {}): Audio {
     musicFilter.Q.value = -3
     musicFilter.connect(duckGain)
 
-    // one second of white noise, shared by the scrape loop and every one-shot
-    noise = c.createBuffer(1, c.sampleRate, c.sampleRate)
+    const noise = c.createBuffer(1, c.sampleRate, c.sampleRate)
     const d = noise.getChannelData(0)
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
-
-    engineFilter = c.createBiquadFilter()
-    engineFilter.type = 'lowpass'
-    engineFilter.frequency.value = 500
-    engineGain = c.createGain()
-    engineGain.gain.value = 0
-    engineOsc = [0, 1].map((i) => {
-      const o = c.createOscillator()
-      o.type = 'sawtooth'
-      o.frequency.value = 55
-      o.detune.value = i === 0 ? -9 : 9
-      o.connect(engineFilter)
-      o.start()
-      return o
-    })
-    engineFilter.connect(engineGain)
-    engineGain.connect(sfxGain)
-
-    const src = c.createBufferSource()
-    src.buffer = noise
-    src.loop = true
-    const band = c.createBiquadFilter()
-    band.type = 'bandpass'
-    band.frequency.value = 2200
-    band.Q.value = 0.8
-    scrapeGain = c.createGain()
-    scrapeGain.gain.value = 0
-    src.connect(band)
-    band.connect(scrapeGain)
-    scrapeGain.connect(sfxGain)
-    src.start()
+    motor = createMotor(c, sfxGain, noise)
     radio.hold(!enabled || paused || hidden)
     radio.connect(c, musicFilter, noise)
   }
 
-  function duck(seconds: number, wreck = false) {
+  function duck(seconds: number, wreck = false, gentle = false) {
     const now = ctx!.currentTime
+    if (!sfxVolume || (gentle && now < duckUntil)) return
     duckUntil = Math.max(duckUntil, now + seconds)
     duckGain.gain.cancelScheduledValues(now)
-    duckGain.gain.setTargetAtTime(DUCK, now, .008)
+    duckGain.gain.setTargetAtTime(gentle ? .79 : DUCK, now, .008)
     duckGain.gain.setTargetAtTime(1, duckUntil, .16)
     if (wreck) {
       musicFilter.frequency.cancelScheduledValues(now)
@@ -182,23 +129,36 @@ export function createAudio(opts: Opts = {}): Audio {
     return true
   }
 
-  // noise through a filter and envelope, freed when it ends; capped so a pile-up stays cheap
-  function noiseShot(c: AudioContext, vol: number, dur: number, filterType: BiquadFilterType, freq: number, priority = 0): void {
-    const src = c.createBufferSource()
-    src.buffer = noise
-    const f = c.createBiquadFilter()
-    f.type = filterType
-    f.frequency.value = freq
-    const g = c.createGain()
-    const t = c.currentTime
-    g.gain.setValueAtTime(vol, t)
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur)
-    src.connect(f)
-    f.connect(g)
-    g.connect(sfxGain)
-    shots.set(src, priority)
-    src.onended = () => { shots.delete(src); src.disconnect(); f.disconnect(); g.disconnect() }
-    src.start(t, Math.random() * 0.5, dur)
+  // Back-to-back frames can describe one collision, an entire salvo or the
+  // same bomb hitting several cars. Gate repeated cues on the audio clock.
+  const strike: Strike = (key, rank, level=1, pan=0, delay=0, rate=1) => {
+    if (level <= .018 || !sfxVolume) return
+    const c = ctx!, t = c.currentTime
+    const group = rank === 0 ? 'pack' : key.startsWith('chip:') ? 'chip' : key
+    if (t < (nextCue.get(group) ?? 0) || !reserve(1, rank)) return
+    nextCue.set(group, t + (rank === 0 ? .18 : rank <= 1 ? .115 : .065))
+
+    let buffer = samples.get(key)
+    if (!buffer) {
+      const data = renderSound(key)
+      buffer = c.createBuffer(1, data.length, FX_RATE)
+      buffer.getChannelData(0).set(data)
+      samples.set(key, buffer)
+    }
+    const src = c.createBufferSource(), g = c.createGain()
+    src.buffer = buffer
+    if (rate !== 1) src.playbackRate.value = rate
+    g.gain.value = level
+    src.connect(g)
+    const space = pan && c.createStereoPanner ? c.createStereoPanner() : null
+    if (space) {
+      space.pan.value = pan
+      g.connect(space)
+      space.connect(sfxGain)
+    } else g.connect(sfxGain)
+    shots.set(src, rank)
+    src.onended = () => { shots.delete(src); src.disconnect(); g.disconnect(); space?.disconnect() }
+    src.start(t + delay)
   }
 
   function sweep(c: AudioContext, vol: number, start=90, end=35, priority=0, wave: OscillatorType='sine'): void {
@@ -218,22 +178,12 @@ export function createAudio(opts: Opts = {}): Audio {
     o.stop(t + 0.32)
   }
 
-  function play(kind: SimEvent['kind'], vol: number): void {
-    const c = ctx!
-    if (!reserve(kind === 'crash' ? 2 : 1, 0)) return
-    if (kind === 'crash') {
-      noiseShot(c, 0.9 * vol, 0.35, 'lowpass', 1400)
-      sweep(c, vol)
-    } else if (kind === 'sideswipe') {
-      noiseShot(c, 0.5 * vol, 0.25, 'bandpass', 2600)
-    }
-  }
-
   function setMix(sfx: number, music: number) {
     const clamp = (x: number) => Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0
     sfxVolume = clamp(sfx)
     musicVolume = clamp(music)
     if (!ctx) return
+    if (!sfxVolume) unduck()
     sfxGain.gain.setTargetAtTime(sfxVolume, ctx.currentTime, .02)
     musicGain.gain.setTargetAtTime(musicVolume, ctx.currentTime, .02)
   }
@@ -245,10 +195,9 @@ export function createAudio(opts: Opts = {}): Audio {
     if (hold) {
       for (const node of shots.keys()) cut(node)
       unduck()
-      engineGain.gain.setValueAtTime(0, ctx.currentTime)
-      gGain.v = NaN
-      scrapeGain.gain.setValueAtTime(0, ctx.currentTime)
-      scrapeLevel = 0
+      motor.silence()
+      transformed = false
+      nextCue.clear()
       void ctx.suspend().catch(() => {})
     } else void ctx.resume().catch(() => {})
   }
@@ -287,70 +236,28 @@ export function createAudio(opts: Opts = {}): Audio {
       sync()
     },
     get running() { return !!ctx && ctx.state === 'running' },
-    setEngine(speedRatio, draft, active = true) {
+    setEngine(speedRatio, draft, active = true, car) {
       if (!ctx || !enabled || paused || hidden) return
-      const t = ctx.currentTime
-      const r = Math.min(1, Math.max(0, speedRatio))
-      const dr = Math.min(1, Math.max(0, draft))
-      const f = engineFreq(r)
-      if (due(gFreq, f, 0.5, t)) for (const o of engineOsc) o.frequency.setTargetAtTime(f, t, SMOOTH)
-      const flt = 380 + 700 * r + 900 * dr
-      if (due(gFilter, flt, 20, t)) engineFilter.frequency.setTargetAtTime(flt, t, SMOOTH)
-      const g = active ? 0.05 + 0.1 * r : 0
-      if (due(gGain, g, 0.005, t)) engineGain.gain.setTargetAtTime(g, t, SMOOTH)
+      const form = active && typeof car === 'object' && !!car.mc.form?.active
+      if (active && transformed && !form) strike('return', 2)
+      transformed = form
+      motor.update(speedRatio, draft, active, car)
     },
     setScrape(on, slip=0) {
-      if (!ctx || !enabled || paused || hidden) return
-      const amount=on ? .35 : Math.min(.16,Math.max(0,Math.abs(slip)-3)*.025)
-      if(amount===scrapeLevel || (amount && Math.abs(amount-scrapeLevel)<.01))return
-      scrapeLevel=amount
-      scrapeGain.gain.setTargetAtTime(amount, ctx.currentTime, 0.04)
+      if (ctx && enabled && !paused && !hidden) motor.scrape(on, slip)
     },
     onEvents(events, playerId, cars, track) {
-      if (!running() || events.length === 0) return
-      const me = cars[playerId]
-      for (const e of events) {
-        const local = e.a === playerId
-        const target = e.b === playerId
-        const c = ctx!
-        if ((e.kind === 'pulse' && target) || (e.kind === 'warning' && (local || target))) {
-          duck(.45)
-          if (reserve(1, 4)) sweep(c, .34, 1160, 320, 4, 'triangle')
-        } else if ((e.kind === 'wreck' && local) || (e.kind === 'takedown' && (local || target))) {
-          const wreck = e.kind === 'wreck'
-          duck(wreck ? me?.mc?.aftertouch || 1.8 : .55, wreck)
-          const rank = wreck ? 3 : 2
-          if (reserve(2, rank)) {
-            noiseShot(c, .83, .48, 'lowpass', wreck ? 860 : 1840, rank)
-            sweep(c, .8, wreck ? 166 : 126, 30, rank, 'triangle')
-          }
-        } else if (local && e.kind === 'soul') {
-          unduck()
-          if (reserve(2, 3)) {
-            sweep(c, .33, 196, 784, 3)
-            sweep(c, .21, 294, 1176, 3)
-          }
-        } else if ((local||target) && e.kind === 'bumpDraft') {
-          if (reserve(1,1)) sweep(c,.28,114,40,1,'triangle')
-        } else if (local && e.kind === 'shunt') {
-          if (reserve(1, 1)) noiseShot(c, .62, .18, 'bandpass', 650, 1)
-        } else if (local) {
-          const cue = CHIMES[e.kind]
-          if (cue && reserve(1, 1)) sweep(c, cue[0], cue[1], cue[2], 1, cue[3])
+      if (!running() || !events.length || !sfxVolume) return
+      raceSounds(events, playerId, cars, track, strike, duck, () => {
+        unduck()
+        if (reserve(2, 5)) {
+          sweep(ctx!, .33, 196, 784, 5)
+          sweep(ctx!, .21, 294, 1176, 5)
         }
-        if (e.kind !== 'crash' && e.kind !== 'sideswipe') continue
-        let vol = 1
-        if (e.a !== playerId && e.b !== playerId) {
-          let d = Infinity
-          for (const id of e.b === undefined ? [e.a] : [e.a, e.b]) {
-            const other = cars[id]
-            if (me && other) d = Math.min(d, Math.abs(fwd(track, me, other)))
-          }
-          if (d > HEARING_RANGE) continue
-          vol = FAR_VOLUME * (1 - d / HEARING_RANGE)
-        }
-        play(e.kind, vol)
-      }
+      }, kind => {
+        const cue = CHIMES[kind]
+        if (cue && reserve(1, 1)) sweep(ctx!, cue[0], cue[1], cue[2], 1, cue[3])
+      })
     },
     suspend() {
       paused = true

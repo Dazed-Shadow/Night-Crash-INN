@@ -143,3 +143,13 @@ test('Scythe feedback identifies the victim and attacker independently of the bo
   const e = w.events.find(e=>e.kind==='wreck')
   assert.deepEqual([e.a,e.b,e.power],[0,1,{phase:'hit',id:'scythe'}])
 })
+
+test('a rival Thunder launch marks a top-seven player as threatened even outside earshot', () => {
+  const w = setup()
+  w.cars[0].s = 200
+  w.cars[0].mc.queue = ['thunder']
+  itemsBeforeDrive(w, [{ ...rest, useItem:true }, rest, rest], dt)
+  assert.equal(w.events.find(e=>e.power?.id==='thunder').threatensPlayer,true)
+  const own=setup('thunder')
+  assert.equal(shoot(own)[0].threatensPlayer,false)
+})

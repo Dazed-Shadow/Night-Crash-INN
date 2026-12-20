@@ -169,7 +169,7 @@ function showroom(dt:number,now:number){
     kit.setAtmosphere(false,0,t)
     kit.render()
   }
-  if(phase==='studio')audio.setEngine(rev?.84:0,0,rev)
+  if(phase==='studio')audio.setEngine(rev?.84:0,0,rev,save.loadout.chassisId)
 }
 function clearScreen(){
   closeScreen()
@@ -381,8 +381,9 @@ function render(alpha:number){
   fx.onEvents(events,w.cars,c.id)
   audio.onEvents(events,c.id,w.cars,track)
   if(frames%6===0)hud.update(race)
-  audio.setEngine(motorRevs(c.v/track.def.topSpeed),c.draft,true)
-  audio.setScrape(c.onWall,c.v>14?c.tireSlip:0)
+  audio.setEngine(motorRevs(c.v/track.def.topSpeed),c.draft,true,c)
+  const rolling=c.v>1&&!c.spin&&!m.respawn&&!m.eliminated
+  audio.setScrape(rolling&&c.onWall,rolling&&c.v>14?c.tireSlip:0)
   events.length=0
   fx.update(dt)
   if(!reduced){

@@ -16,7 +16,8 @@ December 20, 2026 · The next playtest is a first drive on a real phone. Can Dad
 | NCI-10 | Treblo soundtrack | Full portable edition | 26 recordings, scene playback and a song queue | [Audio review](_ledgers/after-hours-reviews.md) | Check warnings, transitions and the mix on speakers and headphones |
 | NCI-11 | Infinity pocket | Built locally | Distinct pickup, storage, use and outcome feedback for ten powers | [Playtest](docs/playtest/haunted-grounds.md) | Identify the attacker and outcome in a crowded race |
 | NCI-12 | Transformations | Implemented | Four base recipes and three cup unlocks with fourteen vehicle forms, timed bonuses, tradeoffs and CPU use | [Iterations](docs/playtest/transformations.md) | Test intentional chip selection and form timing with a player |
-| NCI-13 | Continuous music | Implemented | 2.5-second title card and crossfades for race and Night Inn entry | [Soundtrack](_ledgers/audio-ledger.md) | Review sound effects after the gameplay test and replace temporary art |
+| NCI-13 | Continuous music | Implemented | 2.5-second title card and crossfades for race and Night Inn entry | [Soundtrack](_ledgers/audio-ledger.md) | Replace temporary artwork at race and Inn entry |
+| NCI-14 | Sound effects | Public build | Six engines, contact, ten pocket powers and fourteen transformations | [Sound review](docs/playtest/sound-effects.md) | Identify a threat in traffic on a phone speaker and compare headphones |
 
 ## How a change moves through the project
 

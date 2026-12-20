@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { CHASSIS } from '../src/data/chassis.ts'
 import { engineFreq } from '../src/audio/audio.ts'
 
 test('engine pitch rises with speed and clamps', () => {
@@ -28,7 +29,7 @@ function fakeCtx(counter) {
     createGain: () => node({ gain: param() }),
     createBiquadFilter: () => node({ frequency: param(), Q: param() }),
     createOscillator: () => node({ frequency: param(), detune: param() }),
-    createBufferSource: () => node(),
+    createBufferSource: () => node({ playbackRate: param() }),
     createBuffer: (c, len) => ({ getChannelData: () => new Float32Array(len) }),
   }
 }
@@ -55,9 +56,12 @@ test('the local driver hears pickups and incoming pulses but not other crew traf
   assert.equal(started([{kind:'pickup',a:1},{kind:'pulse',a:1,b:2}], cars(10,15)), 0)
 })
 
-test('one-shot cap never exceeds 4 nodes', () => {
+test('one-shot cap holds four distinct impacts and coalesces duplicate crashes', () => {
   const crashes = Array.from({ length: 10 }, () => ({ kind: 'crash', a: 0, b: 1 }))
-  assert.equal(started(crashes, cars(5, 5)), 4)
+  assert.equal(started(crashes, cars(5, 5)), 1)
+  const pack = ['wall','crash','shunt','bumpDraft','sideswipe'].map(kind => ({ kind, a: 0, b: 1 }))
+  pack[4].b = 2 // a different pair from the shunt
+  assert.equal(started(pack, cars(5, 5)), 4)
 })
 
 test('one gesture context, six voices per synth deck, reused across rapid slot and cue changes', t => {
@@ -99,8 +103,7 @@ test('incoming warnings preempt pile-ups immediately and duck music until aftert
   const pack = cars(4, 5)
   pack[0].mc = { aftertouch: 2.1 }
   const event = (kind, aId = 0, b = 1) => a.onEvents([{ kind, a: aId, b }], 0, pack, track)
-  event('crash')
-  event('crash')
+  for (const kind of ['crash','wall','shunt','bumpDraft']) event(kind)
   event('pulse', 1, 0)
   assert.equal(counter.cut, 1)
   assert.equal(counter.starts.at(-1), c.currentTime)
@@ -119,4 +122,76 @@ test('incoming warnings preempt pile-ups immediately and duck music until aftert
   assert.equal(counter.n, count)
   event('soul')
   assert.equal(counter.n, count + 2)
+})
+
+test('chip, pocket, launch and hit cues come from player events even across the finish line', () => {
+  const cs = cars(998, 50)
+  const event = (phase, id, a, b) => ({ kind: 'item', a, b, power: { phase, id, mode: 'rear' } })
+  assert.equal(started([event('pickup','oil',1)], cs), 0)
+  assert.equal(started([event('launch','oil',1)], cs), 1)
+  assert.equal(started([event('launch','oil',2)], cs), 0)
+  assert.equal(started([event('pickup','hook',0), event('launch','hook',0,2), event('hit','hook',2,0)], cs), 3)
+  assert.equal(started([event('hit','thunder',1,0), event('hit','thunder',2,0)], cs), 1)
+  assert.equal(started([{ kind:'wall', a:0 }, { kind:'patch', patchIndex:3, a:0 }], cs), 2)
+  assert.equal(started([{ kind:'shunt', a:1, b:0 }, { kind:'sideswipe', a:1, b:0 }], cs), 1)
+  assert.equal(started([{ kind:'wreck', a:0, b:1 }, { kind:'takedown', a:1, b:0 }], cs), 1)
+})
+
+test('the driver hears shift in, shift out and nearby CPU forms. Muted effects leave music alone', t => {
+  const count = { n:0 }
+  const ctx = fakeCtx(count)
+  const mix = createAudio({ makeContext: () => ctx })
+  t.after(() => mix.suspend())
+  mix.unlock()
+  const cs = cars(5, 50)
+  for (const c of cs) c.mc = { form:{ active:{ def:{ id:'comet' }, variant:c.id !== 0 } } }
+  const fire = a => mix.onEvents([{kind:'form',a}], 0, cs, track)
+  const base = count.n
+  fire(2)
+  assert.equal(count.n, base)
+  fire(1)
+  assert.equal(count.n, base + 1)
+  fire(0)
+  assert.equal(count.n, base + 2)
+  assert.deepEqual(count.targets.at(-2), [.79, 0, .008])
+  mix.setEngine(.7, 0, true, cs[0])
+  cs[0].mc.form.active = null
+  mix.setEngine(.7, 0, true, cs[0])
+  mix.setEngine(.7, 0, true, cs[0])
+  assert.equal(count.n, base + 3)
+  mix.setMix(0, .7)
+  const end = count.targets.length
+  mix.onEvents([{kind:'warning', a:0}, {kind:'wreck',a:0}], 0, cs, track)
+  assert.equal(count.n, base + 3)
+  assert.equal(count.targets.length, end)
+})
+
+test('distant Thunder warns a threatened player and bomb wrecks only explode once', () => {
+  const thunder = { kind:'warning', a:1, power:{phase:'launch', id:'thunder', mode:'sky'} }
+  assert.equal(started([thunder], cars(150, 300)), 0)
+  assert.equal(started([{...thunder, threatensPlayer:true}], cars(150, 300)), 1)
+  const blast = { kind:'item', a:1, power:{phase:'detonate',id:'bomb', at:{s:2,x:3}} }
+  const hit = { kind:'wreck', a:0, b:1, power:{phase:'hit',id:'bomb'} }
+  assert.equal(started([blast], cars(150, 300)), 1)
+  assert.equal(started([hit, blast], cars(3, 4)), 2) // one blast plus one wreck
+})
+
+test('all chassis have distinct motor controls and a practice car follows its displayed body', () => {
+  const signature = (car, active=true) => {
+    const count = { n:0 }
+    const audio = createAudio({makeContext:()=>fakeCtx(count)})
+    audio.unlock()
+    count.targets.length = 0
+    audio.setEngine(.83, .2, active, car)
+    const controls = JSON.stringify(count.targets)
+    audio.setEngine(.83, .2, active, car)
+    assert.equal(JSON.stringify(count.targets), controls, 'a steady rev needs no new automation')
+    audio.suspend()
+    return controls
+  }
+  assert.equal(new Set(CHASSIS.map(c=>signature(c.id))).size,6)
+  const car = {look:{chassisId:'grave-rig'}, mc:{loadout:{chassisId:'classic-stock'}}}
+  assert.equal(signature(car),signature('grave-rig'))
+  assert.notEqual(signature({...car, boost:1}),signature(car))
+  assert.notEqual(signature({...car, pitch:.02}),signature(car))
 })

@@ -153,3 +153,15 @@ test('racing CPUs spend actual pickups, humans can wait in both modes',()=>{
     for(const v of rivals)assert(v.mc.patchCount>=FORM_COST*v.mc.form.uses)
   }
 })
+
+test('the form-ready cue is emitted on the fourth patch only, even for a batch',()=>{
+  const {w,c}=setup()
+  w.events.length=0
+  for(let index=0;index<6;index++) addPatch(w,c,index)
+  const ready=w.events.filter(e=>e.formReady)
+  assert.equal(ready.length,1)
+  assert.equal(ready[0].patchIndex,3)
+  tickForm(w,c,press,dt)
+  for(let index=0;index<5;index++) addPatch(w,c,index)
+  assert.equal(w.events.filter(e=>e.formReady).length,1)
+})

@@ -196,7 +196,8 @@ function use(w: World, c: CarState, input: InputState): boolean {
       break
     case 'thunder':
       w.mc.thunder.push({ owner: c.id, delay: 1, power })
-      w.events.push({ kind: 'warning', a: c.id, text: 'MIDNIGHT THUNDER', power: launch(item, 'sky', 1) })
+      w.events.push({ kind: 'warning', a: c.id, text: 'MIDNIGHT THUNDER', power: launch(item, 'sky', 1),
+        threatensPlayer: c.id !== w.mc.player && place(w, w.cars[w.mc.player]) <= 7 })
       break
     default: return false
   }

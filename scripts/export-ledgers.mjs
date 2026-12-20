@@ -19,6 +19,7 @@ const documents = {
   'docs/playtest/night-crash-inn.md': [],
   'docs/playtest/haunted-grounds.md': [],
   'docs/playtest/transformations.md': [],
+  'docs/playtest/sound-effects.md': [],
   '_ledgers/README.md': [],
 }
 

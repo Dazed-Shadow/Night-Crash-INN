@@ -4,6 +4,8 @@ A father and son wanted to challenge each other on the speedway between visits. 
 
 **[Download the full game with music](https://github.com/Dazed-Shadow/Night-Crash-INN/raw/refs/heads/main/Night%20Crash%20Inn%20-%20After%20Hours.html)** and open the saved HTML in a WebGL 2 browser. Rotate a phone to landscape and tap a menu control to unlock sound. This single file includes all 26 Treblo recordings and plays offline.
 
+Each chassis has its own exhaust and gear sound. Listen for a double note as a power enters the pocket and a rising three-note signal on the fourth chip. A quick double chime marks an alternate transformation. The [listening notes](docs/playtest/sound-effects.md) cover individual cues and the test mixes.
+
 Tap the waveform for After Hours Radio. Game Default switches music when entering a race or visiting Night Inn, with a 2.5-second crossfade under the loading artwork. Other screens keep the current song. **Play Treblo** queues the 25 songs. The reward cue is available separately. Custom Playlist and Hybrid still follow your queue.
 
 For a smaller download, **Night Crash Inn.html** and **RACE TIME.html** include all seven speedways, both race modes, the Grounds and the garage. They use the earlier synth score when no recordings are available.
@@ -114,6 +116,7 @@ Use Node 26, npm and a local installation of Chrome.
 - `npm run build` type-checks and writes the web build in `dist/` plus the portable HTML. The lean file must stay below 4,500,000 bytes.
 - `npm run verify` exercises the built file offline in Chrome. It writes screenshots to `reports/`. Run it without other GPU-heavy tasks for representative frame rates.
 - `npm run soundtrack` prepares local MP3s from the original 26 WAVs in `assets/creator/` using FFmpeg with libmp3lame. Set `FFMPEG_PATH` if necessary. Run only with that creator pack, since this replaces the generated pack.
+- `npm run verify:sound` renders three offline Chrome sound checks in `reports/` after the build. Compare the 32-second WAV files with Infused Racer, Streets of Shakes and effects alone.
 - `npm run verify:forms` checks activation, rival forms and expiration on touch and keyboard.
 - `npm run verify:inn` checks the After Hours build with the creator pack, a timed Wisp Well run, garage design, PNG download, grid weapon, radio and save reload.
 - `npm run ledgers` validates the Markdown tables and exports a local snapshot to `reports/Notion/`.

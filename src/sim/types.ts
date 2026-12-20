@@ -177,6 +177,8 @@ export type SimEvent = {
     | 'pickup' | 'surge' | 'guard' | 'pulse' | 'hit' | 'block' | 'dodge' | 'kick' | 'clean'
     | 'takedown' | 'shunt' | 'patch' | 'wreck' | 'soul' | 'warning' | 'item' | 'form'
   patchIndex?: number
+  formReady?: boolean
+  threatensPlayer?: boolean
   a: number
   b?: number
   power?: PowerCue

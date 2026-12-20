@@ -77,7 +77,8 @@ try {
         if (!gains.length) node.connect(analyser)
         const connect = node.connect.bind(node)
         node.connect = (target, ...args) => {
-          if (target instanceof BiquadFilterNode) {
+          // The motor also feeds filters. Tap only buses feeding the radio output.
+          if (target === window.radioOutput) {
             const tap = ctx.createAnalyser()
             tap.fftSize = 8192
             connect(tap)
@@ -103,6 +104,11 @@ try {
       }
       return ctx
     }})
+    const connectRadio = audio.radio.connect
+    audio.radio.connect = (ctx, output, noise) => {
+      window.radioOutput = output
+      return connectRadio(ctx, output, noise)
+    }
     audio.bindSave(save)
     window.audio = audio
     window.radio = audio.radio
@@ -141,6 +147,7 @@ try {
     return page
   }
   async function checkFade(page, label, start) {
+    assert.equal(await page.evaluate(() => levels().length), 2, 'exactly two radio deck taps')
     await page.waitForFunction(() => levels()[0] > .99 && peaks()[0] > .002)
     const at = await page.evaluate(start)
     const rows = await page.evaluate(async at => {

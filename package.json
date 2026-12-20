@@ -10,6 +10,7 @@
     "build": "tsc --noEmit && node build.mjs",
     "test": "node --test tests/*.test.mjs",
     "verify": "node tests/verify.mjs",
+    "verify:sound": "node tests/sound-offline.mjs",
     "verify:forms": "node tests/forms-offline.mjs",
     "verify:inn": "node tests/inn-offline.mjs",
     "soundtrack": "node scripts/prepare-treblo.mjs",

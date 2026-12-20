@@ -1,4 +1,5 @@
 // Optional end-to-end check for the local edition with the creator's music pack.
+import { probe, hear } from './sound-probe.mjs'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -98,7 +99,9 @@ try {
   await shot('arrive-race')
   await p.waitForFunction(n=>window.musicStarts.length>n,before)
   await phase('green')
+  await probe(p,['launch:magnet'])
   await tap('#touch [data-zone=item]')
+  await hear(p,'launch:magnet')
   await p.waitForTimeout(300)
   await shot('night-inn-magnet')
   const started=await songs()
@@ -126,7 +129,7 @@ try {
   assert.equal(profile.garage[0].primary,'#19c9df')
   assert.equal(profile.settings.gridItem,'magnet')
   assert.deepEqual(errors,[])
-  console.log('Offline Chrome 844×390 passed · 26 recordings, uninterrupted start, queue, two caches, Wisp Well, custom car, PNG, Brawl and reload.')
+  console.log('Offline Chrome 844×390 passed · 26 recordings, uninterrupted start, queue, two caches, Wisp Well, custom car, PNG, Magnet sound, Brawl and reload.')
 } catch(e){
   console.error(errors,await songs().catch(()=>[]))
   await shot('inn-failure').catch(()=>{})
