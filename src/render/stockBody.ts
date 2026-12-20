@@ -3,6 +3,7 @@ import type { Pt } from './coachwork.ts'
 import type { CarLook } from '../sim/types.ts'
 import type { StudioLoadout } from '../data/studio.ts'
 import { carStudio } from './livery.ts'
+import { fitPhantom, makePhantom, phantomHood } from './phantom.ts'
 
 export const axle=1.506
 export const tireRadius=.428
@@ -64,7 +65,7 @@ function chassis(id:string,width:number,front:number,rear:number,lift:number,sca
 export const CHASSIS_SPECS=[
   chassis('classic-stock',1,0,0,0,1,0,1),
   chassis('hearse-bruiser',1.07,.025,.47,.046,1.04,0,1.04),
-  chassis('phantom-coupe',1.09,.105,-.045,-.05,.92,.155,1.02),
+  fitPhantom(chassis('phantom-coupe',1.09,.105,-.045,-.05,.92,.155,1.02)),
   chassis('rat-rod',1.13,-.104,-.062,.012,.999,0,.896),
   chassis('cursed-interceptor',1.046,.19,.035,-.014,.98,.24,1),
   chassis('grave-rig',1.16,.015,.016,.275,1.31,.01,.98),
@@ -75,8 +76,8 @@ export function chassisSpec(id?:string):ChassisRenderSpec{
 
 // Revolved tire shoulder, bead, drum, rim, split spokes and a center-lock nut.
 // The player wheels are made in local coordinates so their spin can be animated.
-export function addWheel(b:Batch,x:number,y:number,z:number,side:number,trim:string,hero:boolean,rims="center-lock-stock",wall="classic",lugs=false):void {
-  const n=hero?32:16
+export function addWheel(b:Batch,x:number,y:number,z:number,side:number,trim:string,hero:boolean,rims="center-lock-stock",wall="classic",lugs=false,phantom=false):void {
+  const n=hero?(phantom?48:32):16
   const pt=(r:number,a:number,d:number):Pt=>[x+Math.cos(a)*r,y+Math.sin(a)*r,z+side*d]
   const circle=(r:number,d:number):Pt[]=>Array.from({length:n},(_,i)=>pt(r,i/n*Math.PI*2,d))
   const sections:[number,number,string][]=[
@@ -85,6 +86,21 @@ export function addWheel(b:Batch,x:number,y:number,z:number,side:number,trim:str
     [.258,.172,trim],[.253,.129,carbon],
   ]
   let last:Pt[]=[]
+  if(phantom&&hero){
+    const tire=[[.38,-.154],[.413,-.138],[.427,-.106],[.428,0],[.427,.103],[.414,.133],[.386,.152],[.358,.16],[.302,.162],[.289,.16]]
+    let prev:number[]=[]
+    for(const [radius,depth] of tire){
+      last=circle(radius,depth)
+      const row=last.map(p=>b.vertex(p,'#20232a'))
+      if(prev.length)for(let j=0;j<n;j++){
+        const k=(j+1)%n
+        b.idx.push(prev[j],prev[k],row[k],prev[j],row[k],row[j])
+      }
+      prev=row
+    }
+    for(const r of [.304,.382])b.loft(ink,circle(r,.164),circle(r+.004,.164),true)
+    sections.splice(0,6)
+  }
   for(const [r,d,c] of sections) {
     const next=circle(r,d)
     if(last.length)b.loft(c,last,next,true)
@@ -105,7 +121,11 @@ export function addWheel(b:Batch,x:number,y:number,z:number,side:number,trim:str
   if(hero){
     b.face('#475266',...circle(.201,.132))
     b.face(carbon,...circle(.146,.133))
-    if(wall!=='whitewall')for(const angle of [0,Math.PI])for(let k=0;k<12;k++){
+    if(phantom)for(let j=0;j<16;j++){
+      const a=j*Math.PI/8
+      b.face(steel,pt(.226,a,.138),pt(.242,a,.138),pt(.242,a+.048,.138),pt(.226,a+.048,.138))
+    }
+    if(!phantom&&wall!=='whitewall')for(const angle of [0,Math.PI])for(let k=0;k<12;k++){
       const a=angle+k*.075
       b.face(k<2?trim:ice,pt(.346,a,.166),pt(.346,a+.065,.166),pt(.319,a+.065,.166),pt(.319,a,.166))
     }
@@ -139,6 +159,10 @@ export function addWheel(b:Batch,x:number,y:number,z:number,side:number,trim:str
   }
   b.rod(ink,[x,y,z+.14*side],[x,y,z+.183*side],.088,9)
   b.rod(trim,[x,y,z+.184*side],[x,y,z+.199*side],.059)
+  if(phantom&&hero){
+    b.rod(steel,pt(0,0,.198),pt(0,0,.21),.042,12)
+    for(let i=0;i<5;i++)b.rod(steel,pt(.073,i*1.257,.18),pt(.073,i*1.257,.19),.011,6)
+  }
 }
 
 
@@ -284,7 +308,6 @@ function frame(b:Batch,studio:StudioLoadout,hero:boolean,id:string):void{
       b.rod(steel,front(.835-k*.063,y,1.089),front(.936,y+.132,.961),.046)
       b.rod(ink,front(-.919,y,1.089),front(-.932,y,1.089),.034)
     }
-    if(id==='phantom-coupe')b.face(trim,front(.906,.934,.993),front(1.981,.953,.99),front(1.486,1.113,1.096))
     if(id==='grave-rig'){
       b.plate(steel,0,.098,.78*s,3.13,.137,.156)
       for(const x of [-axle,axle])b.rod(steel,front(x,.321,.61),front(x,.06,.752),.044)
@@ -420,20 +443,26 @@ function spoiler(b:Batch,{spoiler,secondary:c,accent:t}:StudioLoadout){
 export function makeStockBody(b:Batch,look:CarLook,hero:boolean):void{
   const spec=chassisSpec(look.chassisId)
   const studio=carStudio(look)
-  const hull=new Batch()
-  frame(hull,studio,hero,spec.id)
-  for(let i=0;i<hull.pos.length;i+=3){
-    const [x,y,z]=spec.mapPoint(hull.pos[i],hull.pos[i+1],hull.pos[i+2])
-    hull.pos[i]=x;hull.pos[i+1]=y;hull.pos[i+2]=z
+  const phantom=spec.id==='phantom-coupe'
+  if(phantom)makePhantom(b,studio.primary,hero,spec)
+  else{
+    const hull=new Batch()
+    frame(hull,studio,hero,spec.id)
+    for(let i=0;i<hull.pos.length;i+=3){
+      const [x,y,z]=spec.mapPoint(hull.pos[i],hull.pos[i+1],hull.pos[i+2])
+      hull.pos[i]=x;hull.pos[i+1]=y;hull.pos[i+2]=z
+    }
+    b.append(hull,[0,0,0])
   }
-  b.append(hull,[0,0,0])
   const ram=new Batch(),scoop=new Batch(),wing=new Batch()
   nose(ram,studio,spec.id==='hearse-bruiser')
   hood(scoop,studio,hero)
   spoiler(wing,studio)
   // Follow the rake of the hood, including on the wedge-nosed interceptor.
   const slope=(spec.mapPoint(1.89,.971,0)[1]-spec.hoodMount[1])/.55
-  for(let i=0;i<scoop.pos.length;i+=3)scoop.pos[i+1]+=slope*scoop.pos[i]
+  for(let i=0;i<scoop.pos.length;i+=3)scoop.pos[i+1]+=phantom
+    ?phantomHood(scoop.pos[i]+spec.hoodMount[0],scoop.pos[i+2]*spec.width)-spec.hoodMount[1]
+    :slope*scoop.pos[i]
   const size:Pt=[1,1,spec.width]
   b.append(ram,spec.frontMount,size)
   b.append(scoop,spec.hoodMount,size)

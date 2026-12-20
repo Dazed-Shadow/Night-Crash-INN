@@ -1,12 +1,12 @@
 # Night Crash Inn · Generation II
 
-**20 December 2026 · NCI-16**
+**20 December 2026 · NCI-17**
 
 Stylized realism across desktop and mobile. One set of race rules, one driver identity, and visual detail that follows available frame time.
 
 ![Phantom Coupe in gray with a pinched waist and broad rounded rear fenders](phantom-concept.png)
 
-*Concept art for VIS-02. The current playable study uses NCI-14 vehicles. The concept sets the intended shape. Wheel positions, driver scale and clearances come from the game.*
+*Approved design reference for VIS-02. See the [actual model review](../playtest/phantom-coupe.md) for the game geometry, interactive viewer and measurements. Wheel positions, driver scale and clearances come from the game.*
 
 ## First car · Phantom Coupe
 
@@ -33,7 +33,7 @@ The [previous study](../playtest/body-prototypes.md) changed the outline of a bo
 ## Production sequence
 
 1. **Direction established.** DEC-049 sets the visual goal. DEC-050 sets the adaptive strategy. [Baseline results](../playtest/generation-ii.md) describe the current cost.
-2. **VIS-02 next.** Model one Phantom shell. Try a subdivision surface authored in Blender and exported as GLB, or smooth cross sections with continuous normals in Three.js. Compare the result at the same cameras and budget. Keep the existing game engine while testing the asset pipeline.
+2. **VIS-02 in review.** The [Phantom shell](../../src/render/phantom.ts) uses smooth sections in Three.js. Compare the neutral mesh with Classic Stock in the offline viewer. DEC-051 keeps six sockets empty for future original horror-inspired rewards under VIS-03.
 3. **One Daytona section.** After the body review, test one stand and the Inn in the [existing gap](../research/daytona-models.md). Check depth with the lights off first.
 4. **Playable slice.** Combine the car, track section, materials and lights in a 16-car Brawl. Repeat in Circuit. Compare full and reduced detail, check input and warnings on a physical phone, then decide what to extend across the roster and seven venues.
 

@@ -413,8 +413,9 @@ export function makeHelmet(b:Batch,config:DriverStudioConfig|number,hero:boolean
   headgear(b,s,hero)
 }
 
-export function makeDriver(b:Batch,config:DriverStudioConfig|number,hero:boolean):void{
-  const {suit,gloves,suitColor:paint,suitTrim:trim,visorGlow:light}=typeof config==='number'?driverStudio(config):config
+export function makeDriver(b:Batch,config:DriverStudioConfig|number,hero:boolean,wheel=true):void{
+  const s=typeof config==='number'?driverStudio(config):config
+  const {suit,gloves,suitColor:paint,suitTrim:trim,visorGlow:light}=s
   const armor=suit==='rusted-armor'||suit==='welded-pit-boss-vest'
   const jacket=suit==='leather-slasher-jacket'||suit==='ghoul-hoodie'
   const bone=gloves==='skeleton-bone-gloves',spikes=gloves==='spiked-leather'
@@ -478,8 +479,14 @@ export function makeDriver(b:Batch,config:DriverStudioConfig|number,hero:boolean
         if(spikes)b.spike(steel,[.383,y,z+k*.078],[.385,y+.025,z+k*.166],.027)
       }
     }
-    b.rod(steel,[.379,1.078,0],[.379,1.117,.214*k],.022,5)
   }
+  if(wheel)makeSteeringWheel(b,s,hero)
+}
+
+export function makeSteeringWheel(b:Batch,s:DriverStudioConfig,hero:boolean){
+  for(const k of sides)b.rod(steel,[.379,1.078,0],[.379,1.117,.214*k],.022,5)
+  const n=hero?12:6
+  const {gloves,suitTrim:trim,visorGlow:light}=s
   // Continuous curved rim with a center marker and optional wrap segments.
   const links=gloves==='chain-link-wheel',tape=gloves==='tape-wrapped-short-track'
   const rim=gloves==='neon-grip-tape'?light:gloves==='wooden-classic-wheel'?'#da7e39':links?steel:ink

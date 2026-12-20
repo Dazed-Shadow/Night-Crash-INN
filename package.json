@@ -8,6 +8,7 @@
     "prebuild": "node scripts/restore-soundtrack.mjs",
     "dev": "vite --host 127.0.0.1 --port 5176 --strictPort",
     "study": "tsc --noEmit && node build.mjs --study",
+    "study:phantom": "tsc --noEmit && node scripts/phantom.mjs",
     "build": "tsc --noEmit && node build.mjs",
     "test": "node --test tests/*.test.mjs",
     "verify": "node tests/verify.mjs",

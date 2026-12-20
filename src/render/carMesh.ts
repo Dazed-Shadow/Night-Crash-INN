@@ -9,6 +9,7 @@ import type { Pt } from './coachwork.ts'
 import { driverStudio, headPosition, makeDriver, makeHelmet } from './pilot.ts'
 import { addWheel, chassisSpec, makeStockBody, tireRadius } from './stockBody.ts'
 import type { ChassisRenderSpec } from './stockBody.ts'
+import { distantPhantom, phantomDecal } from './phantom.ts'
 
 const finish=(specular:string,shininess:number)=>new THREE.MeshPhongMaterial({
   vertexColors:true,specular,shininess,side:THREE.DoubleSide
@@ -65,6 +66,7 @@ function distantCar():THREE.BufferGeometry{
   return b.geometry()
 }
 const lowGeo=distantCar()
+let lowPhantom:THREE.BufferGeometry|undefined
 
 
 const atlasMeshes=new Map<string,THREE.BufferGeometry>()
@@ -72,7 +74,17 @@ function decalGeometry(spec:ChassisRenderSpec):THREE.BufferGeometry{
   const old=atlasMeshes.get(spec.id)
   if(old)return old
   const p:number[]=[],uv:number[]=[],idx:number[]=[]
-  for(const {corners:[a,b,c,d],uv:[u,v,w,h]} of spec.decalQuads){
+  for(const [tile,{corners:[a,b,c,d],uv:[u,v,w,h]}] of spec.decalQuads.entries()){
+    if(spec.id==='phantom-coupe'){
+      const n=tile<4?12:1,m=tile<4?10:1
+      for(let row=0;row<=m;row++)for(let col=0;col<=n;col++){
+        const i=p.length/3,s=col/n,t=row/m
+        p.push(...phantomDecal(tile,s,t))
+        uv.push(u+w*s,v+h*t)
+        if(row&&col)idx.push(i-n-2,i-n-1,i,i-n-2,i,i-1)
+      }
+      continue
+    }
     const i=p.length/3
     p.push(...a,...b,...c,...d)
     uv.push(u,v,u+w,v,u+w,v+h,u,v+h)
@@ -134,7 +146,8 @@ function showLights(spec:ChassisRenderSpec,s:StudioLoadout){
   const hot=new THREE.Color(EXHAUST_COLORS[s.exhaust]??'#238cff')
   const white=new THREE.Color('#f5ffff')
   const {center:[cx,cy],length,width}=spec.underglowBounds
-  const lamps=[spec.mapPoint(2.421,.667,-.523),spec.mapPoint(2.421,.667,.523)]
+  const lamps:Pt[]=spec.id==='phantom-coupe'?[[2.38,.48,-.66],[2.38,.48,.66]]:
+    [spec.mapPoint(2.421,.667,-.523),spec.mapPoint(2.421,.667,.523)]
   let i=0
   function point(x:number,y:number,z:number,c:THREE.Color,a:number){
     pos.setXYZ(i,x,y,z)
@@ -252,7 +265,7 @@ export function buildCar(look:CarLook,isPlayer=false,damage=0):CarGroup{
 
   const wheels:THREE.Object3D[]=[]
   const wheel=new Batch()
-  addWheel(wheel,0,0,0,1,s.secondary,isPlayer,s.rims,s.tires,spec.id==='grave-rig')
+  addWheel(wheel,0,0,0,1,s.secondary,isPlayer,s.rims,s.tires,spec.id==='grave-rig',spec.id==='phantom-coupe')
   if(isPlayer){
     instances=new THREE.InstancedMesh(wheel.geometry(),rubber,4)
     instances.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
@@ -279,8 +292,9 @@ export function buildCar(look:CarLook,isPlayer=false,damage=0):CarGroup{
   shadow.scale.set(length/4.74,1,width/2)
   shadow.position.x=center[0]
   high.add(body,new THREE.Mesh(decalGeometry(spec),decals),shadow)
-  const low=new THREE.Mesh(lowGeo,new THREE.MeshLambertMaterial({color:s.primary,vertexColors:true,side:THREE.DoubleSide}))
-  low.scale.set(length/4.74,1+spec.cockpitMount[1]-.91,width/2)
+  const phantom=spec.id==='phantom-coupe'
+  const low=new THREE.Mesh(phantom?(lowPhantom??=distantPhantom()):lowGeo,new THREE.MeshLambertMaterial({color:s.primary,vertexColors:true,side:THREE.DoubleSide}))
+  if(!phantom)low.scale.set(length/4.74,1+spec.cockpitMount[1]-.91,width/2)
   low.visible=false
   group.add(high,low)
   group.userData={body,stockFinish:body.material,high,low,helmet,wheels,instances,lights,owned,decals,spec,disposed:false}
@@ -301,7 +315,7 @@ export function updateShowCar(group:THREE.Group,timeSeconds:number,rev=false):vo
 }
 
 // The only shared GPU resources are geometry for the six UV layouts, one shadow,
-// one distant silhouette and the fixed material palette.
+// distant silhouettes and the fixed material palette.
 export function disposeCar(group:THREE.Group):void{
   const u=group.userData as Parts
   if(u.disposed)return

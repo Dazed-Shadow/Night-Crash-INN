@@ -13,6 +13,7 @@ async function profile(name, ctxOpts, throttle, minFps) {
   const ctx = await browser.newContext(ctxOpts)
   if(URL_.startsWith('file:'))await ctx.setOffline(true)
   const p = await ctx.newPage()
+  if(process.env.PHANTOM_STUDY==='1')await (await import('./phantom-fixture.mjs')).setupPhantom(p)
   const errors = []
   p.on('pageerror', e => errors.push(String(e)))
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
@@ -56,6 +57,7 @@ async function profile(name, ctxOpts, throttle, minFps) {
   assert(await p.evaluate(()=>!document.getElementById('track').getContext('webgl2').isContextLost()),'Lost race canvas')
   assert(frames.length > 600, `${name}: only ${frames.length} frames measured`)
   assert.equal(st.phase, 'green', `${name}: phase was ${st.phase} at the end of the window`)
+  if(process.env.PHANTOM_STUDY==='1')assert.equal(st.seed,417)
   const sum = frames.reduce((a, b) => a + b, 0)
   const fps = 1000 / (sum / frames.length)
   assert(Number.isFinite(fps) && !st.paused && st.mph > 0 && st.elapsed > 25, 'expected moving race and finite frame rate')

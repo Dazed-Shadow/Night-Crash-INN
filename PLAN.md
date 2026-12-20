@@ -1,6 +1,6 @@
 # Night Crash Inn · Project status
 
-December 20, 2026 · [Generation II](docs/generation-ii/README.md) targets stylized realism and adaptive desktop and mobile graphics. The next modeling review is one Phantom Coupe in neutral gray. G1 still needs a first drive on a physical phone. Record the first missed input and what the player tried instead. The [spec](spec.md) describes the game. The [backlog](_ledgers/backlog.md) keeps the remaining work in one place.
+December 20, 2026 · The [Generation II Phantom Coupe](docs/playtest/phantom-coupe.md) is ready for neutral gray review with Classic Stock. Daytona scenery waits for that review. G1 still needs a first drive on a physical phone. Record the first missed input and what the player tried instead. The [spec](spec.md) describes the game. The [backlog](_ledgers/backlog.md) keeps the remaining work in one place.
 
 | ID | Phase | Status | Scope | Evidence | Next gate |
 |---|---|---|---|---|---|
@@ -20,6 +20,7 @@ December 20, 2026 · [Generation II](docs/generation-ii/README.md) targets styli
 | NCI-14 | Sound effects | Public build | Six engines, contact, ten pocket powers and fourteen transformations | [Sound review](docs/playtest/sound-effects.md) | Identify a threat in traffic on a phone speaker and compare headphones |
 | NCI-15 | Body prototypes | Experiment retired | Hearse Bruiser and Phantom Coupe with Classic Stock as the control | [Silhouette checks](docs/playtest/body-prototypes.md) | Retain the comparison as evidence for NCI-16 |
 | NCI-16 | Generation II | Direction established | Stylized realism and adaptive graphics on one racing foundation | [Generation II baseline](docs/playtest/generation-ii.md) | Review a sculpted Phantom Coupe in neutral gray before building the Daytona section |
+| NCI-17 | Phantom Coupe | Gray model in review | Generation II game mesh, neutral viewer, GLB and six reserved accent mounts | [Phantom Coupe review](docs/playtest/phantom-coupe.md) | Review the gray Phantom against Classic Stock before any Daytona scenery work |
 
 ## How a change moves through the project
 
