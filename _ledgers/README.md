@@ -1,28 +1,33 @@
-# Night Crash Inn · Notion handoff
+# Night Crash Inn · Ledger workflow
 
-The repository holds the working Markdown. The maintainer plans to set up the Notion space. This export creates a local snapshot only. No access token or workspace connection is required.
+The repository keeps the versioned record of the game. The private Notion project holds working plans, observations and the playable catalog. DEC-047 makes reconciliation part of each development checkpoint. A session performs these updates explicitly. There is no background sync.
 
-Run `npm run ledgers` in the project folder. Open `reports/Notion/`. The CSV files in `tables/` represent the following databases. Use the source copies in `markdown/` for reading or importing as pages. Links to historical briefs, tests and code resolve in the full repository.
+## During an iteration
+
+1. Confirm the Notion plugin reports the **NIGHT CRASH INN** workspace and can fetch the expected private **Night Crash Inn** home. Use the workspace and page IDs in the maintainer's private handoff. Follow the home's links to the databases and check their schemas. A connection label or a database title alone is insufficient.
+2. Read the relevant rows before editing. Keep ideas in Brainstorm Session and observations in Playtest notebook. Carry agreed decisions and reproducible observations into Markdown with their IDs, excluding private details. Preserve dated evidence and distinguish proposals, implementation, publication and actual device tests.
+3. Update [Project status](../PLAN.md), the [backlog](backlog.md), the [decision log](decision-log.md) and affected catalogs as appropriate. Run `npm run ledgers` to validate IDs and references. The local snapshot in `reports/Notion/` is for comparison and recovery. This command makes no network writes.
+4. Match by **database and exact ID**. Compare fields against the previous checkpoint and account for display differences such as dates or `#00`. Leave unchanged rows alone. Update only the intended properties on a unique match. Create a missing row only after a complete lookup. Keep curated titles, page bodies, comments, playtest notes and unrelated edits. Flag duplicate IDs, ID collisions or conflicting edits for review. Never delete extra records or overwrite a table to make counts agree.
+5. Read back each change and report what was updated, added, skipped or blocked. If a write times out, recheck the ID before retrying. If the target workspace is unavailable, keep a dated list of pending IDs and fields in ignored `reports/` and reconcile at the next opportunity. Keep any private handoff separate from the generated snapshot. No repeat ZIP import is needed.
+
+## Table map
 
 | CSV | Destination | Key to preserve |
 |---|---|---|
-| project-status.csv | Project Status | Phase ID |
-| decisions.csv | _ledger - decision log | DEC number and date |
+| project-status.csv | Project status | Phase ID |
+| decisions.csv | Decision log | DEC number and date |
 | backlog.csv | Backlog | Work ID and Decision |
-| speedways.csv | _ledger - game registry | Speedway ID and Radio slot |
-| modes.csv | Game registry · Modes | Mode ID |
+| speedways.csv | Game registry · Speedways | Speedway ID and Radio slot |
+| modes.csv | Game registry · Race modes | Mode ID |
 | drivers.csv | Game registry · Drivers | Driver ID and car number as text |
 | chassis.csv | Game registry · Chassis | Chassis ID |
 | items.csv | Game registry · Power-ups | Item ID |
-| soundtrack.csv | After Hours · Treblo | Recording ID and Slot |
-| forms.csv | Transformations | Form ID and Cups |
-| audio.csv | Synth fallback | Recording ID and Slot |
-| reviews.csv | After Hours reviews | Check ID |
-| inn.csv | Inn experiments | Idea ID |
+| soundtrack.csv | After Hours · Treblo recordings | Recording ID and Slot |
+| forms.csv | Game registry · Transformations | Form ID and Cups |
+| audio.csv | After Hours · Synth themes | Recording ID and Slot |
+| reviews.csv | After Hours · Audio reviews | Check ID |
+| inn.csv | Game registry · Inn experiments | Idea ID |
 
-## First import
+## Verified starting point
 
-1. Extract the snapshot. Start with Project Status, the decision log and the backlog. Use **ID** as the title or a unique text field in each database. Import the remaining CSVs separately. Preserve driver number **00** as text.
-2. Compare counts with **counts.txt**. Spot-check DEC-005 → DEC-012 for the cast change and DEC-032 → INN-01 for the proposed porch. Match backlog **Decision** to **ID** in decisions. Match speedway **Radio slot** to **Slot** in soundtrack and audio. CSV text values do not create database relations.
-3. Place the current spec, plan and verification notes near Project Status. Keep early drafts, prompts, personal recordings, browser saves and raw machine logs outside this snapshot.
-4. On later updates compare stable IDs before adding rows. Update changed records in place and add only missing IDs. Record any decision made in Notion in the local decision log before exporting again. There is no automatic sync.
+On 20 December 2026 the NCI-14 import contained 14 documents and 192 records across 13 databases, including 46 decisions and 23 backlog entries. DOC-01 and NCI-09 record that check. Counts will grow. The imported references are text. Check each backlog **Decision** against the decision **ID**, and each speedway **Radio slot** against **Slot** in both music catalogs. Keep driver numbers as text.
