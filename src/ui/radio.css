@@ -1,0 +1,140 @@
+.ah-radio {
+  --line: #574577;
+  --sub: #c4b9dd;
+  --gap: clamp(6px, 1.4vh, 14px);
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 40% 0%, #3b1c5199, transparent 64%), #070516ea;
+  color: var(--bone);
+  font: 500 14px var(--body);
+  pointer-events: auto;
+  isolation: isolate;
+  z-index: 21;
+}
+.ah-radio .ah-body {
+  display: grid;
+  grid-template-columns: minmax(364px, 1.65fr) minmax(192px, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--gap) calc(var(--gap) * 1.6);
+  width: min(948px, 100%);
+  height: min(592px, 100%);
+  padding: clamp(12px, 2.7vh, 26px);
+  background: linear-gradient(125deg, #251938, #110d23 66%);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--orange);
+  box-shadow: 0 20px 80px #000a;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ah-radio header, .ah-radio .ah-transport, .ah-radio .ah-tabs, .ah-radio .ah-mix, .ah-radio .ah-song {
+  display: flex;
+  align-items: stretch;
+  gap: var(--gap);
+}
+.ah-radio header { grid-column: 1 / -1; align-items: center }
+.ah-radio .ah-stripe {
+  flex: 1;
+  height: 12px;
+  margin: 0 .5em;
+  background: repeating-linear-gradient(-62deg, #ff6a1a80 0 4px, transparent 4px 8px);
+  mask-image: linear-gradient(90deg,#000, transparent);
+}
+.ah-radio h2, .ah-radio h3 {
+  margin: 0;
+  font: italic 800 clamp(30px, 6.8vh, 52px)/1 var(--display);
+  text-transform: uppercase;
+}
+.ah-radio h2 em { color: var(--orange) }
+.ah-radio button {
+  font: 700 clamp(17px, 2.8vh, 22px)/1 var(--display);
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #302448;
+  text-transform: uppercase;
+  color: var(--bone);
+}
+.ah-radio button:disabled { opacity: .4 }
+.ah-radio button.ah-back { min-width: 82px; background: var(--bone); border-color: var(--bone); color: var(--ink) }
+.ah-radio button.ah-sound { min-width: 90px; color: var(--orange); background: transparent }
+.ah-radio button.ah-sound[aria-pressed=true] { color: var(--cyan) }
+.ah-radio .ah-main, .ah-radio .ah-library { display: grid; gap: var(--gap); min-width: 0 }
+.ah-radio .ah-main { grid-template-rows: minmax(80px, 1fr) repeat(4, clamp(48px, 8vh, 66px)) }
+.ah-radio .ah-track {
+  display: flex;
+  align-items: center;
+  background: linear-gradient(125deg, #231332, var(--ink) 66%);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.ah-radio .ah-cover { height: 100%; max-width: 34%; flex-shrink: 0; background: var(--ink) }
+.ah-radio .ah-info { padding: 0 clamp(10px, 1.7vw, 18px); min-width: 0; line-height: 1.42; color: var(--sub) }
+.ah-radio .ah-info > *, .ah-radio .ah-song span, .ah-radio .ah-song small { white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
+.ah-radio h3 { color: var(--bone); font-size: clamp(24px, min(5.2vh, 3.6vw), 38px); margin: .12em 0; padding-right: .1em }
+.ah-radio .ah-caption { color: var(--cyan); margin-top: .55em }
+.ah-radio .ah-source { color: var(--orange); font-weight: 700; letter-spacing: .07em; font-size: .9em; text-transform: uppercase }
+.ah-radio .ah-source::before { content: ''; width: .64em; height: .64em; display: inline-block; border-radius: 50%; margin-right: .55em; background: var(--line) }
+.ah-radio[data-live=true] .ah-source::before { background: var(--lime); box-shadow: 0 0 8px #8dff2bab }
+.ah-radio .ah-transport button { flex: 1; display: flex; align-items: center; justify-content: center }
+.ah-radio .ah-transport svg { width: 24px; height: 24px; fill: currentColor }
+.ah-radio button.ah-play { flex: 2; font-style: italic; font-size: 24px; background: var(--cyan); color: var(--ink); border-color: var(--cyan) }
+.ah-radio .ah-cues, .ah-radio .ah-modes { display: grid; gap: min(4px, var(--gap)); grid-template-columns: repeat(7,1fr) }
+.ah-radio .ah-cues button { display: grid; place-content: center; gap: 4px; background: var(--ink) }
+.ah-radio .ah-cues button::after { content: ''; height: 4px; width: 22px; background: #483966 }
+.ah-radio .ah-cues [data-energy="1"]::after { background: linear-gradient(90deg,var(--cyan) 28%, #483966 28%) }
+.ah-radio .ah-cues [data-energy="2"]::after { background: linear-gradient(90deg,var(--orange) 64%, #483966 64%) }
+.ah-radio .ah-cues [data-energy="3"]::after { background: var(--red) }
+.ah-radio .ah-cues button[aria-pressed=true] { border-color: var(--cyan); background: #12323f; color: var(--cyan) }
+.ah-radio .ah-modes { grid-template-columns: 1.2fr 1.4fr .8fr }
+.ah-radio .ah-modes button, .ah-radio .ah-tabs button { background: transparent; padding: 0 2px }
+.ah-radio .ah-modes button[aria-pressed=true], .ah-radio .ah-tabs button[aria-pressed=true] {
+  background: #402439;
+  border-color: var(--orange);
+  color: #ff9a5e;
+}
+.ah-radio .ah-mix { gap: 20px }
+.ah-radio .ah-mix label { display: grid; grid-template-columns: auto 1fr; position: relative; flex: 1; min-width: 0; font-size: 13px; font-weight: 700 }
+.ah-radio .ah-mix output { justify-self: end; color: var(--sub); font-weight: 500 }
+.ah-radio .ah-mix input { position: absolute; inset: 0; width: 100%; min-width: 0; height: 100%; padding-top: 16px; cursor: pointer; margin: 0; accent-color: var(--cyan); touch-action: pan-y }
+.ah-radio .ah-mix label + label input { accent-color: var(--orange) }
+.ah-radio .ah-library { grid-template-rows: auto minmax(56px, 1fr) auto auto }
+.ah-radio .ah-tabs button { flex: 1 }
+.ah-radio .ah-list { overflow: auto; overscroll-behavior: contain; scrollbar-color: var(--line) var(--ink); scrollbar-width: thin; background: var(--ink); touch-action: pan-y }
+.ah-radio .ah-song { gap: 0; border-bottom: 1px solid #483966 }
+.ah-radio .ah-song button { border: none; background: none; border-radius: 0 }
+.ah-radio .ah-song button:first-child { flex: 1; text-align: left; padding: 8px 10px; border-left: 3px solid transparent }
+.ah-radio .ah-song button[aria-current=true] { color: var(--cyan); border-left-color: var(--cyan); background: #1a283a }
+.ah-radio .ah-song span, .ah-radio .ah-song small { display: block }
+.ah-radio .ah-song small { font: 500 12px/1.35 var(--body); margin-top: 3px; text-transform: capitalize; color: var(--sub) }
+.ah-radio .ah-song button + button { font: 500 25px/1 var(--body); color: var(--cyan) }
+.ah-radio .ah-song button[aria-pressed=true] { color: var(--lime) }
+.ah-radio .ah-message, .ah-radio .ah-list p { color: var(--sub); font-size: 13px; line-height: 1.2; overflow-wrap: anywhere }
+.ah-radio .ah-message { max-height: 2.4em; overflow: auto }
+.ah-radio .ah-list p { margin: 14px }
+.ah-radio button.ah-import { color: var(--orange); border-color: var(--orange); background: #241729 }
+@media (max-height: 520px), (max-width: 780px) {
+  .ah-radio { --gap: 5px; font-size: 12px }
+  .ah-radio .ah-body { padding: 7px 10px; grid-template-rows: 48px minmax(292px, 1fr) }
+  .ah-radio .ah-main { grid-template-rows: minmax(80px, 1fr) repeat(4, 48px) }
+  .ah-radio .ah-info { line-height: 1.25 }
+  .ah-radio .ah-caption { margin-top: 2px }
+  .ah-radio h2 { font-size: 31px }
+  .ah-radio h3 { font-size: 24px; margin: 2px 0 }
+  .ah-radio button { font-size: 16px }
+  .ah-radio .ah-message { font-size: 12px }
+  .ah-radio .ah-song button:first-child { padding: 6px 7px }
+}
+@media (max-width: 615px), (max-height: 365px) and (max-width: 700px) {
+  .ah-radio { padding: 4px }
+  .ah-radio .ah-body { padding: 6px; height: 100%; grid-template-columns: minmax(0,1fr); grid-template-rows: auto 305px minmax(290px,1fr) }
+  .ah-radio .ah-stripe { margin: 0 }
+  .ah-radio h2 { font-size: 26px }
+  .ah-radio button.ah-back, .ah-radio button.ah-sound { min-width: 48px }
+  .ah-radio .ah-cues { overflow-x: auto }
+  .ah-radio .ah-list { overscroll-behavior: auto }
+}

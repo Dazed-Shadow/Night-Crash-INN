@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict'
+import { offline } from './browser.mjs'
+import { readFile,writeFile } from 'node:fs/promises'
+
+await offline(844,390,async({p,click,phase,shot,save,state})=>{
+  await click('[data-studio]')
+  await click('[data-tab=Driver]')
+  await p.waitForTimeout(820)
+  await shot('mask')
+  const category='select[aria-label="Part category"]'
+  await p.selectOption(category,'pose')
+  await click('[data-part="fist-pump"]')
+  assert.ok(await p.isDisabled('[data-gif]'))
+  await click('[data-part="salute"]')
+  await p.selectOption(category,'backdrop')
+  await click('[data-part="sunset"]')
+  await shot('salute')
+  const [download]=await Promise.all([p.waitForEvent('download'),click('[data-gif]')])
+  assert.equal(download.suggestedFilename(),'Night-Crash-Inn-13-salute.gif')
+  const bytes=await readFile(await download.path())
+  assert.equal(bytes.toString('ascii',0,6),'GIF89a')
+  const decoded=await p.evaluate(async data=>{
+    const src=Uint8Array.from(atob(data),c=>c.charCodeAt(0))
+    const decoder=new ImageDecoder({data:src,type:'image/gif'})
+    await decoder.tracks.ready
+    const n=decoder.tracks.selectedTrack.frameCount
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=224
+    const ctx=canvas.getContext('2d')
+    const unique=new Set()
+    for(let i=0;i<n;i++){
+      const result=await decoder.decode({frameIndex:i})
+      ctx.drawImage(result.image,0,0)
+      unique.add(canvas.toDataURL())
+      result.image.close()
+    }
+    decoder.close()
+    return [n,unique.size]
+  },bytes.toString('base64'))
+  assert.equal(decoded[0],24)
+  assert.ok(decoded[1]>12)
+  await writeFile('reports/Night-Crash-Inn-13-salute.gif',bytes)
+  await click('[data-back]')
+  await p.reload()
+  const {studio}= (await save()).loadout
+  assert.equal(studio.pose,'salute')
+  assert.equal(studio.backdrop,'sunset')
+  await click('[data-guide]')
+  await p.selectOption('[data-grid-item]','hook')
+  assert.equal((await save()).settings.gridItem,'hook')
+  await shot('arsenal')
+  await click('[data-close]')
+  await click('[data-brawl]')
+  await phase('green')
+  await p.waitForTimeout(920)
+  await p.waitForSelector('.aim:visible')
+  assert.equal((await state()).item,'hook')
+  await shot('tower')
+  assert.equal(await p.locator('.tower li:visible').count(),5)
+  assert.equal(await p.locator('.tower li.player:visible').count(),1)
+  const portrait=()=>p.evaluate(()=>document.querySelector('.driver-loop canvas').toDataURL())
+  const at=await portrait()
+  await p.waitForTimeout(330)
+  assert.notEqual(await portrait(),at)
+  await click('.hud-left')
+  await p.waitForSelector('.tower li:nth-child(16):visible')
+  assert.equal(await p.locator('.tower li:visible').count(),16)
+  assert.deepEqual(await p.locator('.tower li i').allTextContents(),Array.from({length:16},(_,i)=>String(i+1)))
+  await shot('expanded')
+  await click('.hud-left')
+  assert.equal((await state()).phase,'green')
+  await p.waitForSelector('[data-zone=alt].ready')
+  await click('[data-zone=alt]')
+  await p.waitForFunction(()=>!window.__RACE_DEBUG__.state().item)
+  await p.waitForSelector('[data-zone=alt]',{state:'hidden'})
+  assert.match(await p.locator('[data-zone=item] small').innerText(),/\? \d+[mM]/)
+  console.log('Portrait OK · locked previews, pose and scene save, GIF frames, live tower and animation')
+})

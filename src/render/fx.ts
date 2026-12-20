@@ -27,7 +27,7 @@ varying float vAlpha;
 varying vec3 vColor;
 void main() {
   float d = length(gl_PointCoord - 0.5);
-  float a = smoothstep(0.5, 0.15, d) * vAlpha;
+  float a = (1.0 - smoothstep(0.15, 0.5, d)) * vAlpha;
   if (a < 0.01) discard;
   gl_FragColor = vec4(vColor, a);
 }`
@@ -103,13 +103,14 @@ function stepPool(pl: Pool, dt: number): void {
     pl.p[i * 3] += pl.v[i * 3] * dt
     pl.p[i * 3 + 1] += pl.v[i * 3 + 1] * dt
     pl.p[i * 3 + 2] += pl.v[i * 3 + 2] * dt
-    al[i] = t
+    al[i] = pl.gravity > 0 ? t : t * 0.28
     sz[i] = pl.size0[i] * (1 + pl.grow * (1 - t))
   }
   pl.pos.needsUpdate = true; pl.size.needsUpdate = true; pl.alpha.needsUpdate = true; pl.color.needsUpdate = true
 }
 
 export type Fx = {
+  reset(track: Track): void
   // call once per rendered frame with that frame's events; also records the cars update() reads for spin smoke
   onEvents(events: SimEvent[], cars: CarState[], playerId: number): void
   update(dt: number): void
@@ -125,7 +126,6 @@ export function createFx(scene: THREE.Scene, track: Track): Fx {
   const sparks = makePool(scene, SPARKS, true, -0.6, 9, 0.8)
   const smoke = makePool(scene, SMOKE, false, 2.2, -0.6, 1.4)
   const fr: TrackFrame = { pos: [0, 0, 0], tangent: [0, 0, 0], right: [0, 0, 0], up: [0, 0, 0], bank: 0, curvature: 0 }
-  const hw = track.def.halfWidth
   const out: [number, number] = [0, 0]
   let shake = 0
   let rumble = false
@@ -133,7 +133,7 @@ export function createFx(scene: THREE.Scene, track: Track): Fx {
   let density = 1
   let lastCars: CarState[] = []
 
-  const spark = (count: number) => {
+  const spark = (count: number, ecto=false) => {
     const n = Math.max(1, Math.round(count * density))
     for (let k = 0; k < n; k++) {
       const hot = Math.random()
@@ -141,7 +141,7 @@ export function createFx(scene: THREE.Scene, track: Track): Fx {
         fr.tangent[0] * rnd(-6, 14) + fr.up[0] * rnd(2, 7) + fr.right[0] * rnd(-3, 3),
         fr.tangent[1] * rnd(-6, 14) + fr.up[1] * rnd(2, 7) + fr.right[1] * rnd(-3, 3),
         fr.tangent[2] * rnd(-6, 14) + fr.up[2] * rnd(2, 7) + fr.right[2] * rnd(-3, 3),
-        rnd(0.25, 0.6), rnd(0.18, 0.4), 1, 0.55 + hot * 0.35, 0.2 + hot * 0.2)
+        rnd(0.25, 0.6), rnd(0.18, 0.4)*(ecto?2.2:1), ecto?.13:1, ecto?1:0.55 + hot * 0.35, 0.2 + hot * 0.2)
     }
   }
   const puff = (count: number, big: number) => {
@@ -155,6 +155,15 @@ export function createFx(scene: THREE.Scene, track: Track): Fx {
   const at = (s: number, x: number) => track.frameInto(fr, s, x)
 
   return {
+    reset(next) {
+      track = next
+      lastCars = []
+      shake = 0
+      rumble = false
+      for (const pool of [sparks, smoke]) pool.life.fill(0)
+      stepPool(sparks, 0)
+      stepPool(smoke, 0)
+    },
     onEvents(events, cars, playerId) {
       for (let i = 0; i < events.length; i++) {
         const e = events[i]
@@ -162,18 +171,21 @@ export function createFx(scene: THREE.Scene, track: Track): Fx {
         if (!a) continue
         const b = e.b !== undefined ? cars[e.b] : undefined
         const mine = e.a === playerId || e.b === playerId
-        if (e.kind === 'sideswipe') {
+        if (e.kind==='bumpDraft' && mine) {
+          shake=Math.max(shake,.19)
+        } else if (e.kind === 'sideswipe') {
           at(a.s, b ? (a.x + b.x) / 2 : a.x)
           spark(14)
           if (mine) shake = Math.max(shake, 0.35)
         } else if (e.kind === 'wall') {
-          at(a.s, hw)
+          at(a.s, track.def.halfWidth)
           spark(18)
           if (mine) shake = Math.max(shake, 0.45)
-        } else if (e.kind === 'crash') {
+        } else if (e.kind === 'crash' || e.kind === 'wreck') {
           at(a.s, b ? (a.x + b.x) / 2 : a.x)
           puff(12, 3.2)
-          spark(10)
+          if(e.text==='ELIMINATED')spark(46,true)
+          else spark(26)
           if (mine) shake = 1
         }
       }
@@ -185,6 +197,10 @@ export function createFx(scene: THREE.Scene, track: Track): Fx {
       // spinning cars smoke at ~36 puffs/s each, independent of frame rate
       for (let i = 0; i < lastCars.length; i++) {
         const c = lastCars[i]
+        if (c.v>16 && c.spin===0 && Math.abs(c.tireSlip)>4.4 && Math.random()<24*dt*density) {
+          at(c.s-1.6,c.x+Math.sign(c.tireSlip)*.8)
+          puff(1,1.1)
+        }
         if (c.spin > 0 && Math.random() < 36 * dt * density) {
           at(c.s, c.x)
           puff(1, 2.4)

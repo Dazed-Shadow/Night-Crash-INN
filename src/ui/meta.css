@@ -1,0 +1,287 @@
+.mc-meta {
+  --mm-line: #6a5b96;
+  --mm-soft: #cfc7e9;
+  --mm-accent: var(--orange);
+  --mm-gap: clamp(6px, 1.55vh, 15px);
+  --mm-size: clamp(17px, 2.9vh, 24px);
+  display: grid;
+  place-items: center;
+  padding: max(6px, env(safe-area-inset-top)) max(12px, var(--pad)) max(6px, env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at 32% 18%, #32134266, #06041aef);
+  pointer-events: auto;
+  font: 500 clamp(12px, 1.65vh, 15px)/1.35 var(--body);
+}
+.mc-meta .mm-deck {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mm-gap);
+  width: min(100%, 1020px);
+  height: min(100%, 720px);
+  min-height: 0;
+  min-width: 0;
+  background: linear-gradient(132deg, #282144, #100d25 65%);
+  border: 1px solid var(--mm-line);
+  border-top: 3px solid var(--mm-accent);
+  padding: clamp(6px, 2vh, 20px);
+  box-shadow: 0 18px 60px #030019ad;
+}
+.mc-meta :is(h2, h3, strong, button, b) {
+  margin: 0;
+  font: 800 var(--mm-size)/1.05 var(--display);
+  text-transform: uppercase;
+}
+.mc-meta :is(h2, h3) {
+  font-style: italic;
+  font-size: clamp(28px, 5.8vh, 54px);
+}
+.mc-meta h3 {font-size: clamp(22px, 4vh, 38px)}
+.mc-meta button {
+  border: 1px solid var(--mm-line);
+  border-radius: 4px;
+  padding: 6px clamp(8px, 1.2vw, 18px);
+  background: #30274f;
+  color: var(--bone);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45em;
+  min-width: 48px;
+  min-height: 48px;
+}
+.mc-meta button:disabled {color: #a7a0c0; background: #1b1633; border-color: #493f6b}
+.mc-meta button[aria-pressed=true], .mc-meta .mm-go:enabled {
+  color: var(--ink);
+  background-color: var(--mm-accent);
+  border-color: var(--mm-accent);
+}
+.mc-meta .mm-scroll {overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #9784bd #110c24; min-height: 0}
+.mc-meta :where(.mm-heading, .mm-bank, .mm-bank span, .mm-footer, .mm-status, .mm-heat-bar, nav) {
+  display: flex;
+  align-items: center;
+  gap: var(--mm-gap);
+}
+.mc-meta .mm-heading {
+  border-bottom: 1px solid #6b599b99;
+  padding-bottom: var(--mm-gap);
+}
+.mc-meta .mm-heading::after {
+  content: "";
+  display: block;
+  width: clamp(38px, 7vw, 96px);
+  height: 1.5em;
+  background: repeating-linear-gradient(-60deg, var(--mm-accent) 0 5px, transparent 5px 9px);
+  mask-image: linear-gradient(90deg, #000, transparent);
+}
+.mc-meta .mm-back {width: 48px; flex-shrink: 0; padding: 0}
+.mc-meta .mm-bank {order: 1; margin-left: auto; color: var(--cyan); gap: 2vw}
+.mc-meta .mm-bank span {font: 700 var(--mm-size) var(--display); gap: .25em}
+.mc-meta .mm-bank span:nth-child(2) {color: #ff82ae}
+.mc-meta .mm-bank span:last-child {color: #ffca43}
+.mc-meta .mm-bank small {font-size: .8em; text-transform: uppercase}
+.mc-meta .mm-label, .mc-meta .mm-tag {
+  font: 700 clamp(11px, 1.55vh, 15px)/1.2 var(--body);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--mm-accent);
+}
+.mc-meta .mm-copy {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  flex: 1;
+}
+.mc-meta :is(.mm-copy, .mm-choice) > span:not(.mm-tag), .mc-meta .mm-build {
+  font: 500 clamp(12px, 1.6vh, 15px)/1.3 var(--body);
+  text-transform: none;
+  color: var(--mm-soft);
+}
+.mc-meta .mm-meter {display: flex; width: 100%; gap: 3px; transform: skew(-10deg)}
+.mc-meta .mm-meter i {height: 7px; background: #584976; flex: 1}
+.mc-meta .mm-meter .lit {background: var(--mm-accent)}
+.mc-meta .mm-footer {color: var(--mm-soft); margin-top: auto}
+.mc-meta .mm-footer > span {margin-right: auto}
+.mc-meta .mm-footer .mm-go {min-width: 22%; margin-left: auto}
+
+/* Chop Shop */
+.mc-meta .mm-tree {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 27% 1fr;
+  gap: var(--mm-gap);
+}
+.mm-shop nav {
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.mm-shop nav button {justify-content: flex-start; flex: 1; text-align: left}
+.mm-shop nav small {font-weight: 700; opacity: .75}
+.mm-shop nav button[aria-pressed=true] {box-shadow: inset 4px 0 0 #ffe07e}
+.mm-shop nav button:enabled:hover, .mm-service:enabled:hover, .mm-upgrade:enabled:hover, .mm-mod:enabled:hover, .mm-choice:enabled:hover {border-color: var(--mm-accent)}
+.mm-shop nav button:last-child:not([aria-pressed=true]) {color: #ffca43; border-color: #b08745}
+.mc-meta .mm-upgrades {display: grid; grid-auto-rows: minmax(min-content, 1fr); gap: var(--mm-gap)}
+.mc-meta .mm-upgrade {gap: clamp(8px, 1.8vw, 20px); background: #211b3b; text-align: left}
+.mm-upgrade .mm-rank {text-align: center; min-width: 12%; display: grid; gap: 6px}
+.mm-upgrade .mm-price {
+  padding: 7px 0;
+  width: clamp(78px, 9vw, 108px);
+  border-radius: 3px;
+  text-align: center;
+  background: var(--cyan);
+  color: var(--ink);
+}
+.mm-upgrade .mm-price small {display: block; font-size: .7em; letter-spacing: .04em}
+.mm-upgrade .mm-price svg {width: 1em; height: 1em; margin-right: 4px; vertical-align: -12%}
+.mm-upgrade.mm-rare .mm-price {background: #ff82ae}
+.mm-upgrade:disabled .mm-price {background: #383053; color: var(--mm-soft)}
+.mm-upgrade:disabled strong {color: #e1dce9}
+.mm-upgrade.mm-max .mm-price {background: transparent; color: var(--lime)}
+.mm-prestige {margin: auto; width: min(93%, 550px); font-size: 1.1em; color: var(--mm-soft)}
+.mm-prestige h3 {color: var(--bone); margin-top: 8px}
+.mm-prestige > div {display: flex; gap: 10px}
+.mm-prestige .mm-warn {background: #cc153e; border-color: var(--red)}
+
+/* Blood Moon */
+.mc-meta.mm-heat {--mm-accent: #ff5472}
+.mm-heat .mm-heat-bar {gap: 3vw; padding: 0 1%}
+.mm-heat .mm-heat-bar strong {display: block; margin-top: 3px}
+.mm-heat .mm-level {flex: 1; display: grid; gap: 4px; color: var(--lime)}
+.mm-heat .mm-level i {height: clamp(8px, 1.8vh, 16px)}
+.mm-heat .mm-best {color: var(--mm-soft)}
+.mm-heat .mm-mods {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(min-content, 1fr);
+  gap: var(--mm-gap);
+}
+.mm-heat .mm-mod b {color: var(--mm-accent); min-width: 1.3em}
+.mm-heat .mm-mod[aria-pressed=true] {background: linear-gradient(110deg, #6d173f, #381633); color: var(--bone)}
+.mm-heat .mm-mod[aria-pressed=true] b {color: white}
+
+/* Pit Road leaves the middle of the driver's side open to the 3D preview. */
+.mc-meta.mm-pit {
+  --mm-accent: var(--cyan);
+  grid-template-columns: 34% 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 2vw;
+  background: linear-gradient(0deg, #07051cf7, transparent 42%),
+    linear-gradient(165deg, #090423da, transparent 35%),
+    linear-gradient(100deg, transparent 15%, #0c092788 53%);
+}
+.mm-pit .mm-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  justify-self: end;
+  width: min(100%, 480px);
+  height: min(100%, 650px);
+  text-shadow: 0 2px 6px #000;
+}
+.mm-side > div:first-child {display: flex; align-items: center; gap: var(--mm-gap)}
+.mm-pit .mm-deck {height: min(100%, 650px); width: min(100%, 800px); justify-self: start}
+.mm-pit .mm-chips {display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 8px}
+.mm-pit .mm-chips span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-left: 3px solid var(--mm-chip);
+  background: #110f2ad9;
+  font: 700 clamp(14px, 2vh, 20px) var(--display);
+  padding: .2em .4em;
+}
+.mm-pit .mm-next h3 {margin-top: .18em}
+.mm-pit nav button {flex: 1; padding-inline: 3px}
+.mm-pit .mm-status {justify-content: space-between; color: var(--cyan); padding: .35em .2em}
+.mm-pit .mm-status strong {white-space: nowrap}
+.mm-pit .mm-status strong:last-child {color: #ffca43}
+.mm-pit .mm-status .mm-danger {color: #ff738c}
+.mm-pit .mm-status .mm-meter {max-width: 36%}
+.mm-pit .mm-choices {
+  display: grid;
+  gap: var(--mm-gap);
+  flex: 1;
+  grid-auto-rows: minmax(min-content, 1fr);
+}
+.mm-pit .mm-choice {
+  display: grid;
+  text-align: left;
+  justify-content: stretch;
+  grid-template-columns: 30% 1fr;
+  grid-template-rows: auto auto;
+  gap: 3px 12px;
+  align-content: center;
+  background: linear-gradient(110deg, #253759, #1c1833);
+}
+.mm-pit .mm-choice {position: relative; overflow: hidden}
+.mm-pit .mm-choice > svg {display: none}
+.mm-pit .mm-choice.mm-risk {background: linear-gradient(110deg, #492044, #201832)}
+.mm-pit .mm-choice.mm-wrecker .mm-tag {color: #ff9452}
+.mm-pit .mm-choice.mm-trickster .mm-tag {color: #ce9fff}
+.mm-pit .mm-choice.mm-apex .mm-tag {color: var(--lime)}
+.mm-pit .mm-choice.mm-risk .mm-tag {color: #ff85a2}
+.mm-pit .mm-choice > span:last-child {grid-area: 1 / 2 / 3 / 3}
+.mm-pit .mm-service b {color: #ffca43}
+.mm-pit .mm-service:disabled b {color: #b3a8d0}
+.mm-pit .mm-build {align-self: center; padding: 4px}
+.mm-pit .mm-footer .mm-service {gap: 16px}
+.mm-pit .mm-footer .mm-go {min-width: 38%}
+@media (min-width: 890px) and (min-height: 550px) {
+  .mm-pit .mm-choices:has(> :nth-child(4)):not(.mm-service-grid) {grid-template-columns: repeat(2, 1fr)}
+  .mm-pit .mm-choice > svg {display: block; position: absolute; right: 14px; bottom: 14px; width: min(30%, 110px); height: min(80%, 110px); transform: rotate(-14deg); opacity: .07}
+  .mm-pit .mm-choice strong {font-size: 1.26em}
+  .mm-pit .mm-choice span:not(.mm-tag), .mc-meta .mm-copy span {font-size: clamp(14px, 1.65vh, 16px)}
+  .mm-pit .mm-choices:has(> :nth-child(4)) .mm-choice {display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px}
+}
+@media (max-width: 900px), (max-height: 500px) {
+  .mc-meta {--mm-gap: 5px; --mm-size: 18px}
+  .mc-meta .mm-deck {padding: 6px}
+  .mc-meta .mm-label, .mm-pit .mm-tag {letter-spacing: .02em}
+  .mm-heat .mm-mod, .mm-shop .mm-upgrade {padding: 4px 7px}
+  .mm-shop nav button {padding-block: 4px; font-size: 16px}
+  .mm-shop .mm-copy, .mm-heat .mm-copy {gap: 1px}
+  .mm-shop .mm-price {padding-block: 3px}
+  .mm-pit .mm-status {padding-block: 2px}
+  .mm-pit .mm-footer .mm-service .mm-copy span {display: none}
+  .mm-pit .mm-choice {grid-template-columns: 38% 1fr; gap: 1px 8px; padding: 5px 8px}
+  .mm-pit .mm-choice strong {font-size: 17px}
+  .mm-pit .mm-choice > span:last-child {line-height: 1.18}
+  .mm-pit .mm-choices:has(> :nth-child(4)) .mm-choice {padding-block: 3px}
+  .mm-pit .mm-chips span {padding-block: 2px}
+}
+@media (max-width: 790px) {
+  .mc-meta .mm-bank small, .mm-shop nav small, .mc-meta .mm-heading::after {display: none}
+  .mc-meta.mm-pit {grid-template-columns: 29% 1fr; gap: 1.3vw}
+  .mm-pit .mm-side h2 {font-size: 26px}
+  .mm-heat .mm-footer button {min-width: 0; flex-shrink: 0}
+}
+@media (max-height: 425px) {
+  .mm-shop nav {gap: 1px}
+  .mm-shop .mm-upgrades {gap: 3px}
+  .mm-shop button.mm-upgrade {padding-block: 2px}
+  .mm-shop .mm-upgrade strong {font-size: 17px}
+  .mm-shop .mm-copy span {line-height: 1.2}
+  .mm-shop .mm-upgrade .mm-price {width: 70px}
+  .mm-shop .mm-upgrade .mm-rank {min-width: 40px; font-size: 16px}
+  .mm-shop .mm-tree {grid-template-columns: minmax(175px, 28%) 1fr}
+  .mm-shop .mm-heading {padding-bottom: 0}
+  .mm-shop .mm-deck {gap: 3px}
+  .mm-heat .mm-mod {min-height: 54px}
+  .mm-pit .mm-service-grid {grid-template-rows: repeat(3, auto) minmax(min-content, 1fr)}
+  .mm-pit .mm-service-grid .mm-service {padding-block: 3px}
+}
+@media (max-width: 560px) {
+  .mc-meta {padding-inline: 6px}
+  .mc-meta .mm-bank {font-size: 13px; gap: 4px}
+  .mm-heat .mm-mods, .mm-shop .mm-tree {grid-template-columns: 1fr}
+  .mm-heat .mm-best, .mm-pit .mm-status .mm-meter {display: none}
+  .mm-shop nav {flex-direction: row; overflow-x: auto}
+  .mm-shop nav button {min-width: 118px}
+  .mm-shop .mm-tree {grid-template-rows: 64px 1fr}
+  .mc-meta.mm-pit {grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr)}
+  .mm-pit .mm-side {flex-direction: row; align-items: center}
+  .mm-pit .mm-side h2, .mm-pit .mm-chips {display: none}
+}

@@ -1,0 +1,551 @@
+import * as THREE from 'three'
+import type { Track, Vec3 } from '../track/track.ts'
+import { TOUR } from '../track/tour.ts'
+
+const TAU = Math.PI * 2
+const INK = '#0b0a1f', BONE = '#f7f3e8', WHITE = '#ffffff', CYAN = '#26ffe6'
+const RED = '#ff1f4b', ORANGE = '#ff6a1a'
+const SIZE = 1024
+const tiles = {
+  solid: [860,908,928,976], crowd: [3,3,509,189], windows: [515,3,1021,189],
+  venue: [2,194,510,286], race: [514,194,1022,286], city: [2,290,510,382],
+  ad: [514,290,1022,382], lamp: [2,386,254,478], pumpkin: [258,386,446,574],
+  casino: [515,387,1021,603], movie: [3,611,509,925], tree: [515,611,765,1019],
+  gargoyle: [771,611,1021,861],
+}
+type Tile = keyof typeof tiles
+
+// Original cutouts, posters and marquee lettering. One texture and material
+// for the entire solid district, including the faces of the grandstands.
+function atlas(stop: typeof TOUR[number], rand: () => number) {
+  const { id, venue, city, accent } = stop
+  const c = document.createElement('canvas')
+  c.width = c.height = SIZE
+  const g = c.getContext('2d')!
+  function rect(x: number, y: number, w: number, h: number, color: string) {
+    g.fillStyle = color
+    g.fillRect(x,y,w,h)
+  }
+  function oval(x: number, y: number, w: number, h: number, color: string) {
+    g.fillStyle = color
+    g.beginPath()
+    g.ellipse(x,y,w,h,0,0,TAU)
+    g.fill()
+  }
+  function shape(color: string, ...coords: number[]) {
+    g.fillStyle = color
+    g.beginPath()
+    for (let i = 0; i < coords.length; i += 2) g.lineTo(coords[i], coords[i+1])
+    g.fill()
+  }
+  function type(label: string, x: number, y: number, w: number, size: number, color: string) {
+    g.font = 'italic 900 ' + size + 'px "Arial Black", Arial, sans-serif'
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.fillStyle = color
+    g.fillText(label.toUpperCase(),x,y,w)
+  }
+  function skull(x: number, y: number, r: number, color: string) {
+    g.save()
+    g.translate(x,y)
+    g.scale(r/50,r/50)
+    oval(0,-10,48,39,color)
+    rect(-38,0,76,25,color)
+    for (let i=-2; i<=2; i++) rect(i*11-4,20,8,23-Math.abs(i)*2,color)
+    shape(INK,-6,17,0,4,6,17)
+    for (const d of [1,-1]) {
+      g.save()
+      g.scale(d,1)
+      shape(INK,6,-4,40,-16,35,6,17,12,7,5)
+      g.restore()
+    }
+    g.restore()
+  }
+
+  rect(816,880,192,128,WHITE)
+  rect(0,0,512,192,'#251939')
+  const fans = ['#453357','#634878','#342343','#786289','#413660', BONE, accent]
+  for (let y=0; y<192; y+=8) {
+    rect(0,y,512,3,INK)
+    for (let x=0; x<512; x+=7) {
+      if (x%128 < 14) continue
+      rect(x+rand()*2,y+1,5,5,fans[Math.floor(rand()*fans.length)])
+      if (rand() < .06) rect(x,y,4,2,WHITE)
+    }
+  }
+  rect(512,0,512,192,'#17132c')
+  for (let y=6; y<192; y+=18) for (let x=518; x<1022; x+=28) {
+    rect(x,y,15,8,rand()<.78 ? '#2d2048' : rand()<.65 ? '#ffc58f' : accent)
+  }
+  for (const [i,label] of [venue,'NIGHT CRASH INN',city,'MIDNIGHT MOTOR CLUB'].entries()) {
+    const x = (i%2)*512, y = 192 + Math.floor(i/2)*96
+    rect(x,y,512,96,i === 1 ? accent : INK)
+    const paint = i === 1 ? INK : i === 2 ? accent : BONE
+    g.shadowColor = accent
+    g.shadowBlur = i === 1 ? 0 : 12
+    if (i === 3) skull(x+50,y+48,33,accent)
+    type(label,x+(i === 3 ? 291 : 256),y+53,i === 3 ? 395 : 464,64,paint)
+    g.shadowBlur = 0
+  }
+
+  const lamp = id === 'darlington' ? '#ffb242' : '#dbedff'
+  rect(0,384,256,96,'#3c324b')
+  g.shadowBlur = 15
+  g.shadowColor = lamp
+  for (let y=392; y<474; y+=29) for (let x=8; x<254; x+=31) rect(x,y,24,22,lamp)
+  g.shadowBlur = 0
+
+  // Jack-o'-lantern balloons.
+  shape(INK,345,430,349,395,376,389,362,430)
+  for (const i of [-2,2,-1,1,0]) oval(352+i*24,487,43,78-Math.abs(i)*4,i%2 ? '#b4291a' : '#ef4819')
+  for (const d of [-1,1]) shape(INK,352+9*d,478,352+63*d,452,352+50*d,491)
+  shape(INK,278,492,318,516,322,505,360,518,383,510,389,518,425,488,397,531,361,546,353,535,342,544,309,530)
+  shape('#fff09a',303,511,354,526,405,510,380,530,360,537,348,529,329,532)
+
+  // The skull casino and the drive-in's double feature share the same emblem.
+  rect(512,384,512,224,INK)
+  for (let x=525; x<1024; x+=19) for (const y of [397,595]) oval(x,y,5,5,'#ffed9c')
+  g.shadowColor = accent
+  g.shadowBlur = 18
+  skull(608,496,79,accent)
+  type('Phantom',842,462,320,72,BONE)
+  type('C A S I N O',842,536,291,50,accent)
+  g.shadowBlur = 0
+
+  rect(0,608,512,320,INK)
+  rect(9,617,494,302,accent)
+  rect(14,622,484,292,'#21112b')
+  const bristol = id === 'bristol'
+  const poster = bristol ? RED : CYAN
+  g.shadowColor = poster
+  g.shadowBlur = 20
+  skull(256,732,68,poster)
+  for (let j=0; j<3; j++) {
+    for (const d of [-1,1]) rect(256+d*(84+j*7),708+j*16,d*(102-j*14),6,poster)
+  }
+  type(bristol ? 'Blood Bowl' : 'Deadlight',256,835,435,73,BONE)
+  g.shadowBlur = 0
+  type(bristol ? 'B R I S T O L   /   L I V E' : 'M I D N I G H T   D R I V E - I N',256,888,410,24,poster)
+
+  // Backlit palms, sawtooth pines and skeletal branches.
+  g.save()
+  g.translate(640,613)
+  if (id === 'daytona') {
+    shape('#147587',-19,403,7,219,-20,112,-7,106,20,220,3,403)
+    shape(INK,-19,403,7,219,-20,112,-11,112,15,214,-5,403)
+    for (let i=0; i<12; i++) {
+      const side = i%2 ? 1 : -1
+      const span = side * (45 + rand()*67), bend = rand()*130 - 38
+      const leaf = (t: number) => 112 + bend*t - 66*Math.sin(t*Math.PI)
+      for (let j=0; j<17; j++) {
+        const t = j/17, b = (j+1)/17
+        const fringe = 8 + 24*Math.sin(t*Math.PI) * rand()
+        shape(i%3 ? '#105367' : CYAN, -12+span*t,leaf(t)-2,-12+span*b,leaf(b)-2,-12+span*b,leaf(b)+3,-12+span*t,leaf(t)+3)
+        shape(i%3 ? INK : '#10243b', -12+span*t,leaf(t),-12+span*b,leaf(b),-12+span*(t+.12),leaf(t)+fringe)
+      }
+    }
+  } else if (id === 'talladega' || id === 'bristol') {
+    rect(-9,254,18,151,INK)
+    for (let j=0; j<8; j++) {
+      const r = 42+j*11, y = j*36+5
+      shape(j%2 ? INK : '#14142c',0,y,-r,y+106,-r*.5,y+94,0,y+109,r*.42,y+86,r,y+106)
+    }
+  } else {
+    shape(INK,-24,403,0,209,-18,102,6,25,-2,123,19,218,5,403)
+    for (const d of [-1,1]) for (let j=0; j<4; j++) {
+      const y = 312 - j*62 + d*9
+      shape(INK,0,y,d*79,y-38,d*90,y-96,d*68,y-51,0,y-26)
+      shape(INK,62*d,y-37,122*d,y-76,100*d,y-64,61*d,y-50)
+    }
+  }
+  g.restore()
+  g.save()
+  g.translate(896,740)
+  for (const d of [1,-1]) {
+    shape(INK,0,55,d*78,92,d*71,46,d*119,53,d*111,-95,d*57,-45,0,3)
+    shape('#4d3072',d*35,0,d*105,-76,d*90,28,d*85,-32)
+    shape(INK,0,15,d*60,-107,d*42,20,0,99)
+    shape(RED,6*d,-8,d*43,-24,d*28,2)
+  }
+  shape(BONE,-18,32,-7,64,-4,32,12,32,14,61,24,32)
+  g.restore()
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 2
+  return tex
+}
+
+// One additive draw. These quads stay outside the racing surface. Animation
+// uses the caller's clock, so a paused race and a replay keep the same sky.
+function atmosphereBatch() {
+  const xyz: number[] = [], rgb: number[] = [], params: number[] = [], indices: number[] = []
+  const color = new THREE.Color()
+  const corners = [[-1,-1],[1,-1],[1,1],[-1,1]]
+  function sprite(p: Vec3, width: number, height: number, paint: string, kind: number, opacity: number) {
+    color.set(paint)
+    const k = xyz.length / 3
+    for (const [a,b] of corners) {
+      xyz.push(...p)
+      rgb.push(color.r,color.g,color.b)
+      params.push(a*width*.5,b*height*.5,kind,opacity)
+    }
+    indices.push(k,k+1,k+2,k,k+2,k+3)
+  }
+  function build() {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(xyz,3))
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(rgb,3))
+    geometry.setAttribute('effect', new THREE.Float32BufferAttribute(params,4))
+    geometry.setIndex(indices)
+    const uniforms = { clock: { value: 0 }, haze: { value: 0 } }
+    const material = new THREE.ShaderMaterial({
+      uniforms, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: `
+        uniform float clock;
+        uniform float haze;
+        attribute vec4 effect;
+        varying vec2 vUv;
+        varying vec4 tint;
+        varying float bolt;
+        void main() {
+          vec4 p = modelViewMatrix * vec4(position, 1.);
+          float phase = position.x * .82 + position.z * .37;
+          float alpha = effect.w;
+          bolt = 0.;
+          if (effect.z == 1.) {
+            // Thin drifting banks around the infield and above the mill.
+            p.x += sin(clock * .32 + phase) * 4.;
+            p.y += sin(clock * .46 + phase) * .75;
+            alpha *= .78 + haze + .18 * sin(clock * .84 + phase);
+          } else if (effect.z == 2.) {
+            // Local dimming of the marquee and amber floodlights.
+            alpha *= .75 + .18 * sin(clock * 9. + phase) + .07 * sin(clock * 19.);
+          } else if (effect.z == 3.) {
+            float t = mod(clock + abs(phase), 16.);
+            alpha *= 1. - smoothstep(.0, .59, t);
+            bolt = 1.;
+          }
+          alpha *= 1. - smoothstep(85., mix(580., 255., haze), -p.z);
+          vUv = sign(effect.xy);
+          p.xy += effect.xy;
+          tint = vec4(color, alpha);
+          gl_Position = projectionMatrix * p;
+        }`,
+      fragmentShader: `
+        varying vec2 vUv;
+        varying vec4 tint;
+        varying float bolt;
+        void main() {
+          float falloff = max(0., 1. - dot(vUv, vUv));
+          float strength = falloff * falloff * falloff;
+          if (bolt > .5) {
+            float y = vUv.y;
+            float x = .28 * y + .21 * abs(fract(3. * y) - .5) + .086 * abs(fract(9. * y) - .5);
+            strength = .25 * strength + (1. - smoothstep(.01, .04, abs(vUv.x - x))) * falloff;
+          }
+          gl_FragColor = vec4(tint.rgb, tint.a * strength);
+          #include <colorspace_fragment>
+        }`,
+    })
+    const mesh = new THREE.Mesh(geometry, material)
+    mesh.onBeforeRender = (_renderer, scene) => {
+      const atmosphere = scene.userData.atmosphere
+      uniforms.clock.value = atmosphere?.time ?? 0
+      uniforms.haze.value = atmosphere?.fog ? 1 : 0
+    }
+    return mesh
+  }
+  return { sprite, build }
+}
+
+export function buildDistrict(track: Track): THREE.Mesh {
+  const { id, halfWidth: hw } = track.def
+  const index = TOUR.findIndex(s => s.id === id)
+  const stop = TOUR[index] ?? TOUR[0]
+  const { accent } = stop
+  let seed = 9 + Math.max(0, index) * 157
+  const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647
+  const pos: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = []
+  const paint = new THREE.Color()
+  const { sprite, build } = atmosphereBatch()
+
+  function quad(color: string, a: Vec3, b: Vec3, c: Vec3, d: Vec3, tile: Tile = 'solid') {
+    const base = pos.length / 3
+    pos.push(...a, ...b, ...c, ...d)
+    paint.set(color)
+    for (let i = 0; i < 4; i++) col.push(paint.r, paint.g, paint.b)
+    const [left, top, right, bottom] = tiles[tile]
+    uv.push(left,SIZE-bottom,right,SIZE-bottom,right,SIZE-top,left,SIZE-top)
+    idx.push(base,base+1,base+2,base,base+2,base+3)
+  }
+  function block(x: number, z: number, base: number, top: number, w: number, d: number, color: string, tile: Tile = 'solid') {
+    const p = (a: number, b: number, y: number): Vec3 => [x + a*w/2, y, z + b*d/2]
+    for (const i of [-1,1]) {
+      quad(color, p(-i,i,base), p(i,i,base), p(i,i,top), p(-i,i,top), tile)
+      quad(tile === 'solid' ? color : '#937eaa', p(i,i,base), p(i,-i,base), p(i,-i,top), p(i,i,top), tile)
+    }
+    quad(INK,p(1,1,top),p(-1,1,top),p(-1,-1,top),p(1,-1,top))
+  }
+  function board(x: number, z: number, y: number, width: number, height: number, angle: number, tile: Tile, color = WHITE) {
+    const dx = Math.sin(angle)*width*.5, dz = -Math.cos(angle)*width*.5
+    quad(color,[x-dx,y,z-dz],[x+dx,y,z+dz],[x+dx,y+height,z+dz],[x-dx,y+height,z-dz],tile)
+  }
+  function tree(x: number, z: number, y: number, h: number, angle: number) {
+    board(x,z,y,h*.64,h,angle,'tree')
+    board(x,z,y,h*.55,h*.93,angle+Math.PI/2,'tree','#9485a9')
+  }
+  function spire(x: number, z: number, y: number, r: number, h: number) {
+    const p = (i: number): Vec3 => [x+Math.sin(i*TAU/4)*r,y,z+Math.cos(i*TAU/4)*r]
+    for (let j=0; j<4; j++) quad(j%2 ? INK : '#372249',p(j),p(j+1),[x,y+h,z],[x,y+h,z])
+    block(x,z,y+h-.4,y+h+1,.8,.8,RED)
+  }
+
+  // The drive-in sits left of the moon in the showroom. Its second screen
+  // faces the grid. A dark outline keeps the poster legible through the haze.
+  function screen(x: number, z: number, w: number, angle: number) {
+    const h = w*.62
+    for (const side of [-1,1]) {
+      const a = .39*w*side
+      block(x+Math.sin(angle)*a,z-Math.cos(angle)*a,-14,-2,1.6,1.6,INK)
+    }
+    board(x,z,-2,w,h,angle,'movie')
+    sprite([x, h*.43, z],w*1.65,h*1.9,CYAN,0,.15)
+  }
+  if (id === 'daytona') {
+    screen(-68,-91,42,.62)
+    screen(169,-65,52,2.7)
+    // Swamp lagoon, following the infield. The bank and reflections stay
+    // below both aprons even through the high-banked ends of the oval.
+    const mid = track.frame(track.length/2).pos
+    const cx = mid[0]/2, cz = mid[2]/2
+    const bank = (i: number): Vec3 => [cx+558*Math.cos(i*TAU/72),-3.8,cz+249*Math.sin(i*TAU/72)]
+    for (let i=0; i<72; i++) quad('#0b6372',[cx,-3.8,cz],bank(i),bank(i+1),[cx,-3.8,cz])
+    for (let i=0; i<540; i++) {
+      const a = rand()*TAU, r = Math.sqrt(rand())
+      const x = cx + r*541*Math.cos(a), z = cz + r*244*Math.sin(a)
+      const l = rand()*11+1
+      const reflection = Math.abs((x-60)/z-.62)<.15
+      quad(reflection ? '#81ffe8' : i%2 ? '#229a9c' : '#12425c',
+        [x,-3.76,z],[x+l,-3.76,z],[x+l,-3.76,z+.88],[x,-3.76,z+.88])
+    }
+    for (const x of [-53,-42,15,20,42,51,82,101,127,184,221]) {
+      const z = x>60 ? -29 : -48
+      tree(x,z,-5,11+rand()*5,.82)
+      sprite([x,-.2,z+1],14,7,CYAN,0,.43)
+    }
+  } else if (id === 'vegas') {
+    const x = -151, z = -132, radius = 21
+    const p = (i: number, r: number): Vec3 => [x+Math.sin(i*TAU/48)*r*.61,14+Math.cos(i*TAU/48)*r,z-Math.sin(i*TAU/48)*r*.79]
+    for (let i=0; i<48; i++) {
+      quad(i%2 ? accent : CYAN,p(i,radius),p(i,radius+1),p(i+1,radius+1),p(i+1,radius))
+      quad(accent,p(i,17),p(i,17.3),p(i+1,17.3),p(i+1,17))
+      if (i%3 === 0) {
+        quad('#ff9ae9',p(i,0),p(i,21),p(i+.15,21),p(i,0))
+        const [a,b,c] = p(i,21)
+        block(a,c,b-2,b,3,2,INK)
+        block(a,c,b-1.7,b-.8,3.1,2.1,i%2 ? CYAN : accent)
+        sprite([a,b,c],7,7,accent,2,.55)
+      }
+    }
+    for (const d of [-1,1]) quad(INK,[x+d*9,-14,z],[x+d*9+2,-14,z],[x+2,14,z],[x-2,14,z])
+    block(x,z,12,16,4,4,BONE)
+    for (const [a,b,t] of [[-31,-89,.8],[145,-54,2.67]]) {
+      block(a,b,-14,2,2,2,INK)
+      board(a,b,2,32,13.5,t,'casino')
+      sprite([a,8,b],59,33,accent,2,.35)
+    }
+  } else if (id === 'talladega') {
+    const x = -84, z = -106
+    for (const a of [-6,6]) for (const b of [-6,6]) block(x+a,z+b,-14,13,.8,.8,INK)
+    for (let i=0; i<16; i++) {
+      const p = (j:number,r:number,y:number): Vec3 => [x+Math.sin(j*TAU/16)*r,y,z+Math.cos(j*TAU/16)*r]
+      quad('#341733',p(i,3,8),p(i+1,3,8),p(i+1,10,12),p(i,10,12))
+      quad(i<5 ? '#56314e' : '#332142',p(i,10,12),p(i+1,10,12),p(i+1,10,22),p(i,10,22))
+      quad(INK,p(i,11,22),p(i+1,11,22),p(i+1,.7,27),p(i,.7,27))
+      for (const y of [12,21]) quad(RED,p(i,10.1,y),p(i+1,10.1,y),p(i+1,10.1,y+.62),p(i,10.1,y+.62))
+    }
+    board(x+8.4,z+6,12.5,11,10,.62,'gargoyle')
+    sprite([x,26,z],19,19,RED,2,.56)
+  } else if (id === 'indy') {
+    for (let i=0; i<7; i++) {
+      const w = 35 - i*3
+      const y = i*4.2 - 11
+      block(-72,-96,y,y+4.2,w,w,INK)
+      block(-72,-96,y+1,y+3,w+.5,w+.5,'#638b8f','windows')
+      block(-72,-96,y+3.4,y+4.1,w+4,w+4,i%2 ? BONE : accent)
+    }
+    block(-72,-96,18,27,.6,.6,BONE)
+    block(-72,-96,27,28,1.2,1.2,RED)
+    block(87,-36,-14,21,5,5,INK)
+    for (let i=0; i<8; i++) block(87,-36,i*2+4,i*2+4.64,5.3,5.3,accent)
+    sprite([-72,10,-96],70,35,accent,0,.22)
+  } else if (id === 'charlotte') {
+    for (let j=-3; j<=3; j++) {
+      const x = -89+j*11, z = -117-j*8, h = [9,2,11,16,11,3,7][j+3]
+      block(x,z,-14,h,13,11,WHITE,'windows')
+      block(x,z,h-.5,h,14,12,accent)
+      spire(x,z,h,11,8+rand()*9)
+      if (j===0) board(x+5,z+7,h-10,13,12,.64,'gargoyle')
+    }
+  } else if (id === 'darlington') {
+    block(-74,-90,-14,6,49,22,'#ffd098','windows')
+    for (let i=0; i<4; i++) {
+      const x = -96+i*13, h = i%2 ? 17 : 24
+      block(x,-90,5,h,5,5,'#552338')
+      block(x,-90,h-3,h-2,5.5,5.5,'#ff9336')
+      block(x,-90,h-.4,h+.1,5.5,5.5,CYAN)
+      for (let j=0; j<7; j++) sprite([x-2*j,h+j*2,-90],11+j,10+j,CYAN,1,.25-j*.024)
+    }
+  } else if (id === 'bristol') {
+    const [x,,z] = track.frame(track.length/2).pos.map(n => n/2)
+    block(x,z,13,39,44,44,WHITE,'movie')
+    for (const y of [12,39]) block(x,z,y,y+1,46,46,RED)
+    for (const a of [-1,1]) for (const b of [-1,1]) {
+      quad(INK,[x,39,z],[x,39.6,z],[x+190*a,51.6,z+140*b],[x+190*a,51,z+140*b])
+    }
+    sprite([x,28,z],100,88,RED,0,.35)
+  }
+
+  // Track-relative placement keeps the stands, lights and trees behind the
+  // walls on the straights, in the corners and through banking transitions.
+  const count = Math.round(track.length / 32)
+  const span = track.length / count
+  for (let i=0; i<count; i++) {
+    const s = i*span
+    const f = track.frame(s,hw+2)
+    const p = (along: number, out: number, y: number): Vec3 => [
+      f.pos[0]+f.tangent[0]*along-f.tangent[2]*out,
+      f.pos[1]+y, f.pos[2]+f.tangent[2]*along+f.tangent[0]*out,
+    ]
+    const facing = Math.atan2(-f.tangent[0],f.tangent[2])
+    const panel = (w: number, z: number, y: number, h: number, c: string, tile: Tile = 'solid', slope = 0) =>
+      quad(c,p(w,z,y),p(-w,z,y),p(-w,z+slope,y+h),p(w,z+slope,y+h),tile)
+    const advert = (w: number, y: number, h: number, tile: Tile) => {
+      for (const side of [-1,1]) {
+        const a = side*w*.72
+        quad(INK,p(a,3,-10),p(a+.32,3,-10),p(a+.32,3,y),p(a,3,y))
+      }
+      panel(w,3,y,h,WHITE,tile)
+    }
+    const belowMoon = (x: number, z: number) => z<0 && Math.abs((x-60)/z-(id==='bristol' ? 1 : .62))<.21
+    const [ox,,oz] = p(0,35,0)
+    const clear = belowMoon(ox,oz)
+    const stands = id === 'bristol' || (!clear && (i<8 || i>=count-3 || i%13<5))
+    if (stands) {
+      const h = id === 'bristol' ? clear ? 8 : 27 : 13
+      const w = span*.5*(1+f.curvature*36)+.3
+      panel(w,8,-12,13,INK)
+      panel(w,8,1,h,WHITE,'crowd',14)
+      panel(w,22,-12,h+13,INK)
+      panel(w,22,h+1,4,WHITE,['race','venue','city','ad'][i%4] as Tile)
+      panel(w,22,h+5,1.8,'#2d2442','solid',-8)
+      panel(w,14,h+6.5,.45,accent)
+      if (id === 'bristol' && !clear) panel(w,13.5,12,.45,RED)
+    } else if (!clear) {
+      const [x,,z] = p(0,63+rand()*75,0)
+      if (id === 'vegas' || id === 'indy' || id === 'charlotte' || id === 'daytona') {
+        const h = 12 + rand() ** 2 * (id === 'daytona' ? 36 : 76)
+        block(x,z,-14,h,21,17,WHITE,'windows')
+        block(x,z,h,h+.9,22,18,accent)
+        if (id === 'charlotte') spire(x,z,h,18,26)
+        else if (i%3 === 0) block(x,z,h,h+9,11,10,INK)
+      }
+      if (id !== 'vegas' && id !== 'indy') {
+        for (let j=0; j<3; j++) {
+          const [a,b,c] = p(rand()*29-14,rand()*16+9,-7)
+          tree(a,c,b,15+rand()*12,facing)
+        }
+      }
+      if (i%2) advert(8,1.6,3.4,i%3 ? 'city' : 'ad')
+    }
+
+    // Catchfence uprights follow the banking independently of the seats.
+    // Slim rails give a sense of speed without a transparent chain-link pass.
+    if (stands || id === 'charlotte') {
+      const post = (s: number, y: number, offset = 0): Vec3 => {
+        const frame = track.frame(s, hw+.86)
+        return [frame.pos[0]+offset*frame.tangent[0], frame.pos[1]+y, frame.pos[2]+offset*frame.tangent[2]]
+      }
+      for (let j=0; j<4; j++) {
+        const start = s + (j-2)*span/4, end = start + span/4
+        quad(INK, post(start,1),post(start,1,.14),post(start,5.1,.14),post(start,5.1))
+        for (const rail of [3.35,5]) {
+          quad('#554669',post(start,rail),post(end,rail),post(end,rail+.058),post(start,rail+.058))
+        }
+      }
+    }
+    if (!clear && i%2 === 0) {
+      const [x,y,z] = p(0,4,23)
+      board(x,z,y-31,.6,31,facing-.68,'solid',INK)
+      board(x,z,y,9.1,3.5,facing-.68,'lamp')
+      board(x,z,y-.25,9.1,.25,facing-.68,'solid',accent)
+      const amber = id === 'darlington'
+      sprite(p(0,3,24.5),23,14,amber ? ORANGE : '#c9bcff',amber ? 2 : 0,.58)
+      sprite(p(0,2,24.5),34,3,amber ? '#ffb861' : '#b2ecff',0,.55)
+    }
+    if (id === 'charlotte' && !clear && i%3 === 1) {
+      panel(2,1,-6,15,INK)
+      panel(2.7,1,8.5,.6,accent)
+      const [x,y,z] = p(0,3.9,8.5)
+      board(x,z,y,14,12,facing-.88,'gargoyle')
+      sprite(p(0,.6,14),12,7,accent,0,.32)
+    }
+    const [a,,b] = p(0,-hw-48,0)
+    if (i>4 && i<count-6 && !belowMoon(a,b)) {
+      if (id === 'talladega' || id === 'darlington' || id === 'daytona') {
+        tree(a,b,-10,19+rand()*13,facing+Math.PI)
+        if (id === 'talladega') for (let k=0; k<3; k++) {
+          const [x,,z] = p(k*7-9,-hw-31-rand()*7,0)
+          const h = rand()*3+.4
+          block(x,z,-12,h,.8,.9,INK)
+          board(x,z,h-1.8,3.5,.8,facing+Math.PI*1.26,'solid',INK)
+          sprite([x,h-1,z],10,8,RED,2,.35)
+        }
+      }
+      if (i%3 === 0) {
+        const hue = id === 'vegas' || id === 'bristol' ? '#bc76ff' : CYAN
+        for (let j=0; j<3; j++) sprite([a+rand()*24,-1+rand()*4,b],55+rand()*45,7+rand()*6,hue,1,.19)
+      }
+      if (i%11 === 0 && id !== 'bristol') {
+        const [x,,z] = p(0,-hw-62,0)
+        const top = 19+rand()*12
+        board(x,z,-14,.15,top+14,facing,'solid',INK)
+        board(x,z,top,13,13,facing+Math.PI*1.26,'pumpkin')
+        sprite([x,top+6,z],24,24,ORANGE,2,.25)
+      }
+    }
+    if (!clear && i%17 === 8) sprite(p(0,133,51),54,102,'#cabfff',3,.95)
+    if (id === 'vegas' && !clear && !stands && i%5 === 3) {
+      advert(11,5.25,9,'casino')
+      sprite(p(0,1,9),33,24,accent,2,.29)
+    }
+  }
+
+  // The only overhead structure is the finish arch. It spans the entire
+  // apron, leaving both lanes and the pickup sightlines clear.
+  const left = -hw-track.def.apronWidth-1, right = hw+1
+  for (const z of [left,right]) {
+    block(0,z,-14,9,1.6,1.6,INK)
+    block(-.88,z,-1,8,.2,.54,accent)
+    spire(0,z,9,1.7,3.5)
+    const foot = z>0 ? z-4 : z+4
+    quad(INK,[-.6,z,4],[-.6,z,8],[-.6,foot,8],[-.6,foot,7])
+    sprite([-1,9,z],9,11,accent,0,.5)
+  }
+  const width = right-left, mid = (left+right)*.5
+  block(0,mid,7.6,11,1.1,width,INK)
+  board(-.6,mid,7.7,width-.6,3.2,Math.PI,'venue')
+  for (const h of [7.45,11]) block(0,mid,h,h+.25,1.4,width,accent)
+  board(-.8,mid,10.6,6.4,5.3,Math.PI,'gargoyle')
+
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos,3))
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col,3))
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv.map(v => v / SIZE),2))
+  geo.setIndex(idx)
+  const district = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+    side: THREE.DoubleSide, map: atlas(stop,rand), vertexColors: true, alphaTest: .42,
+  }))
+  district.add(build())
+  return district
+}

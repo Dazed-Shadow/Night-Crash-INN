@@ -1,363 +1,461 @@
 import './style.css'
+import './ui/tour.css'
+import './ui/race.css'
+import type * as THREE from 'three'
 import { registerDebug } from './debug.ts'
-import { loadSave, writeSave } from './core/storage.ts'
-import type { SaveData, Settings } from './core/storage.ts'
+import { loadSave, writeSave, type Settings } from './core/storage.ts'
 import { createLoop } from './core/loop.ts'
-import { SHORT_TRACK } from './track/shortTrack.ts'
-import { buildTrack } from './track/track.ts'
-import type { TrackFrame } from './track/track.ts'
-import { createRace } from './race/race.ts'
-import type { Race } from './race/race.ts'
-import { PLAYER_LOOK } from './race/roster.ts'
-import type { SimEvent } from './sim/types.ts'
+import { motorRevs } from './sim/handling.ts'
+import { TOUR } from './track/tour.ts'
+import { appearance } from './core/career.ts'
+import { showTour } from './ui/tourMenu.ts'
+import { buildTrack, type TrackFrame } from './track/track.ts'
+import { createRace, type Race } from './race/race.ts'
+import type { RaceConfig, SimEvent } from './sim/types.ts'
 import { createInput } from './input/input.ts'
 import { createScene } from './render/scene.ts'
-import { buildTrackMesh } from './render/trackMesh.ts'
-import { applyCarLod, buildCar, placeCar } from './render/carMesh.ts'
-import { resetCamera, updateCamera } from './render/camera.ts'
+import { driveIn } from './render/driveIn.ts'
+import { buildTrackMesh, disposeTrackMesh } from './render/trackMesh.ts'
+import { applyCarLod, buildCar, placeCar, disposeCar, updateShowCar } from './render/carMesh.ts'
+import { blocksChase, resetCamera, updateCamera } from './render/camera.ts'
 import { lerp, lerpWrap } from './render/interp.ts'
 import { createFx } from './render/fx.ts'
+import { createCrewFx } from './render/crewFx.ts'
+import { createLoot } from './render/loot.ts'
 import { createAudio } from './audio/audio.ts'
 import { createQualityGovernor, QUALITY_DENSITY } from './render/quality.ts'
 import { createHud } from './ui/hud.ts'
 import { createControlCard } from './ui/controlCard.ts'
 import { createOverlays } from './ui/overlays.ts'
-import { showFirstLaunch } from './ui/firstLaunch.ts'
 import { showResults } from './ui/results.ts'
-import type { ResultRow } from './ui/results.ts'
 import { settingsOpen, showSettings } from './ui/settings.ts'
-import { startTrackView } from './render/trackView.ts'
-import type * as THREE from 'three'
+import { showMeta } from './ui/meta.ts'
+import { showRadio } from './ui/radio.ts'
+import { showStudio } from './ui/studio.ts'
+import { CIRCUIT_LAPS } from './meta/brawl.ts'
+import { startRun, settle, CUTOFFS, makeConfig } from './meta/run.ts'
+import { grantUnlocks, salvage } from './meta/economy.ts'
 
-type Phase = 'firstLaunch' | 'countdown' | 'green' | 'results'
-
-const MPH = 2.23694
-const PLAYER_GRID = 12 // 1-based grid slot: P12 of 16
-const GREEN_LINGER = 0.8 // seconds the GREEN call stays on screen
-const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
-
-registerDebug('ready', () => true)
-
-const canvas = el<HTMLCanvasElement>('track')
-// The old static grid view stays available as a debug route.
-if (new URLSearchParams(location.search).get('view') === 'track') {
-  startTrackView(canvas)
-} else {
-  boot()
+type Phase='hub'|'countdown'|'green'|'results'|'pit'|'shop'|'heat'|'studio'
+type Mode=RaceConfig['mode']
+const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
+const canvas=el<HTMLCanvasElement>('track')
+const screen=el('screen'), touch=el('touch')
+const testing=new URLSearchParams(location.search).has('verify')
+const isTouch=matchMedia('(pointer: coarse) and (hover: none)').matches&&!matchMedia('(any-pointer: fine)').matches
+document.body.classList.toggle('desktop',!isTouch)
+const portrait=matchMedia('(orientation: portrait)')
+const upright=()=>isTouch&&portrait.matches
+const ov=createOverlays(el('card'),el('notice'))
+const save=loadSave(undefined,ov.toast)
+grantUnlocks(save)
+const found=salvage(save,Date.now())
+if(found)ov.toast('Welcome back! Your pit crew salvaged +'+found+' Scrap')
+const audio=createAudio()
+const kit=createScene(canvas)
+const stage=driveIn()
+const gov=createQualityGovernor()
+let venue=TOUR[save.stop],track=buildTrack(venue.track)
+let scenery:THREE.Group|undefined
+const fx=createFx(kit.scene,track)
+const crew=createCrewFx(kit.scene)
+const loot=createLoot(kit.scene)
+let race:Race
+let mode:Mode='brawl',phase:Phase='hub',seed=0,radioOpen=false
+let lastDraw=0,frames=0,punch=0,level=-1
+let groups:THREE.Group[]=[]
+let closeScreen:()=>void=()=>{}
+const frame:TrackFrame={pos:[0,0,0],tangent:[0,0,0],right:[0,0,0],up:[0,0,0],bank:0,curvature:0}
+const events:SimEvent[]=[]
+const prevS=new Float64Array(16),prevX=new Float64Array(16)
+const view={s:0,x:0,yaw:0,roll:0,pitch:0}
+const playing=()=>phase==='green'||phase==='countdown'
+const player=()=>race.world.cars[race.playerId]
+const lapOf=()=>Math.min(race.world.track.def.laps,Math.max(1,player().lap+1))
+const posOf=()=>race.standings().indexOf(race.playerId)+1
+function applyLevel(l:number){
+  kit.setQuality(level=l)
+  fx.setDensity(QUALITY_DENSITY[l]??1)
+  fx.setViewportHeight(canvas.height)
 }
-
-function boot(): void {
-  const save: SaveData = loadSave()
-  const audio = createAudio()
+applyLevel(gov.level)
+function refreshSettings(){
+  document.body.classList.toggle('reduce',save.settings.reducedMotion)
   audio.setEnabled(save.settings.sound)
-  // browsers only allow audio after a gesture (iOS counts touchend/click, not pointerdown);
-  // listen on all of them until the context is actually running
-  const GESTURES = ['pointerup', 'touchend', 'click', 'keydown'] as const
-  const unlockOnGesture = (): void => {
-    if (audio.running) { for (const g of GESTURES) removeEventListener(g, unlockOnGesture); return }
-    audio.unlock() // synchronous, inside the gesture
-    // resume() settles shortly after; re-check then
-    setTimeout(() => { if (audio.running) for (const g of GESTURES) removeEventListener(g, unlockOnGesture) }, 300)
-  }
-  for (const g of GESTURES) addEventListener(g, unlockOnGesture)
-  const getSettings = (): Settings => save.settings
-  const setSettings = (patch: Partial<Settings>): void => {
-    const camChanged = patch.camera !== undefined && patch.camera !== save.settings.camera
-    Object.assign(save.settings, patch)
-    writeSave(save)
-    if (patch.sound !== undefined) audio.setEnabled(patch.sound)
-    if (camChanged) resetCamera(kit.camera)
-  }
-
-  const track = buildTrack(SHORT_TRACK)
-  const kit = createScene(canvas)
-  const fx = createFx(kit.scene, track)
-  const gov = createQualityGovernor()
-  let level = -1
-  const applyLevel = (l: number): void => {
-    level = l
-    kit.setQuality(l)
-    fx.setDensity(QUALITY_DENSITY[l] ?? 1)
-    fx.setViewportHeight(canvas.height)
-  }
-  applyLevel(gov.level)
-  kit.scene.add(buildTrackMesh(track))
-
-  const ov = createOverlays(el('card'), el('notice'))
-  const input = createInput(el('touch'), getSettings, setSettings, (m) => ov.toast(m))
-  input.verifyTilt() // a saved Tilt setting must still work after a reload, or fall back to touch
-  const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
-  const hud = createHud(el('hud'), () => pauseGame())
-  const count = createControlCard(el('countdown'), isTouch)
-  const portrait = matchMedia('(orientation: portrait)')
-  const inPortrait = (): boolean => isTouch && portrait.matches
-
-  let phase: Phase = save.driverName ? 'countdown' : 'firstLaunch'
-  let race!: Race
-  let seed = 0
-  let groups: THREE.Group[] = []
-  const frame: TrackFrame = { pos: [0, 0, 0], tangent: [0, 0, 0], right: [0, 0, 0], up: [0, 0, 0], bank: 0, curvature: 0 }
-  const events: SimEvent[] = [] // sim events gathered across this frame's ticks, reused
-  let closeScreen: () => void = () => {}
-  let lastDraw = 0
-  let hudFrame = 0
-  // previous-tick (s, x) per car for render interpolation; reused, never reallocated
-  const prevS = new Float64Array(16)
-  const prevX = new Float64Array(16)
-  const view = { s: 0, x: 0 } // interpolated player pose handed to the camera
-  const snapPrev = (): void => {
-    const cs = race.world.cars
-    for (let i = 0; i < cs.length; i++) { prevS[i] = cs[i].s; prevX[i] = cs[i].x }
-  }
-
-  // the first mesh in a car's high group is its own vertex-coloured body; the decal quad geometry is shared
-  const bodyGeo = (g: THREE.Group): THREE.BufferGeometry | undefined =>
-    ((g.userData.high as THREE.Group).children[0] as THREE.Mesh | undefined)?.geometry
-
-  const disposeCars = (): void => {
-    for (const g of groups) {
-      kit.scene.remove(g)
-      g.traverse((o) => {
-        const m = o as THREE.Mesh
-        if (!m.isMesh) return
-        // bodies and decal sprites are per car; the low box geometry and its material are shared
-        if (m.geometry && m.geometry === bodyGeo(g)) m.geometry.dispose()
-        const mat = m.material as THREE.MeshBasicMaterial
-        if (mat && mat.map) { mat.map.dispose(); mat.dispose() }
-      })
+  audio.setMix(save.settings.sfxVolume,save.settings.musicVolume)
+}
+function settings(patch:Partial<Settings>){
+  Object.assign(save.settings,patch)
+  refreshSettings()
+  if(patch.camera)resetCamera(kit.camera)
+  if(playing())player().mc.loadout.autoBoost=save.settings.autoBoost
+  writeSave(save)
+}
+const input=createInput(touch,()=>save.settings,settings,ov.toast)
+function restored(){
+  refreshSettings()
+  audio.bindSave(save)
+  input.verifyTilt()
+}
+restored()
+const unlock=new AbortController()
+for(const type of ['pointerup','touchend','click','keydown']){
+  addEventListener(type,()=>{
+    if(!loop.paused||radioOpen)audio.unlock()
+    if(audio.running)unlock.abort()
+  },{signal:unlock.signal})
+}
+const camera=()=>settings({camera:save.settings.camera==='chase'?'hood':'chase'})
+const hud=createHud(el('hud'),pause,camera)
+const count=createControlCard(el('countdown'),isTouch)
+function changeTrack(index:number){
+  if(scenery&&venue===TOUR[index])return
+  if(scenery){kit.scene.remove(scenery);disposeTrackMesh(scenery)}
+  venue=TOUR[index]
+  track=buildTrack(venue.track)
+  kit.setVenue(venue.id)
+  scenery=buildTrackMesh(track)
+  kit.scene.add(scenery)
+  fx.reset(track)
+}
+let hero:THREE.Group|undefined,heroKey='',zoom=false,rev=false,orbit=1,angle=1
+function removeCar(car:THREE.Group){car.removeFromParent();disposeCar(car)}
+function preview(studio=save.loadout.studio,turn=1,helmet=false,index=save.stop,revving=false){
+  const onStage=phase==='hub'||phase==='heat'||phase==='shop'
+  if(!onStage)changeTrack(index)
+  const look=appearance(save,studio)
+  if(phase==='pit'&&save.activeRun)look.chassisId=save.activeRun.chassisId
+  const damage=phase==='pit'&&save.activeRun?1-save.activeRun.hull:0
+  const key=JSON.stringify([look,damage,index])
+  angle=turn;zoom=helmet;rev=revving
+  if(!hero||key!==heroKey){
+    if(hero)removeCar(hero)
+    heroKey=key
+    hero=buildCar(look,true,damage)
+    if(onStage)stage.add(hero)
+    else{
+      kit.scene.add(hero)
+      const pose=track.frame(60)
+      hero.position.set(...pose.pos)
+      hero.rotation.x=-pose.bank*Math.PI/180
     }
-    groups = []
   }
-
-  const newRace = (): void => {
-    seed = (Date.now() ^ (Math.random() * 2 ** 31)) >>> 0
-    race = createRace({ track: SHORT_TRACK, seed, playerGrid: PLAYER_GRID, playerLook: { ...PLAYER_LOOK, label: save.driverName || 'YOU' } })
-    disposeCars()
-    groups = race.world.cars.map((c) => {
-      const g = buildCar(c.look)
-      kit.scene.add(g)
-      placeCar(g, track.frameInto(frame, c.s, c.x), c)
-      return g
-    })
-    events.length = 0
-    snapPrev()
-    resetCamera(kit.camera)
-    count.show()
-    count.setCard(true)
-    count.setStep(0)
-    hud.show()
-    hudFrame = 0
-    updateHud()
+}
+function showroom(dt:number,now:number){
+  if(!hero)return
+  const {camera:cam}=kit
+  const w=canvas.clientWidth,h=canvas.clientHeight,aspect=w/h
+  const home=hero.parent===stage,small=h<=540||w<=980
+  const t=save.settings.reducedMotion?0:now/1000
+  orbit+=(angle-orbit)*(save.settings.reducedMotion?1:1-Math.exp(-10*dt))
+  const a=orbit+(phase==='hub'?.055*Math.sin(t*.57):0)
+  const dist=zoom?3.15:home?Math.max(small?13.7:12.4,16.6/aspect):Math.max(9.5,(phase==='pit'?25:18)/aspect)
+  const x=hero.position.x-(zoom?.23:0),y=zoom?1.65:1.05,z=hero.position.z
+  cam.position.set(x+dist*Math.cos(a),y+dist*(zoom?.09:.16),z+dist*Math.sin(a))
+  cam.up.set(0,1,0)
+  cam.fov=34
+  cam.lookAt(x,y,z)
+  cam.setViewOffset(w,h,w*(home?.21:phase==='pit'?.317:.235),home?-h*(small?.03:.054):0,w,h)
+  updateShowCar(hero,t,rev)
+  if(home)kit.renderer.render(stage,cam)
+  else{
+    kit.focus(x,0,z)
+    kit.setAtmosphere(false,0,t)
+    kit.render()
   }
-
-  const player = () => race.world.cars[race.playerId]
-  const lapOf = (): number => Math.max(1, Math.min(SHORT_TRACK.laps, player().lap + 1))
-  const posOf = (): number => race.standings().indexOf(race.playerId) + 1
-
-  // ---- pause (single source of truth: loop.paused; the card is idempotent) ----
-  const racing = (): boolean => phase === 'countdown' || phase === 'green'
-  const openSettings = (): void => { showSettings(getSettings, setSettings, input.requestTilt, () => {}) }
-  const restart = (): void => {
-    ov.hidePause()
-    closeScreen()
-    startRace()
+  if(phase==='studio')audio.setEngine(rev?.84:0,0,rev)
+}
+function clearScreen(){
+  closeScreen()
+  closeScreen=()=>{}
+  screen.replaceChildren()
+  screen.className=''
+  screen.hidden=true
+  input.cancel()
+  ov.hidePause()
+  count.hide()
+  hud.hide()
+  touch.hidden=true
+  groups.forEach(removeCar)
+  groups=[]
+  if(hero)removeCar(hero)
+  hero=undefined;heroKey=''
+  crew.clear()
+  loot.clear()
+  fx.reset(track)
+  events.length=0
+  lastDraw=0
+  if(!upright()&&!document.hidden){loop.resume();audio.resume();audio.setEngine(0,0,false);audio.setScrape(false)}
+}
+function openRadio(){
+  if(radioOpen)return
+  radioOpen=true
+  const layer=document.createElement('div')
+  layer.className='radio-overlay'
+  document.body.append(layer)
+  const behind=ov.pauseVisible?el('card'):screen
+  behind.inert=true
+  audio.resume()
+  if(playing()){audio.setEngine(0,0,false);audio.setScrape(false)}
+  showRadio(layer,save,audio,()=>{
+    radioOpen=false
+    layer.remove()
+    behind.inert=false
+    if(loop.paused)audio.suspend()
+  })
+}
+const openSettings=()=>showSettings(()=>save.settings,settings,input.requestTilt,()=>{},openRadio)
+function openHub(){
+  clearScreen();phase='hub'
+  orbit=1
+  audio.setMusic('menu',1)
+  closeScreen=showTour(screen,save,{preview:()=>preview(),start,studio:openStudio,settings:openSettings,meta:openMeta,nowPlaying:()=>audio.radio.title,subscribe:audio.radio.subscribe,radio:openRadio,toast:ov.toast,restored})
+}
+function openStudio(){
+  clearScreen();phase='studio'
+  screen.hidden=false
+  audio.setMusic('garage',1)
+  closeScreen=showStudio(screen,save,{back:openHub,toast:ov.toast,preview})
+}
+function openMeta(page:'shop'|'heat'|'pit',scope:Mode){
+  clearScreen();phase=page
+  audio.setMusic(page==='pit'?'pit_road':'garage',1)
+  preview(save.loadout.studio,1,false,page==='pit'?TOUR.findIndex(t=>t.id===save.activeRun!.trackId):save.stop)
+  closeScreen=showMeta(screen,save,page,scope,{back:openHub,start:()=>start(scope),toast:ov.toast})
+}
+function snapPrev(){
+  for(const c of race.world.cars){prevS[c.id]=c.s;prevX[c.id]=c.x}
+}
+function start(next:Mode){
+  mode=next
+  if(mode==='circuit'){
+    if(!save.activeRun)startRun(save)
+    if(save.activeRun!.inPit){openMeta('pit','circuit');return}
   }
-  const showPauseCard = (): void => {
-    ov.showPause({ onResume: resumeGame, onSettings: openSettings, onRestart: restart })
-    paintOnce()
+  clearScreen()
+  changeTrack(mode==='circuit'?TOUR.findIndex(t=>t.id===save.activeRun!.trackId):save.stop)
+  const config=makeConfig(save,mode)
+  seed=mode==='circuit'?save.activeRun!.seed:crypto.getRandomValues(new Uint32Array(1))[0]
+  const laps=mode==='brawl'?venue.track.laps:CIRCUIT_LAPS[config.heat]
+  const look=appearance(save)
+  look.chassisId=config.chassisId;look.driverId=config.driverId
+  race=createRace({track:{...venue.track,laps},seed,playerGrid:12,playerLook:look,config})
+  phase='countdown'
+  audio.setMusic('track_'+venue.id,1)
+  groups=race.world.cars.map(c=>{
+    const g=buildCar(c.look,c.id===race.playerId)
+    kit.scene.add(g)
+    placeCar(g,track.frameInto(frame,c.s,c.x),c)
+    return g
+  })
+  kit.camera.clearViewOffset()
+  kit.camera.fov=58
+  kit.camera.updateProjectionMatrix()
+  resetCamera(kit.camera)
+  snapPrev();frames=punch=0
+  const goal=mode==='brawl'?venue.event:config.heat===5?'Beat the boss':'Finish top '+CUTOFFS[config.heat-1]
+  count.start(venue.venue,goal)
+  hud.show()
+  hud.update(race)
+  touch.hidden=false
+  touch.inert=el('hud').inert=false
+  if(upright())pause()
+}
+function finish(){
+  if(!playing())return
+  phase='results'
+  const best=save.records.trackBests[venue.id]?.bestBrawlScore??0
+  const payout=settle(save,mode,venue.id,race.summary())
+  const pit=mode==='circuit'&&!!save.activeRun
+  hud.hide();count.hide();touch.hidden=true;input.cancel()
+  audio.setEngine(0,0,false);audio.setScrape(false)
+  audio.setMusic('victory',2)
+  if(!writeSave(save))ov.toast('Progress will last for this session only')
+  closeScreen=showResults(screen,race,payout,pit,save.records.trackBests[venue.id]?.stars??0,best,openHub,()=>start(mode))
+}
+function pause(){
+  if(!playing())return
+  input.cancel()
+  touch.inert=el('hud').inert=true
+  loop.pause();audio.suspend()
+  if(!upright())ov.showPause({onResume:resume,onRestart:()=>start(mode),onTour:openHub,onSettings:openSettings,onRadio:openRadio})
+}
+function resume(){
+  if(upright()||document.hidden||radioOpen||settingsOpen())return
+  ov.hidePause()
+  touch.inert=el('hud').inert=false
+  lastDraw=0;loop.resume();audio.resume()
+}
+function advance(dt:number){
+  if(!playing())return
+  const i=input.read()
+  if(i.camToggle)camera()
+  snapPrev()
+  const green=race.phase==='green'
+  race.step(dt,i)
+  if(green){
+    for(const e of race.world.events){
+      events.push(e)
+      hud.feedback(e,race)
+      if(e.a===race.playerId&&e.kind==='takedown')punch=.18
+    }
   }
-  function pauseGame(): void {
-    if (!racing()) return
-    loop.pause()
-    if (!inPortrait()) showPauseCard()
+  if(race.phase==='green')phase='green'
+  if(race.phase==='finished')finish()
+}
+function render(alpha:number){
+  const now=performance.now()
+  const ms=lastDraw?now-lastDraw:0
+  lastDraw=now
+  const dt=ms>0&&ms<250?ms/1000:1/60
+  if(!playing()){
+    if(phase!=='results')showroom(dt,now)
+    return
   }
-  function resumeGame(): void {
-    ov.hidePause()
-    if (inPortrait()) return
-    lastDraw = 0
+  if(phase==='green'&&ms>0&&ms<250)gov.sample(ms)
+  if(gov.level!==level)applyLevel(gov.level)
+  const w=race.world,c=player(),m=c.mc
+  const reduced=save.settings.reducedMotion
+  const {camera:cam}=kit
+  for(const car of w.cars){
+    const id=car.id
+    const s=Math.abs(prevS[id]-car.s)>3?car.s:lerpWrap(prevS[id],car.s,alpha,track.length)
+    const x=lerp(prevX[id],car.x,alpha)
+    if(car===c){view.s=s;view.x=x}
+    placeCar(groups[id],track.frameInto(frame,s,x),car,reduced?0:w.time)
+  }
+  const hood=save.settings.camera==='hood'&&!m.aftertouch
+  punch=Math.max(0,punch-dt)
+  const pace=Math.min(1,c.v/track.def.topSpeed)
+  const fov=(hood?68:58)+(reduced?0:(pace-1)*6+(m.aftertouch?12:m.burning?9:c.boost?5:0)-punch*32)
+  if(Math.abs(cam.fov-fov)>.04){cam.fov+=(fov-cam.fov)*(1-Math.exp(-dt*14));cam.updateProjectionMatrix()}
+  view.yaw=reduced?0:c.yaw
+  view.pitch=reduced?0:c.pitch
+  view.roll=reduced?0:c.roll
+  updateCamera(cam,track,view,hood?'hood':'chase',dt)
+  for(const car of w.cars){
+    const g=groups[car.id]
+    g.visible=!car.mc.eliminated&&(car===c||hood||!blocksChase(cam.position,groups[c.id].position,g.position,!g.visible))
+  }
+  applyCarLod(groups,cam.position,level,canvas.height * cam.projectionMatrix.elements[5] * .5)
+  crew.update(w.cars,groups,reduced?0:w.time,w.mc.fog,level,w.mc.bounty)
+  loot.update(w,groups,cam,level)
+  fx.onEvents(events,w.cars,c.id)
+  audio.onEvents(events,c.id,w.cars,track)
+  if(frames%6===0){
+    audio.setMusic(w.mc.boss>=0?'boss':w.mc.twist?'showdown':'track_'+venue.id,
+      phase==='countdown'?1:w.mc.twist||w.mc.boss>=0||m.overdrive&&m.burning||m.finalLap?3:2)
+    hud.update(race)
+  }
+  audio.setEngine(motorRevs(c.v/track.def.topSpeed),c.draft,true)
+  audio.setScrape(c.onWall,c.v>14?c.tireSlip:0)
+  events.length=0
+  fx.update(dt)
+  if(!reduced){
+    const [sx,sy]=fx.shakeOffset()
+    cam.translateX(sx);cam.translateY(sy)
+  }
+  const pos=groups[c.id].position
+  kit.focus(pos.x,pos.y,pos.z)
+  kit.setAtmosphere(w.mc.fog,Math.max(0,c.lap)/Math.max(1,w.track.def.laps-1),reduced?0:w.time)
+  kit.render()
+  hud.aim(race,groups,cam)
+  frames++
+  count.step(phase==='countdown'?Math.min(2,Math.max(0,3-Math.ceil(race.countdown))):w.time<.7?3:4)
+}
+const loop=createLoop({step:advance,render})
+loop.onHidden=()=>{
+  audio.suspend()
+  save.lastVisitMs=Date.now();writeSave(save)
+  pause()
+}
+function resize(){
+  kit.resize()
+  fx.setViewportHeight(canvas.height)
+  if(loop.paused||phase==='results')kit.render()
+}
+portrait.addEventListener('change',()=>{
+  resize()
+  if(!isTouch)return
+  if(upright()){loop.pause();audio.suspend();pause();ov.showRotate()}
+  else{
+    ov.hideRotate()
+    if(playing())pause()
+    else{loop.resume();audio.resume()}
+  }
+})
+window.addEventListener('resize',resize)
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden||upright())return
+  if(!playing()){
+    const amount=salvage(save,Date.now())
+    if(amount)ov.toast('Welcome back! +'+amount+' Scrap')
+    if(phase==='hub'&&amount)openHub()
     loop.resume()
   }
-
-  function startRace(): void {
-    newRace()
-    phase = 'countdown'
-    lastDraw = 0
-    if (inPortrait()) { loop.pause(); ov.showRotate() } else loop.resume()
+  if(!loop.paused||radioOpen)audio.resume()
+})
+if(!isTouch)window.addEventListener('blur',()=>{if(!radioOpen)pause()})
+window.addEventListener('pagehide',()=>{save.lastVisitMs=Date.now();writeSave(save)})
+window.addEventListener('keydown',e=>{
+  if(settingsOpen()||radioOpen||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target instanceof HTMLInputElement)return
+  if(e.code==='KeyF'&&document.fullscreenEnabled){
+    e.preventDefault()
+    void (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>ov.toast('Fullscreen unavailable'))
   }
-
-  // ---- sim step and render ----
-  const loop = createLoop({
-    step(dt) {
-      snapPrev() // also when idle, so prev == cur and nothing wobbles
-      if (phase === 'firstLaunch' || phase === 'results') return
-      const i = input.read()
-      if (i.camToggle) setSettings({ camera: save.settings.camera === 'chase' ? 'hood' : 'chase' })
-      const wasGreen = race.phase === 'green'
-      race.step(dt, i)
-      if (wasGreen) for (const e of race.world.events) events.push(e) // events are cleared at the top of each stepWorld
-      if (phase === 'countdown' && race.phase === 'green') { phase = 'green'; count.setCard(false) }
-      if (race.phase === 'finished') finish()
-    },
-    render: (alpha) => paint(alpha),
-  })
-  loop.onHidden = () => pauseGame()
-  // every pause path (hidden, button, Escape, rotate) goes through loop.pause/resume, so audio follows them here
-  const loopPause = loop.pause.bind(loop)
-  const loopResume = loop.resume.bind(loop)
-  loop.pause = () => { loopPause(); audio.suspend() }
-  loop.resume = () => { loopResume(); audio.resume() }
-
-  function paint(alpha: number): void {
-    const now = performance.now()
-    const ms = lastDraw ? now - lastDraw : 0
-    lastDraw = now
-    const dt = ms > 0 && ms < 250 ? ms / 1000 : 1 / 60
-    if (phase === 'green' && ms > 0 && ms < 250) gov.sample(ms) // only real racing frames, not menus, countdown, pause or results
-    if (gov.level !== level) applyLevel(gov.level)
-
-    const cars = race.world.cars
-    for (let i = 0; i < cars.length; i++) {
-      placeCar(groups[i], track.frameInto(frame, lerpWrap(prevS[i], cars[i].s, alpha, track.length), lerp(prevX[i], cars[i].x, alpha)), cars[i])
+  if(e.code==='Escape'&&phase==='results'){openHub();return}
+  if(e.code!=='Escape'&&e.code!=='KeyP')return
+  if(ov.pauseVisible)resume()
+  else if(playing())pause()
+})
+// Poll Start outside the simulation so the player can resume with the gamepad.
+function checkStart(e:GamepadEvent){
+  let held=false
+  const poll=()=>{
+    const pad=navigator.getGamepads()[e.gamepad.index]
+    if(!pad)return
+    const down=!!pad.buttons[9]?.pressed
+    if(down&&!held&&!radioOpen&&!settingsOpen()){
+      if(phase==='hub')start('brawl')
+      else if(playing())loop.paused?resume():pause()
     }
-    const pid = race.playerId
-    view.s = lerpWrap(prevS[pid], cars[pid].s, alpha, track.length)
-    view.x = lerp(prevX[pid], cars[pid].x, alpha)
-    updateCamera(kit.camera, track, view, save.settings.camera, dt)
-    fx.onEvents(events, cars, race.playerId)
-    audio.onEvents(events, race.playerId, cars, track)
-    const live = phase === 'countdown' || phase === 'green'
-    audio.setEngine(live ? player().v / track.def.topSpeed : 0, live ? player().draft : 0, live)
-    audio.setScrape(live && player().onWall)
-    events.length = 0
-    fx.update(dt)
-    const [sx, sy] = fx.shakeOffset()
-    kit.camera.translateX(sx)
-    kit.camera.translateY(sy)
-    track.frameInto(frame, view.s, view.x)
-    kit.focus(frame.pos[0], frame.pos[1], frame.pos[2])
-    applyCarLod(groups, kit.camera.position, kit.level)
-    kit.render()
-
-    // countdown row: 3 · 2 · 1 · GREEN
-    if (phase === 'countdown') count.setStep(Math.min(2, Math.max(0, 3 - Math.ceil(race.countdown))))
-    else if (phase === 'green' && race.world.time < GREEN_LINGER) count.setStep(3)
-    else if (phase !== 'firstLaunch') { count.setStep(-1) }
-
-    if (++hudFrame % 6 === 0 && phase !== 'firstLaunch' && phase !== 'results') updateHud()
+    held=down
+    requestAnimationFrame(poll)
   }
-  function updateHud(): void {
-    const p = player()
-    hud.update({
-      pos: `P${posOf()}/${race.world.cars.length}`,
-      lap: `LAP ${lapOf()}/${SHORT_TRACK.laps}`,
-      mph: Math.round(p.v * MPH),
-      draft: p.draft,
-      slingshot: p.slingshot > 0,
-      pips: Math.ceil(p.damage * 5 - 1e-9),
-      rumble: p.edgeWarn || p.onWall || p.onApron,
-    })
-  }
-  // redraw the frozen scene (after resize or when a card opens) without advancing anything
-  function paintOnce(): void {
-    if (race) { kit.render() }
-  }
-
-  // ---- results ----
-  function finish(): void {
-    if (phase === 'results') return
-    phase = 'results'
-    const order = race.results()
-    const rows: ResultRow[] = order.map((r) => {
-      const c = race.world.cars[r.id]
-      const you = r.id === race.playerId
-      return { pos: r.position, number: c.look.number, name: c.look.label, isPlayer: you }
-    })
-    const mine = order.find((r) => r.id === race.playerId)!.position
-    const best = save.bests.short
-    if (best === undefined || mine < best) { save.bests.short = mine; writeSave(save) }
-    hud.update({ pos: `P${mine}/${rows.length}`, lap: `LAP ${SHORT_TRACK.laps}/${SHORT_TRACK.laps}`, mph: 0, draft: 0, slingshot: false, pips: 0, rumble: false })
-    ov.hidePause()
-    count.hide()
-    closeScreen = showResults(el('screen'), rows, `You finished P${mine}  ·  Best P${save.bests.short}`, {
-      onAgain: () => { closeScreen(); startRace() },
-      onSettings: openSettings,
-    })
-  }
-
-  // ---- first launch ----
-  if (phase === 'firstLaunch') {
-    newRace()
-    count.hide()
-    hud.hide()
-    closeScreen = showFirstLaunch(el('screen'), (name) => {
-      save.driverName = name
-      writeSave(save)
-      player().look.label = name // the first race was built before the name was known
-      audio.unlock()
-      closeScreen()
-      phase = 'countdown'
-      count.show()
-      hud.show()
-      lastDraw = 0
-    })
-  } else {
-    newRace()
-  }
-
-  // ---- orientation, visibility, keys ----
-  const onOrientation = (): void => {
-    kit.resize()
-    fx.setViewportHeight(canvas.height)
-    if (inPortrait()) {
-      loop.pause()
-      ov.showRotate()
-    } else if (isTouch) {
-      ov.hideRotate()
-      if (racing()) { loop.pause(); showPauseCard() } else loop.resume()
-    }
-    paintOnce()
-  }
-  portrait.addEventListener('change', onOrientation)
-  addEventListener('resize', () => { kit.resize(); fx.setViewportHeight(canvas.height); paintOnce() })
-  document.addEventListener('visibilitychange', () => {
-    // the loop pauses itself when hidden; outside a race there is no card, so it can pick up again
-    if (document.visibilityState === 'visible' && !racing() && !inPortrait()) loop.resume()
+  poll()
+}
+window.addEventListener('gamepadconnected',checkStart)
+openHub()
+if(upright()){loop.pause();ov.showRotate()}
+loop.start()
+registerDebug('ready',()=>true)
+registerDebug('state',()=>({
+  phase,mode,seed,paused:loop.paused,quality:level,stop:phase==='hub'?TOUR[save.stop].id:venue.id,
+  camera:save.settings.camera,run:save.activeRun?.heat,
+  ...(playing()||phase==='results'?{
+    lap:lapOf(),laps:race.world.track.def.laps,playerPos:posOf(),playerX:player().x,elapsed:race.world.time,
+    speed:player().v,mph:Math.round(player().v*2.23694),spin:player().spin,countdown:race.countdown,
+    wheel:player().steering,yaw:player().yaw,lateral:player().vx,roll:player().roll,
+    kicks:player().mc.kicks,charge:player().charge,boost:player().boost,tank:player().mc.tank,shunt:player().mc.shuntCooldown,
+    item:player().mc.queue[0],pickups:race.world.mc.pickups.length,twist:race.world.mc.twist,event:race.world.mc.event,
+    takedowns:player().mc.takedowns,score:player().mc.score,hull:player().mc.hull,soul:player().mc.soul
+  }:{})
+}))
+registerDebug('renderInfo',()=>({level,calls:kit.renderer.info.render.calls,triangles:kit.renderer.info.render.triangles,...kit.renderer.info.memory}))
+if(testing){
+  registerDebug('corner',()=>{
+    const c=player()
+    const first=track.def.segments[0]
+    c.s=(first.kind==='straight'?first.length:0)+80;c.x=0;c.v=track.def.topSpeed;c.vx=0
+    c.mc.ghost=2;c.chargeSpent=c.onWall=c.onApron=false
+    snapPrev()
   })
-  addEventListener('keydown', (e) => {
-    if (e.code !== 'Escape' || settingsOpen()) return
-    if (ov.pauseVisible) resumeGame()
-    else if (racing() && !loop.paused) pauseGame()
-  })
-
-  if (inPortrait()) { loop.pause(); ov.showRotate() }
-  loop.start()
-
-  registerDebug('state', () => {
-    const p = player()
-    return {
-      phase,
-      playerPos: posOf(),
-      lap: lapOf(),
-      mph: Math.round(p.v * MPH),
-      quality: kit.level,
-      paused: loop.paused,
-      seed,
-      countdown: race.countdown,
-      playerX: p.x,
+  registerDebug('simulate',(seconds:number)=>{
+    for(let i=0;i<seconds*120&&playing();i++){
+      const c=player(), tick=Math.round(race.world.time*120)+1
+      race.step(1/120,{steer:Math.max(-1,Math.min(1,(-3-c.x)*.8-c.vx*.14)),brake:false,throttle:1,useItem:tick%60===0,boost:tick%360<100})
+      if(race.phase==='finished')finish()
+      else if(race.phase==='green')phase='green'
     }
   })
-  registerDebug('finishRace', () => {
-    const leader = race.world.cars[race.standings()[0]]
-    leader.lap = SHORT_TRACK.laps - 1
-    leader.s = track.length - 50
-  })
-  registerDebug('setName', (name: string) => { save.driverName = String(name).trim().slice(0, 16); writeSave(save) })
-  registerDebug('renderInfo', () => ({
-    calls: kit.renderer.info.render.calls,
-    triangles: kit.renderer.info.render.triangles,
-    level: kit.level,
-    geometries: kit.renderer.info.memory.geometries,
-    textures: kit.renderer.info.memory.textures,
-  }))
-  registerDebug('setQuality', (l: number) => applyLevel(l))
 }

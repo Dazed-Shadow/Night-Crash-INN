@@ -1,45 +1,24 @@
-// Countdown row (3 · 2 · 1 · GREEN) and the 3-line control card shown during the countdown.
-const TOUCH_LINES = ['Hold left or right side to steer', 'Brake: bottom-left button', 'Hold your lane in the turns']
-const KEY_LINES = ['← → or A D to steer', '↓ or Space to brake', 'C changes camera']
-const STEPS = ['3', '2', '1', 'GREEN']
-
-export function createControlCard(root: HTMLElement, touch: boolean) {
-  root.replaceChildren()
-  root.className = 'countdown'
-  const row = document.createElement('div')
-  row.className = 'count-row'
-  const spans = STEPS.map((s) => {
-    const el = document.createElement('span')
-    el.textContent = s
-    return el
-  })
-  row.append(...spans)
-  const card = document.createElement('div')
-  card.className = 'control-card'
-  card.id = 'control-card'
-  for (const line of touch ? TOUCH_LINES : KEY_LINES) {
-    const p = document.createElement('p')
-    p.textContent = line
-    card.append(p)
-  }
-  root.append(row, card)
-  let active = -2
-  let cardShown = true
-  return {
-    // idx 0..3 highlights that step; -1 hides the whole row
-    setStep(idx: number) {
-      if (idx === active) return
-      active = idx
-      row.hidden = idx < 0
-      spans.forEach((el, i) => el.classList.toggle('on', i === idx))
-      row.classList.toggle('go', idx === 3)
-    },
-    setCard(visible: boolean) {
-      if (visible === cardShown) return
-      cardShown = visible
-      card.hidden = !visible
-    },
-    show() { root.hidden = false },
-    hide() { root.hidden = true },
-  }
+export function createControlCard(root:HTMLElement,touch:boolean){
+ root.className='countdown'
+ root.innerHTML='<div class="count-row"></div><div id="control-card"><strong></strong><span></span></div>'
+ const [row,card]=root.children
+ let active=-1
+ return {
+   start(name:string,goal:string){
+     active=-1
+     card.firstElementChild!.textContent=name+' · '+goal
+     card.lastElementChild!.textContent=touch?'Hold a side to steer · Tap brake to slam · Hold to charge':'A / D steer   ·   Q shunt   ·   Space charge   ·   Shift boost   ·   E item'
+     root.hidden=false
+     card.removeAttribute('hidden')
+     this.step(0)
+   },
+   step(i:number){
+     if(active===i)return
+     active=i
+     row.textContent=['3','2','1','GO!'][i]??''
+     if(i===3)card.setAttribute('hidden','')
+     if(i===4)root.hidden=true
+   },
+   hide(){root.hidden=true}
+ }
 }

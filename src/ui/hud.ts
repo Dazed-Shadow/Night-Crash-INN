@@ -1,63 +1,222 @@
-// Top-bar HUD. Every write is guarded so textContent/style only change when a value changes.
-export type HudValues = {
-  pos: string // "P12/16"
-  lap: string // "LAP 1/10"
-  mph: number
-  draft: number // 0..1
-  slingshot: boolean
-  pips: number // filled damage pips, 0..PIPS
-  rumble: boolean
+import { skillGoal, type Race } from '../race/race.ts'
+import type { CarState, SimEvent } from '../sim/types.ts'
+import { SKILL_LABELS } from '../data/tracks.ts'
+import { PATCHES, LEGENDS } from '../data/patches.ts'
+import { ITEMS, ITEM_MODES } from '../data/items.ts'
+import { createTower, itemGlyph } from './raceTower.ts'
+import { itemTarget } from '../sim/targeting.ts'
+import { Vector3, type Group, type PerspectiveCamera } from 'three'
+import { gearAt } from '../sim/handling.ts'
+import { DRIVERS } from '../data/drivers.ts'
+import { icon } from './art.ts'
+import { CUTOFFS } from '../meta/run.ts'
+
+// Wrecks can still be steered. Flag a feasible intercept even when the rival
+// is behind the chase camera. Never recommend an immune car.
+export function recoveryHint(c:CarState,cars:CarState[],length:number){
+  let best=Infinity,advice='Steer into a rival'
+  for(const other of cars){
+    const m=other.mc
+    if(other===c||m.ghost||m.eliminated||m.respawn||m.phase||other.spin||other.guard||m.stats?.hellcat)continue
+    const gap=((c.s-other.s+1.5*length)%length)-.5*length
+    const closing=other.v-c.v
+    const eta=Math.abs(gap)<4?0:gap/closing
+    if(!Number.isFinite(eta)||eta<0||eta>c.mc.aftertouch||eta>=best)continue
+    if(other.id===c.mc.wreckBy&&c.mc.wreckAge+eta<.2)continue
+    const side=other.x+other.vx*Math.min(.18,eta)-c.x
+    if(Math.abs(side)>2+6.5*(eta+.14))continue
+    best=eta
+    advice=(Math.abs(side)<1.35?'Hold line':side<0?'← Left':'Right →')+' · #'+other.look.number
+  }
+  return advice
 }
 
-const PIPS = 5
-
-export function createHud(root: HTMLElement, onPause: () => void) {
-  root.replaceChildren()
-  root.className = 'hud'
-  const mk = (cls: string, text = '') => {
-    const el = document.createElement('div')
-    el.className = cls
-    el.textContent = text
-    return el
+function put(e:HTMLElement,value:string){
+  if(e.textContent!==value)e.textContent=value
+}
+function fill(bar:HTMLElement,n:number){
+  const width=Math.round(Math.max(0,Math.min(n,1))*100)+'%'
+  if(bar.style.width!==width)bar.style.width=width
+}
+export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
+  root.className='hud'
+  root.innerHTML=`
+    <button class="hud-left" aria-label="Toggle full standings" aria-expanded="false"><strong></strong><span></span><b></b></button>
+    <ol class="tower" aria-label="Live standings and held power-ups"></ol>
+    <div class="driver-loop"><canvas width="224" height="224" aria-label="Driver portrait"></canvas><b></b><small></small></div>
+    <div class="aim" hidden></div>
+    <div class="hud-right">
+      <div><span class="hp"></span><div class="meter"><i></i></div></div>
+      <button data-camera aria-label="Camera">${icon('camera')}</button>
+      <button data-pause aria-label="Pause">${icon('pause')}</button>
+    </div>
+    <div class="r-status"><span></span><div class="meter"><i></i></div></div>
+    <div class="r-banner"></div><div class="r-alert"></div>
+    <div class="intel"><b></b><b></b><b></b></div>
+    <div class="dash">
+      <div class="gauges">
+        <div><b>Draft</b><div class="meter"><i></i></div></div>
+        <strong><em></em><span></span> <small>MPH</small></strong>
+        <div><b>Boost</b><div class="meter fuel"><i></i></div></div>
+      </div>
+      <div class="chips">${PATCHES.map(d=>`<div style="--chip:${d.color}">${d.tag} <b>0</b></div>`).join('')}</div>
+    </div>`
+  const phone=!document.body.classList.contains('desktop')
+  const el=(q:string)=>root.querySelector<HTMLElement>(q)!
+  const zone=(q:string)=>document.querySelector<HTMLElement>('#touch [data-zone='+q+']')!
+  const brake=zone('brake'),item=zone('item'),boost=zone('boost'),swap=zone('swap')
+  const tower=createTower(root),alt=zone('alt'),reticle=el('.aim')
+  const direction=new Vector3()
+  const gear=el('.gauges strong em')
+  const emblem=document.createElement('i')
+  item.prepend(emblem)
+  function aim(r:Race,groups:Group[],camera:PerspectiveCamera) {
+    const w=r.world,c=w.cars[r.playerId]
+    const enemy=itemTarget(w,c,c.mc.queue[0],false)
+    if(!enemy){if(!reticle.hidden)reticle.hidden=true;return}
+    direction.copy(groups[enemy.id].position)
+    direction.y+=2.45
+    direction.project(camera)
+    reticle.hidden=Math.abs(direction.x)>.93||Math.abs(direction.y)>.78||Math.abs(direction.z)>1
+    if(!reticle.hidden){
+      put(reticle,'#'+enemy.look.number)
+      reticle.style.transform='translate('+((1+direction.x)*50).toFixed(2)+'vw,'+((1-direction.y)*50).toFixed(2)+'vh) translate(-50%,-100%)'
+    }
   }
-  const left = mk('hud-left')
-  const pos = mk('hud-pos')
-  const lap = mk('hud-lap')
-  left.append(pos, lap)
-  const mid = mk('hud-mid')
-  const mph = mk('hud-mph')
-  const unit = mk('hud-unit', 'MPH')
-  const draftBar = mk('hud-draft')
-  const draftFill = mk('hud-draft-fill')
-  draftBar.append(draftFill)
-  mid.append(mph, unit, draftBar)
-  const right = mk('hud-right')
-  const pipsEl = mk('hud-pips')
-  const pipList: HTMLElement[] = []
-  for (let i = 0; i < PIPS; i++) { const p = mk('pip'); pipList.push(p); pipsEl.append(p) }
-  const rumble = mk('hud-rumble', 'EDGE')
-  const pauseBtn = document.createElement('button')
-  pauseBtn.type = 'button'
-  pauseBtn.className = 'hud-pause'
-  pauseBtn.textContent = 'II'
-  pauseBtn.setAttribute('aria-label', 'Pause')
-  pauseBtn.addEventListener('click', onPause)
-  right.append(pipsEl, rumble, pauseBtn)
-  root.append(left, mid, right)
-
-  let pPos = '', pLap = '', pMph = -1, pDraft = -1, pSling: boolean | null = null, pPips = -1, pRumble: boolean | null = null
-  return {
-    update(v: HudValues) {
-      if (v.pos !== pPos) { pPos = v.pos; pos.textContent = v.pos }
-      if (v.lap !== pLap) { pLap = v.lap; lap.textContent = v.lap }
-      if (v.mph !== pMph) { pMph = v.mph; mph.textContent = String(v.mph) }
-      const d = Math.round(v.draft * 100)
-      if (d !== pDraft) { pDraft = d; draftFill.style.width = d + '%' }
-      if (v.slingshot !== pSling) { pSling = v.slingshot; draftFill.classList.toggle('sling', v.slingshot) }
-      if (v.pips !== pPips) { pPips = v.pips; pipList.forEach((p, i) => p.classList.toggle('on', i < v.pips)) }
-      if (v.rumble !== pRumble) { pRumble = v.rumble; rumble.classList.toggle('on', v.rumble) }
-    },
-    show() { root.hidden = false },
-    hide() { root.hidden = true },
+  const pos=el('.hud-left strong'),lap=el('.hud-left span'),objective=el('.hud-left b')
+  const hp=el('.hp'), hull=el('.hud-right i'),status=el('.r-status'),bar=el('.r-status i')
+  const statusText=el('.r-status span'),banner=el('.r-banner'),alert=el('.r-alert')
+  const draft=el('.gauges i'),draftText=el('.gauges b'),fuel=el('.fuel i'),tank=el('.gauges div:last-child>b')
+  const speed=el('.gauges span')
+  const chips=Array.from(root.querySelectorAll<HTMLElement>('.chips b'))
+  const [soul,parts,foe]=root.querySelectorAll<HTMLElement>('.intel b')
+  el('[data-pause]').onclick=pause
+  el('[data-camera]').onclick=camera
+  let until=0,importance=0,twist='',event='',lastItem='',lastWarning=0,earned=false
+  function call(text:string,now:number,priority=1,duration=1.05){
+    if(!text||now<until&&importance>priority)return
+    importance=priority;until=now+duration
+    banner.textContent=text
+    banner.classList.toggle('major',priority>=3)
   }
+  function feedback(e:SimEvent,r:Race){
+    const now=r.world.time
+    if(e.a===r.playerId){
+      if(e.kind==='takedown'||e.kind==='soul')tower.react(now,true)
+      if(e.kind==='wall'||e.kind==='wreck'||e.kind==='hit')tower.react(now,false)
+    }
+    if(e.a===r.playerId||e.b===r.playerId){
+      if(e.kind==='bumpDraft')call('Bump draft',now,1,.52)
+      if(e.kind==='sideswipe')tower.react(now,false)
+    }
+    if(e.kind==='warning'&&e.text&&(/BOSS|THUNDER/i.test(e.text)||e.a===r.playerId)){
+      call(e.text,now,3);return
+    }
+    if(e.a!==r.playerId)return
+    const special=e.kind==='takedown'||e.kind==='soul'||e.kind==='patch'&&r.world.cars[e.a].mc.parts===3&&e.text?.startsWith('THE ')
+    const msg=e.text||({clean:'Clean pass',kick:'Turn boost',slingshot:'Slingshot',block:'Blocked',dodge:'Dodged'} as Partial<Record<SimEvent['kind'],string>>)[e.kind]
+    if(msg&&e.kind!=='wreck')call(msg,now,special?4:e.kind==='pickup'?2:1,special?1.65:.9)
+  }
+  function update(r:Race){
+    const w=r.world,c=w.cars[r.playerId],m=c.mc,t=w.time,mc=w.mc
+    const order=r.standings(),place=order.indexOf(c.id)+1
+    tower.update(r,order,place)
+    const laps=w.track.def.laps,heat=m.loadout.heat
+    put(pos,'P'+place+' / 16')
+    put(lap,'LAP '+Math.max(1,Math.min(laps,c.lap+1))+' / '+laps)
+    put(objective,heat?heat===5?'Beat the boss':'H'+heat+' · Top '+CUTOFFS[heat-1]:m.takedowns+' KO')
+    put(speed,String(Math.round(c.v*2.23694)))
+    put(gear,String(gearAt(c.v/w.track.def.topSpeed)))
+    const health=m.hull/m.maxHull
+    put(hp,'Hull '+Math.ceil(health*100)+'%')
+    fill(hull,health)
+    hull.classList.toggle('danger',health<.31)
+    const boss=w.cars[mc.boss]
+    const id=w.track.def.id
+    if(!earned&&skillGoal(id,c)){
+      earned=true
+      call('★ '+SKILL_LABELS[id],t,3,1.7)
+    }
+    const twistNote=mc.twist==='Elimination Lap'?'Last 3 out in '+Math.ceil(mc.nextCut-mc.twistTime)+'s':
+      mc.twist==='Takedown Derby'?'KO Derby · '+Math.ceil(35-mc.twistTime)+'s':
+      mc.twist==='Drag Shootout'?'Final lap · Gates stay open':''
+    const rival=mc.bounty>=0?w.cars[mc.bounty]:undefined
+    const mission=rival?'Bounty · Wreck #'+rival.look.number:mc.event?mc.event+' · '+Math.ceil(mc.eventTime)+'s':
+      !heat&&t>.7&&t<6?'★ '+SKILL_LABELS[id]:''
+    const headline=boss&&!boss.mc.eliminated?'#'+boss.look.number+' '+boss.look.label+(boss.mc.fury?' · FURY':''):twistNote||(boss?.mc.eliminated?'Boss down!':mission)
+    status.hidden=!headline
+    put(statusText,headline)
+    bar.parentElement!.hidden=!boss||boss.mc.eliminated
+    if(boss)fill(bar,boss.mc.hull/boss.mc.maxHull)
+    if(mc.twist!==twist){twist=mc.twist;call(twist,t,5,2)}
+    if(mc.event!==event){event=mc.event;call(event,t,4,2)}
+    banner.hidden=t>=until||!!m.aftertouch
+    if(c.incoming>0)lastWarning=t+.14
+    const warning=m.aftertouch?(m.breakdown?'Soul steal!':'Aftertouch!')+' '+recoveryHint(c,w.cars,w.track.length)+' · '+m.aftertouch.toFixed(1)
+      :m.respawn?'Recovering…':lastWarning>t?'Pulse! Change lanes':c.onWall?'Steer left':c.onApron?'Steer right':''
+    put(alert,warning)
+    root.classList.toggle('dying',!!m.aftertouch)
+    root.classList.toggle('burning',m.burning)
+    put(draftText,c.charge?'Exit kick':c.draft===1?'Pull out!':'Draft')
+    fill(draft,c.charge||c.draft)
+    put(tank,'Boost '+m.cap+'×')
+    fill(fuel,m.tank/m.cap)
+    fuel.parentElement!.style.setProperty('--cap',String(m.cap))
+    chips.forEach((v,i)=>{put(v,String(m.patches[i]));v.parentElement!.classList.toggle('lit',!!m.patches[i])})
+    put(soul,m.soul?'✦ '+(DRIVERS.find(d=>d.id===m.soul)?.soul??m.soul.replaceAll('-',' ')):'')
+    let radar=''
+    if(m.loadout.ranks['crypt-sense']&&m.parts<3){
+      let near=300
+      for(const p of mc.pickups) if(p.kind==='crypt'){
+        const d=w.track.wrap(p.s-c.s)
+        if(d<near){near=d;radar=' · '+Math.round(d)+'m '+(p.x>c.x?'→':'←')}
+      }
+    }
+    put(parts,m.parts===3?LEGENDS.find(l=>l.id===m.legend)?.name??'Legend':(m.parts||radar?'Crypt '+m.parts+'/3'+radar:''))
+    const enemy=w.cars[m.nemesis]
+    put(foe,enemy&&!enemy.mc.eliminated?'☠ #'+enemy.look.number+(w.track.wrap(enemy.s-c.s)<w.track.length/2?' ↑':' ↓'):'')
+    const active=m.queue[0]||''
+    const action=ITEM_MODES[active]
+    const locked=active==='pulse'||active==='hook'
+    const front=itemTarget(w,c,active,false),rear=itemTarget(w,c,active,true)
+    if(lastItem!==active){
+      lastItem=active
+      const data=ITEMS.find(i=>i.id===active)
+      item.style.setProperty('--button',data?.color??'#dacbf0')
+      emblem.innerHTML=itemGlyph(active)
+      put(item.querySelector('strong')!,data?.name??'Item')
+      alt.hidden=!action?.alt
+      put(alt.firstElementChild as HTMLElement,action?.alt??'')
+      alt.style.setProperty('--button',data?.color??'#dacbf0')
+      reticle.style.color=data?.color??''
+    }
+    item.classList.toggle('ready',!!active&&(!locked||!!front))
+    const fire=locked?(front?'↑ #'+front.look.number:active==='pulse'?'↑ Align 6–40m':'↑ Within 38m')
+      :active==='bomb'&&m.brakeTime?'DROP MINE':action?.primary
+    let refill='? Gate'
+    if(!active){
+      let nearest=Infinity
+      for(const p of mc.pickups)if(p.kind==='gate'&&!p.risk){
+        const d=w.track.wrap(p.s-c.s)
+        if(d<nearest){
+          nearest=d
+          const arrow=Math.abs(p.x-c.x)<2?'↑':p.x<c.x?'←':'→'
+          refill=arrow+' ? '+Math.round(d)+'m'
+        }
+      }
+    }
+    put(item.lastElementChild as HTMLElement,active?(phone?'':'E · ')+fire:refill)
+    if(!alt.hidden){
+      alt.classList.toggle('ready',!locked||!!rear)
+      const hint=locked?(rear?'↓ #'+rear.look.number:active==='pulse'?'↓ Align 6–40m':'↓ Within 24m'):'Alt fire'
+      put(alt.lastElementChild as HTMLElement,(phone?'':'X · ')+hint)
+    }
+    put(brake.lastElementChild as HTMLElement,m.shuntCooldown>0?m.shuntCooldown.toFixed(1)+' s':'Tap shunt')
+    const ready=m.tank>=.25
+    boost.classList.toggle('ready',ready)
+    put(boost.lastElementChild as HTMLElement,m.burning?'Ignited':Math.floor(m.tank*100)+'%')
+    swap.hidden=!m.queue[1]
+    if(!swap.hidden){put(swap.firstElementChild as HTMLElement,m.queue[1]);put(swap.lastElementChild as HTMLElement,phone?'Swap':'Swap · R')}
+  }
+  return {update,aim,feedback,call,show(){tower.reset();reticle.hidden=true;earned=false;until=lastWarning=importance=0;event=twist='';lastItem='-';root.hidden=false},hide(){root.hidden=true}}
 }

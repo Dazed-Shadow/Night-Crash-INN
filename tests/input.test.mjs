@@ -2,6 +2,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { touchSteer, keyboardSteer, gamepadSteer, tiltSteer, toTrackSteer } from '../src/input/steer.ts'
 import { createTouchTracker, requestTiltWith } from '../src/input/input.ts'
+import { pointerSteer } from '../src/input/roadPointer.ts'
+
+test('desktop steering has a neutral zone, proportional response and bounded travel', () => {
+  for (const x of [460,500,540]) assert.equal(pointerSteer(x,1000),0)
+  assert.equal(pointerSteer(20,0),0)
+  assert.equal(pointerSteer(-200,1000),-1)
+  assert.equal(pointerSteer(1500,1000),1)
+  assert(Math.abs(pointerSteer(695,1000)-.5)<1e-9)
+  assert(Math.abs(pointerSteer(305,1000)+.5)<1e-9)
+})
 
 test('touch halves steer, both halves cancel, button touches are ignored', () => {
   assert.equal(touchSteer([{ x: 100, y: 300, id: 1 }], 800, []), -1)

@@ -4,5 +4,18 @@ reports/
 .worktrees/
 .superpowers/
 *.log
+*.tmp
+*.bundle
+.env
+.env.*
+!.env.example
+night-crash-inn*.json
+race-time*.json
 .DS_Store
 Thumbs.db
+
+# Keep creator drafts, prompt notes and local music packs out of the game repository.
+docs/creator/lyrics/
+docs/*-prompt.txt
+assets/after-hours/
+* - After Hours.html

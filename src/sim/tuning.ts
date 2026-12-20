@@ -38,4 +38,21 @@ export const TUNING = {
   NEAR_MISS_BAND: 1.0,
   STRAIGHT_KAPPA: 0.002,
   CONTACT_MARGIN: 0.05,
+  RECOVERY_TIME: 2.0, // includes the 1.2 s spin
+  LOW_SCRUB: 1.06, // tire load coefficient, scaled by curvature and distance below the high lane
+  CHARGE_FIRST: 0.35,
+  CHARGE_FULL: 0.75,
+  CHARGE_LIMIT: 0.85,
+  CHARGE_BRAKE: 4,
+  SURGE_TIME: 1.2,
+  GUARD_TIME: 3,
+  PULSE_DELAY: 0.8,
+  PULSE_RANGE: 35,
+  PULSE_HALF_WIDTH: 1.8,
+  PULSE_LOSS: 0.08,
+  PULSE_IMMUNITY: 2,
+  BOOST_BONUS: 0.08,
+  COMBINED_BONUS_CAP: 0.16,
+  GATE_X: 3,
+  GATE_HALF_WIDTH: 2,
 }

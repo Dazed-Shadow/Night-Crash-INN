@@ -1,5 +1,5 @@
 {
-  "name": "race-time",
+  "name": "night-crash-inn",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -7,9 +7,12 @@
     "dev": "vite --host 127.0.0.1 --port 5175 --strictPort",
     "build": "tsc --noEmit && node build.mjs",
     "test": "node --test tests/*.test.mjs",
-    "verify": "node tests/standalone.mjs && node tests/flow.mjs && node tests/perf.mjs"
+    "verify": "node tests/verify.mjs",
+    "ledgers": "node scripts/export-ledgers.mjs"
   },
   "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/tomorrow": "^5.3.1",
     "three": "^0.187.0"
   },
   "devDependencies": {

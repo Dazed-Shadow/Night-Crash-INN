@@ -60,12 +60,13 @@ test('loop pauses and fires onHidden when the page becomes hidden', () => {
   }
 })
 
-test('save round-trips under race_time_save_v1 with schemaVersion 1', () => {
+test('save round-trips under race_time_save_v2 with schemaVersion 2', () => {
   const mem = new Map()
   const store = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) }
   const s = defaultSave(); s.driverName = 'Ace'
   assert.equal(writeSave(s, store), true)
-  assert.equal(JSON.parse(mem.get(SAVE_KEY)).schemaVersion, 1)
+  assert.equal(SAVE_KEY, 'race_time_save_v2')
+  assert.equal(JSON.parse(mem.get(SAVE_KEY)).schemaVersion, 2)
   assert.equal(loadSave(store).driverName, 'Ace')
   assert.equal(defaultSave().settings.autoThrottle, true)
 })

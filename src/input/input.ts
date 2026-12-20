@@ -1,11 +1,12 @@
 import type { InputState } from '../sim/types.ts'
 import type { Settings } from '../core/storage.ts'
 import type { Source } from './steer.ts'
+import { attachRoadPointer } from './roadPointer.ts'
 import { touchSteer, keyboardSteer, gamepadSteer, tiltSteer, mergeInputs } from './steer.ts'
 
 export const TILT_FALLBACK_NOTICE = "Tilt isn't available, using touch steering."
 
-type Zone = 'brake' | 'item'
+type Zone = 'brake' | 'item' | 'alt' | 'boost' | 'swap'
 type Point = { x: number; y: number; id: number }
 
 // Pure touch bookkeeping; DOM listeners just forward to it.
@@ -33,6 +34,10 @@ export function createTouchTracker() {
       btnOut.length = 0
       pts.forEach(addButton)
       return btnOut
+    },
+    boosting():boolean {
+      for (const p of pts.values()) if (p.zone==='boost') return true
+      return false
     },
     braking(): boolean {
       for (const p of pts.values()) if (p.zone === 'brake') return true
@@ -85,11 +90,23 @@ export function createInput(
   getSettings: () => Settings,
   setSettings: (patch: Partial<Settings>) => void,
   notify: (msg: string) => void,
-): { read(): InputState & { camToggle: boolean }; requestTilt(): Promise<boolean>; verifyTilt(): void; dispose(): void } {
+): { read(): InputState & { camToggle: boolean }; cancel(): void; requestTilt(): Promise<boolean>; verifyTilt(): void; dispose(): void } {
   const tracker = createTouchTracker()
   const keys = new Set<string>()
   let camToggle = false
-  let padYDown = false
+  let padSelectDown = false, padShuntDown=false
+  let shunt=false, boost=false, swap=false, pointerBoost=false, brakePress=false
+  let tapSide=0, tapTime=-1000
+  const tap=(side:number)=>{
+    const now=performance.now()
+    if(tapSide===side&&now-tapTime<250){shunt=true; tapSide=0}
+    else tapSide=side
+    tapTime=now
+  }
+  let padItemDown = false, padAltDown = false
+  let itemPressed = false, altPressed = false
+  let pointerBrake = false
+  let cancelled = false
   let touchSeen = false
   let gamma = 0
   let beta = 0
@@ -97,28 +114,59 @@ export function createInput(
   // --- touch layer ---
   root.hidden = false
   root.style.cssText = 'position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;'
-  const mkBtn = (label: string, side: 'left' | 'right', color: string, disabled: boolean) => {
-    const b = document.createElement('button')
-    b.type = 'button'
-    b.textContent = label
-    if (disabled) b.setAttribute('aria-disabled', 'true')
-    b.dataset.zone = label === 'BRAKE' ? 'brake' : 'item'
-    b.style.cssText = `position:absolute;bottom:max(16px,env(safe-area-inset-bottom));${side}:max(16px,env(safe-area-inset-${side}));min-width:72px;min-height:72px;border-radius:50%;` +
-      `border:2px solid ${color};background:rgba(11,23,38,0.55);color:${color};font:700 14px system-ui,sans-serif;` +
-      `touch-action:none;opacity:${disabled ? 0.35 : 1};`
+  const mkBtn = (zone:Zone, label:string, hint:string) => {
+    const b=document.createElement('button')
+    b.type='button'
+    b.dataset.zone=zone
+    b.innerHTML='<strong>'+label+'</strong><small>'+hint+'</small>'
+    root.append(b)
     return b
   }
-  const brakeBtn = mkBtn('BRAKE', 'left', '#D96A5A', false)
-  const itemBtn = mkBtn('ITEM', 'right', '#F2B705', true)
-  root.append(brakeBtn, itemBtn)
+  const brakeBtn=mkBtn('brake','Brake','Tap to shunt')
+  const itemBtn=mkBtn('item','Item','Find a gate')
+  const altBtn=mkBtn('alt','Alt','X')
+  altBtn.hidden=true
+  const boostBtn=mkBtn('boost','Boost','Shift')
+  const swapBtn=mkBtn('swap','Swap','R')
+  swapBtn.hidden=true
+  boostBtn.onpointerdown=e=>{
+    if(e.pointerType==='touch'||e.button!==0)return
+    boostBtn.setPointerCapture(e.pointerId)
+    boost=pointerBoost=true
+  }
+  boostBtn.onlostpointercapture=boostBtn.onpointerup=()=>{pointerBoost=false}
+  swapBtn.onclick=()=>{swap=true}
+  itemBtn.onclick = () => { itemPressed = true }
+  altBtn.onclick = () => { altPressed = true }
+  // Touch has its own multi-touch tracker. Capture a mouse or pen even off the button.
+  brakeBtn.onpointerdown = e => {
+    if (e.pointerType === 'touch' || e.button !== 0) return
+    brakeBtn.setPointerCapture(e.pointerId)
+    pointerBrake = brakePress = true
+  }
+  brakeBtn.onpointerup = () => { pointerBrake = false }
+  brakeBtn.onlostpointercapture = () => {
+    if (pointerBrake) { pointerBrake = false; cancelled = true }
+  }
+
+  const road = attachRoadPointer(root, () => { touchSeen = false }, () => { cancelled = true })
 
   const zoneOf = (t: EventTarget | null): Zone | undefined =>
-    t === brakeBtn ? 'brake' : t === itemBtn ? 'item' : undefined
+    (t as HTMLElement)?.closest<HTMLElement>('[data-zone]')?.dataset.zone as Zone|undefined
 
   const onStart = (e: TouchEvent) => {
     e.preventDefault()
     touchSeen = true
-    for (const t of Array.from(e.changedTouches)) tracker.start(t.identifier, t.clientX, t.clientY, zoneOf(t.target))
+    for (const t of Array.from(e.changedTouches)) {
+      const zone = zoneOf(t.target)
+      if (zone === 'item') itemPressed = true
+      if (zone === 'alt') altPressed = true
+      if (zone==='swap') swap=true
+      if (zone==='boost') boost=true
+      if (zone==='brake') brakePress=true
+      if (!zone) tap(t.clientX<innerWidth/2?-1:1)
+      tracker.start(t.identifier, t.clientX, t.clientY, zone)
+    }
   }
   const onMove = (e: TouchEvent) => {
     e.preventDefault()
@@ -130,6 +178,8 @@ export function createInput(
   }
   const onCancel = (e: TouchEvent) => {
     for (const t of Array.from(e.changedTouches)) tracker.cancel(t.identifier)
+    cancelled = true
+    itemPressed = altPressed = false
   }
   const opt = { passive: false } as const
   root.addEventListener('touchstart', onStart, opt)
@@ -143,13 +193,31 @@ export function createInput(
     return !!el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable)
   }
   const onKeyDown = (e: KeyboardEvent) => {
-    if (isTyping(e.target)) return
+    if (root.hidden || root.inert || isTyping(e.target) || e.ctrlKey || e.altKey || e.metaKey) return
+    if (/^(Key[WASD]|Arrow)/.test(e.code)) touchSeen = false
+    if (e.code === 'KeyE' && !e.repeat) itemPressed = true
+    if (e.code === 'KeyX' && !e.repeat) altPressed = true
+    if(!e.repeat){
+      if(e.code==='KeyQ')shunt=true
+      if(e.code==='KeyR'||e.code==='Tab'){e.preventDefault(); swap=true}
+      if(['KeyS','Space','ArrowDown'].includes(e.code))brakePress=true
+      if(e.code==='KeyW'&&getSettings().autoThrottle||e.code.startsWith('Shift'))boost=true
+      if(e.code==='KeyA'||e.code==='KeyD')tap(e.code==='KeyA'?-1:1)
+    }
     if (e.code === 'KeyC' && !e.repeat) camToggle = true
     keys.add(e.code)
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
   }
   const onKeyUp = (e: KeyboardEvent) => { keys.delete(e.code) }
-  const onBlur = () => { keys.clear(); tracker.clear() }
+  const onBlur = () => {
+    road.clear()
+    keys.clear()
+    tracker.clear()
+    tapSide=0
+    pointerBoost=shunt=boost=swap=brakePress=false
+    camToggle = itemPressed = altPressed = pointerBrake = false
+    cancelled = true
+  }
   const onVis = () => { if (document.visibilityState === 'hidden') onBlur() }
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
@@ -203,8 +271,8 @@ export function createInput(
   const srcTilt: Source = { steer: 0, brake: false }
   const srcKb: Source = { steer: 0, brake: false, throttle: 0 }
   const srcPad: Source = { steer: 0, brake: false, throttle: 0 }
-  const sources: Source[] = [srcTouch, srcTilt, srcKb, srcPad]
-  const out = { steer: 0, throttle: 0, brake: false, camToggle: false }
+  const sources: Source[] = [srcTouch, srcTilt, srcKb, srcPad, road.source]
+  const out = { steer: 0, throttle: 0, brake: false, shunt:false,boost:false,swap:false,camToggle: false, useItem: false, altItem:false, cancelled: false }
 
   const read = (): InputState & { camToggle: boolean } => {
     const settings = getSettings()
@@ -214,7 +282,7 @@ export function createInput(
 
     // touch always steers, in tilt mode too; the largest |steer| wins in the merge
     srcTouch.steer = touchSteer(tracker.points(), root.clientWidth || window.innerWidth, tracker.buttons())
-    srcTouch.brake = tracker.braking()
+    srcTouch.brake = brakePress || pointerBrake || tracker.braking()
     srcTilt.steer = settings.steerMode === 'tilt' ? tiltSteer(gamma, beta, screenAngle()) : 0
     srcKb.steer = kb.steer; srcKb.brake = kb.brake; srcKb.throttle = kb.throttle
     srcPad.steer = gp.steer; srcPad.brake = gp.brake; srcPad.throttle = gp.throttle
@@ -223,15 +291,31 @@ export function createInput(
 
     let cam = camToggle
     camToggle = false
-    const yNow = !!pad?.buttons[3]?.pressed
-    if (yNow && !padYDown) cam = true
-    padYDown = yNow
+    const select=!!pad?.buttons[8]?.pressed
+    if(select&&!padSelectDown)cam=true
+    padSelectDown=select
+    const dash=!!(pad?.buttons[4]?.pressed||pad?.buttons[2]?.pressed)
+    out.shunt=!cancelled&&(shunt||dash&&!padShuntDown)
+    padShuntDown=dash
+    out.boost=!cancelled&&(boost||pointerBoost||tracker.boosting()||keys.has('ShiftLeft')||keys.has('ShiftRight')||
+      !!pad?.buttons[3]?.pressed||settings.autoThrottle&&!!pad?.buttons[7]?.pressed)
+    out.swap=!cancelled&&swap
+    brakePress=boost=swap=shunt=false
+    const rb=!!(pad?.buttons[5]?.pressed||pad?.buttons[1]?.pressed)
+    out.useItem = !cancelled && (itemPressed || (rb && !padItemDown))
+    const stick=!!pad?.buttons[10]?.pressed
+    out.altItem = !cancelled && (altPressed || (stick && !padAltDown))
+    padAltDown=stick
+    out.cancelled = cancelled
+    padItemDown = rb
+    itemPressed = altPressed = cancelled = false
 
     out.camToggle = cam
     return out
   }
 
   const dispose = () => {
+    road.dispose()
     root.removeEventListener('touchstart', onStart)
     root.removeEventListener('touchmove', onMove)
     root.removeEventListener('touchend', onEnd)
@@ -246,7 +330,10 @@ export function createInput(
     keys.clear()
     brakeBtn.remove()
     itemBtn.remove()
+    altBtn.remove()
+    boostBtn.remove()
+    swapBtn.remove()
   }
 
-  return { read, requestTilt, verifyTilt, dispose }
+  return { read, cancel: onBlur, requestTilt, verifyTilt, dispose }
 }

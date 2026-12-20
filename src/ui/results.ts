@@ -1,47 +1,36 @@
-export type ResultRow = { pos: number; number: number; name: string; isPlayer: boolean }
+import { SKILL_LABELS } from '../data/tracks.ts'
+import type { Race } from '../race/race.ts'
+import type { settle } from '../meta/run.ts'
+import { icon } from './art.ts'
 
-export function showResults(
-  root: HTMLElement,
-  rows: ResultRow[],
-  headline: string,
-  h: { onAgain(): void; onSettings(): void },
-): () => void {
-  root.hidden = false
-  root.className = 'screen results'
-  root.replaceChildren()
-  const panel = document.createElement('div')
-  panel.className = 'panel wide'
-  const head = document.createElement('div')
-  head.className = 'res-head'
-  const t = document.createElement('h2')
-  t.textContent = headline
-  const btns = document.createElement('div')
-  btns.className = 'res-btns'
-  const mk = (label: string, cls: string, fn: () => void) => {
-    const b = document.createElement('button')
-    b.type = 'button'
-    b.className = 'btn ' + cls
-    b.textContent = label
-    b.addEventListener('click', fn)
-    return b
-  }
-  btns.append(mk('Race again', 'primary', h.onAgain), mk('Settings', '', h.onSettings))
-  head.append(t, btns)
-  const list = document.createElement('ol')
-  list.className = 'res-list'
-  for (const r of rows) {
-    const li = document.createElement('li')
-    li.className = 'res-row' + (r.isPlayer ? ' you' : '')
-    const p = document.createElement('b')
-    p.textContent = String(r.pos)
-    const n = document.createElement('i')
-    n.textContent = '#' + r.number
-    const nm = document.createElement('span')
-    nm.textContent = r.name
-    li.append(p, n, nm)
-    list.append(li)
-  }
-  panel.append(head, list)
-  root.append(panel)
-  return () => { root.hidden = true; root.replaceChildren(); root.className = '' }
+export function showResults(root:HTMLElement,r:Race,payout:ReturnType<typeof settle>,pit:boolean,stars:number,previousScore:number,home:()=>void,again:()=>void){
+ const result=r.summary()
+ const record=result.completed&&result.score>previousScore&&previousScore>0
+ const twist=r.world.mc.twist
+ root.hidden=false
+ root.className='finish drawer'
+ const circuit=r.world.cars[r.playerId].mc.loadout.mode==='circuit'
+ root.innerHTML=`<div class="finish-board">
+ <div class="prize">
+   <small>${r.world.track.def.name}${twist?' · '+twist:''}</small>
+   <h2>${result.completed?'P'+result.position:'Out'}</h2>
+   <strong>${payout.message}</strong>
+   <div>${result.takedowns} takedowns · ${result.score.toLocaleString()} pts</div>
+   <div class="star-goal"><b>${'★'.repeat(stars)+'☆'.repeat(3-stars)}</b> ${stars===3?'Track mastered':stars>=2?'Win to earn the final star':stars===0?'Finish to earn a star':SKILL_LABELS[r.world.track.def.id]}${!circuit&&record?' · New best!':''}</div>
+   <div class="payout">${icon('scrap')} +${payout.scrap} &nbsp; ${icon('skull')} +${payout.screams}${payout.trophies?' &nbsp; '+icon('trophy')+' +'+payout.trophies:''}</div>
+   <div class="actions"><button class="btn" data-home>Menu</button><button class="btn primary" data-again>${pit?'Pit Road':circuit?'New run':'Race again'} ›</button></div>
+ </div>
+ <ol></ol></div>`
+ const board=root.querySelector('ol')!
+ for(const row of r.results()){
+   const car=r.world.cars[row.id],el=document.createElement('li')
+   el.className=row.id===r.playerId?'you':''
+   el.innerHTML=`<b>${row.position}</b><em>#${String(car.look.number).padStart(2,'0')}</em><span></span><b>${car.mc.eliminated?'OUT':car.mc.takedowns+' KO'}</b>`
+   el.querySelector('span')!.textContent=car.look.label
+   board.append(el)
+ }
+ board.querySelector('.you')?.scrollIntoView({block:'nearest'})
+ root.querySelector<HTMLButtonElement>('[data-home]')!.onclick=home
+ root.querySelector<HTMLButtonElement>('[data-again]')!.onclick=again
+ return ()=>{root.hidden=true;root.className='';root.replaceChildren()}
 }

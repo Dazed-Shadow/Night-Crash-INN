@@ -36,6 +36,7 @@ export function createQualityGovernor(opts: QualityOptions = {}): QualityGoverno
   let level = Math.max(0, Math.min(levels - 1, opts.startLevel ?? defaultStartLevel()))
   let sum = 0
   let count = 0
+  let slowFrames = 0
   let goodWindows = 0
   let clock = 0 // total sampled time, ms
   let blockUntil = 0
@@ -45,7 +46,11 @@ export function createQualityGovernor(opts: QualityOptions = {}): QualityGoverno
     sample(frameMs: number) {
       sum += frameMs
       clock += frameMs
-      if (++count < win) return
+      // React within a second to sustained sub-30 fps, even on a slow GPU.
+      // Keep the long recovery window to avoid oscillating after one slow lap.
+      slowFrames = frameMs > 32 ? slowFrames + 1 : 0
+      if (++count < win && (slowFrames < 16 || level === levels - 1)) return
+      slowFrames = 0
       const avg = sum / count
       sum = 0
       count = 0

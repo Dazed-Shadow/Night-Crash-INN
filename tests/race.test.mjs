@@ -12,8 +12,11 @@ const runRace = (seed, maxSecs = 400) => {
   return { r, t }
 }
 
-test('roster is the 15 spec drivers with their numbers', () => {
-  assert.deepEqual(ROSTER.map(d => d.number), [3, 43, 24, 88, 48, 17, 9, 14, 5, 20, 11, 12, 45, 19, 22])
+test('horror grid has 15 distinct rivals and all four pack personalities', () => {
+  assert.equal(ROSTER.length, 15)
+  assert.equal(new Set(ROSTER.map(d => d.number)).size, 15)
+  assert.equal(new Set(ROSTER.map(d => d.name)).size, 15)
+  assert.deepEqual([...new Set(ROSTER.map(d => d.personality))].sort(), ['assassin','brawler','drafter','scavenger'])
 })
 
 test('16 cars, player starts 12th, nobody moves during the countdown', () => {

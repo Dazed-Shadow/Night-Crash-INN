@@ -1,39 +1,24 @@
 import * as THREE from 'three'
 
-const INK = '#0B1726'
-const OCEAN = '#4A7BAA'
+import { createSky, venueSky } from './sky.ts'
 
 // pixel-ratio cap, shadows on/off per quality level (particle density lives in quality.ts)
-const PIXEL_CAP = [2, 1.5, 1, 0.75]
-const SHADOWS = [true, true, false, false]
+const PIXEL_CAP = [2, 1.25, 1, 0.7]
+const SHADOWS = [true, false, false, false]
 
 export type SceneKit = {
   renderer: THREE.WebGLRenderer
   scene: THREE.Scene
   camera: THREE.PerspectiveCamera
   level: number
+  setVenue(id: string): void
+  // Elapsed seconds, and a 0..1 lap progression for Charlotte.
+  setAtmosphere(fog: boolean, shift: number, time: number): void
   setQuality(level: number): void
   resize(): void
   render(): void
   // keep the single shadow-casting light centred near the action
   focus(x: number, y: number, z: number): void
-}
-
-function skyTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas')
-  c.width = 8
-  c.height = 256
-  const g = c.getContext('2d')!
-  const grad = g.createLinearGradient(0, 0, 0, 256)
-  grad.addColorStop(0, INK) // zenith
-  grad.addColorStop(0.5, OCEAN) // horizon
-  grad.addColorStop(0.56, '#1d3550')
-  grad.addColorStop(1, INK) // below the horizon, hidden by the ground
-  g.fillStyle = grad
-  g.fillRect(0, 0, 8, 256)
-  const tex = new THREE.CanvasTexture(c)
-  tex.colorSpace = THREE.SRGBColorSpace
-  return tex
 }
 
 export function createScene(canvas: HTMLCanvasElement): SceneKit {
@@ -43,20 +28,27 @@ export function createScene(canvas: HTMLCanvasElement): SceneKit {
   renderer.outputColorSpace = THREE.SRGBColorSpace
 
   const scene = new THREE.Scene()
-  scene.fog = new THREE.Fog('#233c58', 220, 950)
+  let current = 'daytona'
+  const first = venueSky(current)
+  const fog = new THREE.Fog(first.fog, 95, 770)
+  const clearHaze = new THREE.Color(first.fog)
+  const midnight = new THREE.Color('#431a48')
+  const mist = new THREE.Color('#975ba6')
+  const atmosphere = scene.userData.atmosphere = { time: 0, fog: false }
+  scene.fog = fog
 
   const camera = new THREE.PerspectiveCamera(68, 16 / 9, 0.3, 1800)
 
-  const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(1400, 24, 16),
-    new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide, fog: false, depthWrite: false }),
-  )
-  sky.renderOrder = -1
-  sky.frustumCulled = false
+  const sky = createSky(first.map)
+  const uniforms = sky.material.uniforms
   scene.add(sky)
 
-  scene.add(new THREE.HemisphereLight('#8fb2d6', '#1a2a1f', 1.15))
-  const sun = new THREE.DirectionalLight('#ffe6c4', 1.5) // the "track lights"
+  const hemi = new THREE.HemisphereLight('#e2e7ff', '#9782d4', 1.8)
+  scene.add(hemi)
+  const rim = new THREE.DirectionalLight(first.rim, 1.35)
+  rim.position.set(-48, 22, -68)
+  scene.add(rim)
+  const sun = new THREE.DirectionalLight('#fff2ea', 2.35)
   sun.position.set(40, 90, 30)
   sun.castShadow = true
   sun.shadow.mapSize.set(1024, 1024)
@@ -68,6 +60,28 @@ export function createScene(canvas: HTMLCanvasElement): SceneKit {
 
   const kit: SceneKit = {
     renderer, scene, camera, level: 0,
+    setVenue(id) {
+      if (id === current) return
+      current = id
+      const next = venueSky(id)
+      uniforms.panorama.value.dispose()
+      uniforms.panorama.value = next.map
+      clearHaze.set(next.fog)
+      rim.color.set(next.rim)
+      kit.setAtmosphere(false, 0, 0)
+    },
+    setAtmosphere(hazy, shift, time) {
+      atmosphere.time = time
+      atmosphere.fog = hazy
+      const night = current === 'charlotte' ? THREE.MathUtils.clamp(shift, 0, 1) : 0
+      uniforms.shift.value = night
+      uniforms.mist.value = hazy ? 1 : 0
+      fog.near = hazy ? 30 : 95
+      fog.far = hazy ? 245 : 770
+      fog.color.copy(clearHaze).lerp(midnight, night)
+      if (hazy) fog.color.lerp(mist, .65)
+      hemi.intensity = 1.8 - .28 * night
+    },
     setQuality(level) {
       const l = Math.max(0, Math.min(PIXEL_CAP.length - 1, level | 0))
       kit.level = l

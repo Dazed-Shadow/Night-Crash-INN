@@ -1,0 +1,31 @@
+# Night Crash Inn · Project status
+
+December 20, 2026 · The next playtest is a first drive on a real phone. Can Dad steer through traffic, read a threat and counter it without being told where to tap? Record the first missed input and what he tried instead. The [spec](spec.md) describes today's build. The [backlog](_ledgers/backlog.md) keeps the remaining work in one place.
+
+| ID | Phase | Status | Scope | Evidence | Next gate |
+|---|---|---|---|---|---|
+| NCI-01 | Green Flag | Complete | Short oval, 16 cars, drafting, impact and restart | [Build ledger](docs/superpowers/reviews/2026-12-18-phase1-build-ledger.md) | Final review fixes incorporated on main |
+| NCI-02 | Cup Tour | Superseded | Seven venues, local profile, skill goals and Studio | [Cup Tour decisions](docs/2026-12-18-cup-tour-decisions.md) | Carry the seven track IDs and old saves forward |
+| NCI-03 | Midnight Circuit | Built locally | Haunted speedways, Brawl, Circuit, progression and radio | [Design](docs/superpowers/specs/2026-12-20-race-time-midnight-circuit-design.md) | Compare active and passive driving in G2 |
+| NCI-04 | Driving review | Playtest due | Handling, contact, alt fire, timing tower and reactive driver | [Driving checks](docs/playtest/midnight-circuit.md) | Record G1 and G3 on a real handset |
+| NCI-05 | Night Crash Inn | Verified locally | New title and sign, compatible entry file, backups, GIF names and ledger structure | [Verification](docs/playtest/night-crash-inn.md) | Test an existing family save across filenames |
+| NCI-06 | The inn | Discovery | Try one lasting change to the space between races | [Inn ledger](_ledgers/inn-ledger.md) | Decide whether a porch is the first room |
+| NCI-07 | Family rivalry | Deferred | Asynchronous ghosts, weekly race and standings | [Original brief](docs/superpowers/specs/2026-12-17-race-time-cycle1-design.md) | First agree how two devices get equal conditions |
+| NCI-08 | Repository | Public source | Publish the reviewed code, portable game and development records on main. Keep local drafts, player data and audio imports separate. | [GitHub](https://github.com/Dazed-Shadow/Night-Crash-INN) | Hosting the game requires a separate release decision |
+| NCI-09 | Notion | Local snapshot | Markdown and CSV handoff for the maintainer’s future space | [Import guide](_ledgers/README.md) | Compare IDs and counts after first import |
+
+## How a change moves through the project
+
+1. Write the observation in the [backlog](_ledgers/backlog.md) with a stable ID, priority and a check someone else can repeat. Keep earlier review IDs from the [December 18 handoff](docs/2026-12-18-gemini-claude-handoff.md).
+2. For an accepted change, append a row to the [decision log](_ledgers/decision-log.md). Give the reason, date, phase and reference. When a choice changes, cross-reference the previous decision. Preserve the original dated specs.
+3. Write or update the relevant test. Make the smallest playable change and update the [game registry](_ledgers/nci-game-ledger.md) or [audio ledger](_ledgers/audio-ledger.md) alongside it.
+4. Record what was actually tested under `docs/playtest/`. Attach a device, build and result. For sound, add any listening verdict to [After Hours reviews](_ledgers/after-hours-reviews.md). Keep unresolved items open.
+5. Update this status table, regenerate the [handoff](_ledgers/README.md) and compare records by ID. Publishing a website is a separate decision from backing up the project on GitHub.
+
+## File map
+
+- `index.html`, `src/main.ts`, `build.mjs` and `package.json` start, test and package the game. The [README](README.md) covers play and build commands.
+- `src/core/` owns the fixed clock, random seed, storage and career. `src/track/`, `src/sim/` and `src/race/` handle the road, driving, contact, AI and race rules.
+- `src/data/` defines the content. `src/meta/` handles heats and rewards. `src/input/`, `src/render/` and `src/ui/` cover controls, cars, the camera, Studio and the HUD.
+- `src/audio/` supplies the score, cue map, radio and local imports. `tests/` covers simulation and browser checks. `reports/` holds local generated evidence.
+- `docs/superpowers/` preserves specs, plans and the [Phase 1 review](docs/superpowers/reviews/2026-12-18-phase1-final-review.md). `_ledgers/` tracks decisions, content, listening and proposed work. `scripts/export-ledgers.mjs` exports the current tables.

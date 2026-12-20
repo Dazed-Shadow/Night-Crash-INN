@@ -9,16 +9,21 @@ export function touchSteer(
   width: number,
   buttons: { id: number }[],
 ): number {
-  let left = false
-  let right = false
+  let left = 0
+  let right = 0
+  if(width<=0)return 0
   for (const p of points) {
     let onButton = false
     for (let i = 0; i < buttons.length; i++) if (buttons[i].id === p.id) { onButton = true; break }
     if (onButton) continue
-    if (p.x < width / 2) left = true
-    else right = true
+    // The inner road is a fine adjustment zone. Slide outward to commit
+    // to a lane change without lifting a thumb.
+    const x=p.x/width-.5
+    const amount=clamp((Math.abs(x)-.025)/.275,0,1)
+    if (x < 0) left = Math.max(left,amount)
+    else right = Math.max(right,amount)
   }
-  return left === right ? 0 : left ? -1 : 1
+  return left && right ? 0 : right-left
 }
 
 export function keyboardSteer(keys: ReadonlySet<string>): PadResult {
@@ -39,7 +44,7 @@ export function gamepadSteer(
 ): PadResult {
   const a = axes[0] ?? 0
   const mag = Math.abs(a)
-  const steer = mag <= DEADZONE ? 0 : Math.sign(a) * Math.min(1, (mag - DEADZONE) / (1 - DEADZONE))
+  const steer = buttons[14]?.pressed ? -1 : buttons[15]?.pressed ? 1 : mag <= DEADZONE ? 0 : Math.sign(a) * Math.min(1, (mag - DEADZONE) / (1 - DEADZONE))
   return {
     steer,
     brake: !!(buttons[6]?.pressed || buttons[0]?.pressed),

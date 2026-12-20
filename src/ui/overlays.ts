@@ -24,7 +24,7 @@ export function createOverlays(cardRoot: HTMLElement, noticeRoot: HTMLElement) {
   return {
     get pauseVisible() { return pauseShown },
     get rotateVisible() { return !rotate.hidden },
-    showPause(h: { onResume(): void; onSettings(): void; onRestart(): void }) {
+    showPause(h: { onResume(): void; onSettings(): void; onRestart(): void; onTour(): void; onRadio():void }) {
       if (pauseShown) return
       pauseShown = true
       cardRoot.hidden = false
@@ -34,8 +34,9 @@ export function createOverlays(cardRoot: HTMLElement, noticeRoot: HTMLElement) {
       panel.className = 'panel'
       const t = document.createElement('h2')
       t.textContent = 'Paused'
-      panel.append(t, btn('Resume', 'primary', h.onResume), btn('Settings', '', h.onSettings), btn('Restart', '', h.onRestart))
+      panel.append(t, btn('Resume', 'primary', h.onResume), btn('Settings', '', h.onSettings), btn('Restart', '', h.onRestart), btn('After Hours', '', h.onRadio), btn('Main menu', '', h.onTour))
       cardRoot.append(panel)
+      panel.querySelector('button')?.focus({ preventScroll: true })
     },
     hidePause() {
       if (!pauseShown) return

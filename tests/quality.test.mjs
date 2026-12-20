@@ -54,3 +54,15 @@ test('a step-down long after a step-up does not trigger the backoff', () => {
   for (let i = 0; i < 90 * 3; i++) g.sample(10)
   assert.equal(g.level, 2)                       // no block
 })
+
+test('severe frame loss reduces detail early without oscillating on individual spikes',()=>{
+  const g=createQualityGovernor({startLevel:0})
+  for(let n=0;n<15;n++)g.sample(40)
+  assert.equal(g.level,0)
+  g.sample(40)
+  assert.equal(g.level,1)
+  for(let n=0;n<32;n++)g.sample(40)
+  assert.equal(g.level,3)
+  for(let n=0;n<270;n++)g.sample(16.6)
+  assert.equal(g.level,2)
+})

@@ -1,12 +1,13 @@
-// Needs no dev server: opens the built "RACE TIME.html" over file:// (run `npm run build` first).
+// Needs no dev server: opens the built "Night Crash Inn.html" over file:// (run `npm run build` first).
 import { chromium } from 'playwright-core'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
-import { stat } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 
-const filePath = 'RACE TIME.html'
+const filePath = 'Night Crash Inn.html'
 const info = await stat(filePath)
-assert(info.size < 5_000_000, `${filePath} size (${info.size} bytes) must be < 5,000,000 bytes`)
+assert.ok((await readFile(filePath)).equals(await readFile('RACE TIME.html')), 'The old save location must run the same game')
+assert(info.size < 4_500_000, `${filePath} size (${info.size} bytes) must be < 4,500,000 bytes`)
 
 // hardware GPU first (no swiftshader flag); set SWIFTSHADER=1 to force the software fallback
 const args = process.env.SWIFTSHADER ? ['--enable-unsafe-swiftshader'] : []
@@ -25,8 +26,11 @@ try {
   const t0 = Date.now()
   await p.goto(pathToFileURL(filePath).href)
   await p.waitForFunction(() => window.__RACE_DEBUG__?.ready())
-  await p.fill('input[placeholder="Driver name"]', 'Offline')
-  await p.click('text=Start your engines')
+  assert.equal(await p.title(), 'Night Crash Inn')
+  assert.equal(await p.locator('.mc-logo').getAttribute('aria-label'), 'Night Crash Inn')
+  assert.equal(await p.locator('.brand').getAttribute('aria-label'), 'Night Crash Inn')
+  assert.match(await p.getAttribute('link[rel=icon]', 'href'), /^data:image\/svg\+xml/)
+  await p.click('[data-brawl]')
   await p.waitForFunction(() => window.__RACE_DEBUG__.state().phase === 'green', null, { timeout: 15000 })
   const toGreen = Date.now() - t0
   assert(toGreen < 10000, `time to green ${toGreen} ms must be < 10000`)
