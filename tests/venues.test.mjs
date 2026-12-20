@@ -5,6 +5,8 @@ import { TRACKS } from '../src/data/tracks.ts'
 import { TOUR } from '../src/track/tour.ts'
 import { buildTrack } from '../src/track/track.ts'
 import { buildTrackMesh, disposeTrackMesh } from '../src/render/trackMesh.ts'
+import { addDeadlight, DEADLIGHT, site } from '../src/render/daytona.ts'
+import { updateCamera } from '../src/render/camera.ts'
 
 const venues = [
   ['daytona', 'Daytona Deadlight', 'Phantom Slipstream', 31, 47, 50],
@@ -101,9 +103,70 @@ test('track batches have finite vertices and release nested geometry, textures a
       }
     })
     assert(draws > 0 && draws <= 6, id)
+    const district=group.children.find(m=>m.userData.daytona)
+    assert.equal(!!district,id==='daytona')
+    if(district){
+      const camera=new THREE.PerspectiveCamera()
+      const range=x=>{
+        camera.position.set(x,3,0)
+        district.onBeforeRender(null,scene,camera)
+        return district.geometry.drawRange.count
+      }
+      assert.equal(range(560),district.geometry.index.count)
+      assert.equal(range(0),district.userData.daytona.detail)
+      assert.equal(range(-520),district.userData.daytona.grounds)
+      assert.equal(range(610),district.geometry.index.count)
+    }
     disposeTrackMesh(group)
     assert.equal(scene.children.length, 0)
     assert.equal(group.children.length, 0)
     assert([...resources.values()].every(count => count === 1), id)
+  }
+})
+
+test('Deadlight keeps the lane clear and leaves a passage under the balcony',()=>{
+  const track=buildTrack(TRACKS[0].track)
+  const parts=new Map()
+  let layer
+  addDeadlight(track,{
+    begin(name){layer=[];parts.set(name,layer)},
+    quad(c,a,b,d,e){layer.push(...a,...b,...d,...a,...d,...e)},
+    sprite(p){assert.ok(p[2]>track.def.halfWidth)}
+  })
+  assert.deepEqual([...parts.keys()],['grounds','stand','inn','sign','detail'])
+  for(const points of parts.values()){
+    assert.ok(points.length>0)
+    for(let i=2;i<points.length;i+=3)assert.ok(points[i]>track.def.halfWidth+.45)
+  }
+  const geo=new THREE.BufferGeometry()
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(parts.get('inn'),3))
+  const mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}))
+  const p=site(track,DEADLIGHT.inn)
+  function hits(x,h){
+    const from=new THREE.Vector3(...p(x,-15,h)),to=new THREE.Vector3(...p(x,13,h))
+    return new THREE.Raycaster(from,to.sub(from).normalize(),0,28).intersectObject(mesh).length
+  }
+  for(const x of [-3,0,3])assert.equal(hits(x,4),0)
+  assert.ok(hits(0,10)&&hits(-12,4)&&hits(12,4))
+  geo.dispose()
+  mesh.material.dispose()
+})
+
+test('the vacancy sign pulls away from the entrance in both lanes and race cameras',()=>{
+  const track=buildTrack(TRACKS[0].track)
+  const sign=site(track,DEADLIGHT.sign),inn=site(track,DEADLIGHT.inn)
+  for(const mode of ['chase','hood'])for(const x of [-4,4])for(const aspect of [667/375,844/390]){
+    const cam=new THREE.PerspectiveCamera(68,aspect,.3,1800)
+    function at(s){
+      updateCamera(cam,track,{x,s},mode,0)
+      cam.updateMatrixWorld()
+      const project=p=>new THREE.Vector3(...p).project(cam)
+      const opening=project(inn(0,-7,5.3)),marquee=project(sign(0,0,15))
+      assert.ok(opening.x>0&&opening.x<1&&Math.abs(opening.y)<1)
+      if(s===550)assert.ok(marquee.x<1&&marquee.x>opening.x&&Math.abs(marquee.y)<1)
+      return marquee.x-opening.x
+    }
+    assert.ok(at(550)>at(500)+.04)
+    assert.ok(at(600)>.45)
   }
 })

@@ -1,6 +1,7 @@
 import { defaultSave } from '../src/core/storage.ts'
-export async function setupPhantom(p){
+export async function setupPhantom(p,totalRaces=0){
   const save=defaultSave()
+  save.records.totalRaces=totalRaces
   save.unlocks.chassis.push('phantom-coupe')
   for(const entry of [save.loadout,save.loadout.presets[0]]){
     entry.chassisId='phantom-coupe'

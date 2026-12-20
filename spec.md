@@ -1,8 +1,8 @@
 # Night Crash Inn · Current game spec
 
-## Generation II · NCI-17
+## Generation II · NCI-18
 
-[Stylized realism and adaptive quality](docs/generation-ii/README.md) guide new development under DEC-049 and DEC-050. The [Phantom Coupe study](docs/playtest/phantom-coupe.md) uses a sculpted shell in the Garage and on track. Compare it with Classic Stock in neutral gray before revisiting Daytona. DEC-051 reserves the cowl, fairing, two sills and two rear fenders for original earned cosmetics. The mounts are empty. Preserve the open cockpit, helmet, 16-car rules, saves, sound cues and both race modes across quality levels.
+[Stylized realism and adaptive quality](docs/generation-ii/README.md) guide new development under DEC-049 and DEC-050. DEC-052 approves the [Phantom Coupe](docs/playtest/phantom-coupe.md) and opens the [Daytona study](docs/playtest/daytona-deadlight.md). The outside fence leads past a stepped grandstand, a tilted sign and a two-story motor lodge. The covered drive stays outside the racing surface. DEC-051 reserves the cowl, fairing, two sills and two rear fenders for original earned cosmetics. The mounts are empty. Preserve the open cockpit, helmet, 16-car rules, saves, sound cues and both race modes across quality levels.
 
 December 20, 2026 · The former RACE TIME project now plays as **Night Crash Inn**. Its racing design comes from the [Midnight Circuit spec](docs/superpowers/specs/2026-12-20-race-time-midnight-circuit-design.md). The [decision log](_ledgers/decision-log.md) records revisions. DEC-025 through DEC-029 cover the driving review. DEC-030 through DEC-032 cover the game name, planning and the inn.
 

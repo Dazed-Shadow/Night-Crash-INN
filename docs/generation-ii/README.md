@@ -1,6 +1,6 @@
 # Night Crash Inn · Generation II
 
-**20 December 2026 · NCI-17**
+**20 December 2026 · NCI-18**
 
 Stylized realism across desktop and mobile. One set of race rules, one driver identity, and visual detail that follows available frame time.
 
@@ -33,8 +33,8 @@ The [previous study](../playtest/body-prototypes.md) changed the outline of a bo
 ## Production sequence
 
 1. **Direction established.** DEC-049 sets the visual goal. DEC-050 sets the adaptive strategy. [Baseline results](../playtest/generation-ii.md) describe the current cost.
-2. **VIS-02 in review.** The [Phantom shell](../../src/render/phantom.ts) uses smooth sections in Three.js. Compare the neutral mesh with Classic Stock in the offline viewer. DEC-051 keeps six sockets empty for future original horror-inspired rewards under VIS-03.
-3. **One Daytona section.** After the body review, test one stand and the Inn in the [existing gap](../research/daytona-models.md). Check depth with the lights off first.
+2. **VIS-02 approved.** The [Phantom shell](../../src/render/phantom.ts) uses smooth sections in Three.js. DEC-051 keeps six sockets empty for future original horror-inspired rewards under VIS-03.
+3. **VIS-04 in review.** The [Daytona study](../playtest/daytona-deadlight.md) includes one stepped stand, a freestanding vacancy sign and the Inn. Inspect the solids in clay, then compare the night pass in both lanes and cameras.
 4. **Playable slice.** Combine the car, track section, materials and lights in a 16-car Brawl. Repeat in Circuit. Compare full and reduced detail, check input and warnings on a physical phone, then decide what to extend across the roster and seven venues.
 
 ## Shared foundation and release boundaries

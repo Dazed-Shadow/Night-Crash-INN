@@ -4,6 +4,8 @@
 
 ## 1. Speedways
 
+[NCI-18 · Daytona Deadlight](../docs/playtest/daytona-deadlight.md) adds Section 17, the crooked sign and the motor lodge to the Generation II home straight. The section is scenery outside the right wall. The seven courses retain their IDs, racing surfaces, mechanics, routes and radio slots.
+
 Laps include the Midnight Brawl Showdown. A finish earns one star, meeting the skill goal earns two and winning earns three. The table uses the [speedway IDs and skill labels](../src/data/tracks.ts), [race checks](../src/race/race.ts) and [radio slots](../src/audio/manifest.ts).
 
 | ID | Speedway | Laps | Skill | Mechanic | Radio slot | Status | Source |

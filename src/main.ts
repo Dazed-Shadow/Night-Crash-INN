@@ -470,6 +470,7 @@ registerDebug('state',()=>({
   camera:save.settings.camera,run:save.activeRun?.heat,
   ...(playing()||phase==='results'?{
     lap:lapOf(),laps:race.world.track.def.laps,playerPos:posOf(),playerX:player().x,elapsed:race.world.time,
+    playerS:player().s,fieldSize:race.world.cars.length,chassis:player().look.chassisId,
     speed:player().v,mph:Math.round(player().v*2.23694),spin:player().spin,countdown:race.countdown,
     wheel:player().steering,yaw:player().yaw,lateral:player().vx,roll:player().roll,
     kicks:player().mc.kicks,charge:player().charge,boost:player().boost,tank:player().mc.tank,shunt:player().mc.shuntCooldown,

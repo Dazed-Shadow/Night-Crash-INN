@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Track, Vec3 } from '../track/track.ts'
 import { TOUR } from '../track/tour.ts'
+import { addDeadlight } from './daytona.ts'
 
 const TAU = Math.PI * 2
 const INK = '#0b0a1f', BONE = '#f7f3e8', WHITE = '#ffffff', CYAN = '#26ffe6'
@@ -12,6 +13,8 @@ const tiles = {
   ad: [514,290,1022,382], lamp: [2,386,254,478], pumpkin: [258,386,446,574],
   casino: [515,387,1021,603], movie: [3,611,509,925], tree: [515,611,765,1019],
   gargoyle: [771,611,1021,861],
+  marquee:[517,389,818,515], vacancy:[517,524,818,602],
+  number17:[828,388,1019,540], lobby:[828,551,1019,602],
 }
 type Tile = keyof typeof tiles
 
@@ -111,6 +114,24 @@ function atlas(stop: typeof TOUR[number], rand: () => number) {
   type('Phantom',842,462,320,72,BONE)
   type('C A S I N O',842,536,291,50,accent)
   g.shadowBlur = 0
+  // Daytona has no casino boards. Share their space with the four signs.
+  if(id==='daytona'){
+    rect(512,384,512,224,'#211331')
+    g.shadowColor=RED
+    g.shadowBlur=9
+    type('NIGHT CRASH',668,427,278,43,'#ffede0')
+    g.shadowColor=CYAN
+    type('I N N',668,480,192,71,'#c6fff4')
+    rect(514,521,308,85,'#7f1031')
+    g.shadowColor='#ff731a'
+    type('VACANCY',668,567,291,53,'#fff6b0')
+    g.shadowBlur=0
+    rect(824,384,200,160,INK)
+    type('SECTION',923,412,160,29,CYAN)
+    type('17',923,490,164,126,BONE)
+    rect(824,547,200,61,'#602b49')
+    type('MOTOR LODGE',924,577,177,26,'#ffe1a3')
+  }
 
   rect(0,608,512,320,INK)
   rect(9,617,494,302,accent)
@@ -269,11 +290,13 @@ export function buildDistrict(track: Track): THREE.Mesh {
   const paint = new THREE.Color()
   const { sprite, build } = atmosphereBatch()
 
-  function quad(color: string, a: Vec3, b: Vec3, c: Vec3, d: Vec3, tile: Tile = 'solid') {
+  function quad(color: string, a: Vec3, b: Vec3, c: Vec3, d: Vec3, tile: Tile = 'solid', upper?:string) {
     const base = pos.length / 3
     pos.push(...a, ...b, ...c, ...d)
     paint.set(color)
-    for (let i = 0; i < 4; i++) col.push(paint.r, paint.g, paint.b)
+    col.push(paint.r,paint.g,paint.b,paint.r,paint.g,paint.b)
+    if(upper)paint.set(upper)
+    col.push(paint.r,paint.g,paint.b,paint.r,paint.g,paint.b)
     const [left, top, right, bottom] = tiles[tile]
     uv.push(left,SIZE-bottom,right,SIZE-bottom,right,SIZE-top,left,SIZE-top)
     idx.push(base,base+1,base+2,base,base+2,base+3)
@@ -431,7 +454,9 @@ export function buildDistrict(track: Track): THREE.Mesh {
     const [ox,,oz] = p(0,35,0)
     const clear = belowMoon(ox,oz)
     const stands = id === 'bristol' || (!clear && (i<8 || i>=count-3 || i%13<5))
-    if (stands) {
+    const lastBay=id==='daytona'&&i===17
+    const gap=id==='daytona'&&i>=18&&i<=22
+    if (stands&&!lastBay) {
       const h = id === 'bristol' ? clear ? 8 : 27 : 13
       const w = span*.5*(1+f.curvature*36)+.3
       panel(w,8,-12,13,INK)
@@ -441,22 +466,29 @@ export function buildDistrict(track: Track): THREE.Mesh {
       panel(w,22,h+5,1.8,'#2d2442','solid',-8)
       panel(w,14,h+6.5,.45,accent)
       if (id === 'bristol' && !clear) panel(w,13.5,12,.45,RED)
-    } else if (!clear) {
+    } else if (!clear&&!lastBay) {
+      // Consume the same scenery samples through the opening so trees and
+      // buildings beyond it retain their original seeded positions.
       const [x,,z] = p(0,63+rand()*75,0)
       if (id === 'vegas' || id === 'indy' || id === 'charlotte' || id === 'daytona') {
-        const h = 12 + rand() ** 2 * (id === 'daytona' ? 36 : 76)
-        block(x,z,-14,h,21,17,WHITE,'windows')
-        block(x,z,h,h+.9,22,18,accent)
-        if (id === 'charlotte') spire(x,z,h,18,26)
-        else if (i%3 === 0) block(x,z,h,h+9,11,10,INK)
+        const skyline = 12 + rand() ** 2 * (id === 'daytona' ? 36 : 76)
+        // Step down the three towers directly behind the butterfly roof.
+        const h=id==='daytona'&&i>=23&&i<=25?skyline*.34:skyline
+        if(!gap){
+          block(x,z,-14,h,21,17,WHITE,'windows')
+          block(x,z,h,h+.9,22,18,accent)
+          if (id === 'charlotte') spire(x,z,h,18,26)
+          else if (i%3 === 0) block(x,z,h,h+9,11,10,INK)
+        }
       }
       if (id !== 'vegas' && id !== 'indy') {
         for (let j=0; j<3; j++) {
           const [a,b,c] = p(rand()*29-14,rand()*16+9,-7)
-          tree(a,c,b,15+rand()*12,facing)
+          const h=15+rand()*12
+          if(!gap)tree(a,c,b,h,facing)
         }
       }
-      if (i%2) advert(8,1.6,3.4,i%3 ? 'city' : 'ad')
+      if (i%2&&!gap) advert(8,1.6,3.4,i%3 ? 'city' : 'ad')
     }
 
     // Catchfence uprights follow the banking independently of the seats.
@@ -474,7 +506,7 @@ export function buildDistrict(track: Track): THREE.Mesh {
         }
       }
     }
-    if (!clear && i%2 === 0) {
+    if (!clear && !gap && i%2 === 0) {
       const [x,y,z] = p(0,4,23)
       board(x,z,y-31,.6,31,facing-.68,'solid',INK)
       board(x,z,y,9.1,3.5,facing-.68,'lamp')
@@ -538,6 +570,8 @@ export function buildDistrict(track: Track): THREE.Mesh {
   for (const h of [7.45,11]) block(0,mid,h,h+.25,1.4,width,accent)
   board(-.8,mid,10.6,6.4,5.3,Math.PI,'gargoyle')
 
+  const layers:Record<string,number>={}
+  addDeadlight(track,{begin:name=>{layers[name]=idx.length},quad,sprite})
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos,3))
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col,3))
@@ -547,5 +581,15 @@ export function buildDistrict(track: Track): THREE.Mesh {
     side: THREE.DoubleSide, map: atlas(stop,rand), vertexColors: true, alphaTest: .42,
   }))
   district.add(build())
+  if(id==='daytona'){
+    district.userData.daytona=layers
+    // Keep the approach in the existing solid draw. Omit the small palms at
+    // long range and the entire bay on the other side of the 4 km oval.
+    district.onBeforeRender=(_renderer,_scene,camera)=>{
+      const dx=camera.position.x-620,dz=camera.position.z-40
+      const d=dx*dx+dz*dz
+      geo.setDrawRange(0,d>930*930?layers.grounds:d>420*420?layers.detail:idx.length)
+    }
+  }
   return district
 }
