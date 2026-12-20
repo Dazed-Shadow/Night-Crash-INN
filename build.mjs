@@ -64,9 +64,9 @@ export async function writeEditions(root, html) {
 
 // Build a conventional Vite distribution and a portable file with no runtime fetches.
 // A separate root lets the offline test run the same pipeline on a small fixture.
-export async function buildGame(root = process.cwd()) {
+export async function buildGame(root = process.cwd(), { study = false } = {}) {
   const { build } = await import('vite')
-  const directory = join(root, 'dist')
+  const directory = study ? join(root, 'reports', 'generation-ii', 'dist') : join(root, 'dist')
   await build({ root, base: './', build: {
     outDir: directory,
     assetsInlineLimit: 1_000_000,
@@ -89,6 +89,15 @@ export async function buildGame(root = process.cwd()) {
     .replace(script[0], () => '<script type="module">' + js.replace(/<\/script/gi, '<\\/script') + '</script>')
     .replace(style[0], () => '<style>' + css + '</style>')
     .replace('</body>', () => '<template id="licenses">' + notice.replaceAll('&', '&amp;').replaceAll('<', '&lt;') + '</template></body>')
+  // Review the current source offline without rewriting any release edition.
+  if (study) {
+    const file = join(dirname(directory), 'Night Crash Inn - Generation II.html')
+    const bytes = leanBytes(bundled)
+    await writeFile(file + '.tmp', bundled)
+    await rename(file + '.tmp', file)
+    console.log('Generation II study · ' + bytes + ' bytes')
+    return
+  }
   await writeEditions(root, bundled)
   // Keep the old file URL usable for browser profiles that isolate local
   // saves per path. The canonical download and web build use the new name.
@@ -99,4 +108,4 @@ export async function buildGame(root = process.cwd()) {
   }
 }
 
-if (import.meta.main) await buildGame()
+if (import.meta.main) await buildGame(process.cwd(), { study: process.argv.includes('--study') })

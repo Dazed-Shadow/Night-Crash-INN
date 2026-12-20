@@ -16,8 +16,14 @@ export type QualityGovernor = {
   readonly level: number
 }
 
-// Particle density per level (fx.setDensity).
-export const QUALITY_DENSITY = [1, 1, 0.5, 0.25]
+// The governor can reach every profile on any device. Only presentation
+// varies here. Race rules, controls and the simulation clock stay shared.
+export const QUALITY_PROFILES = [
+  { name: 'High',       pixelCap: 2,    shadows: true,  particleDensity: 1 },
+  { name: 'Balanced',   pixelCap: 1.25, shadows: false, particleDensity: 1 },
+  { name: 'Reduced',    pixelCap: 1,    shadows: false, particleDensity: .5 },
+  { name: 'Minimum',    pixelCap: .7,   shadows: false, particleDensity: .25 },
+] as const
 
 const UP_WINDOWS = 3
 const BACKOFF_WINDOWS = 2 // a step-down this soon after a step-up means the step-up was a mistake
@@ -29,7 +35,7 @@ function defaultStartLevel(): number {
 }
 
 export function createQualityGovernor(opts: QualityOptions = {}): QualityGovernor {
-  const levels = opts.levels ?? 4
+  const levels = opts.levels ?? QUALITY_PROFILES.length
   const downMs = opts.downMs ?? 18
   const upMs = opts.upMs ?? 17.5
   const win = opts.window ?? 90

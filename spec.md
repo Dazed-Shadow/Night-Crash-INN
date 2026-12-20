@@ -1,5 +1,9 @@
 # Night Crash Inn · Current game spec
 
+## Generation II · NCI-16
+
+[Stylized realism and adaptive quality](docs/generation-ii/README.md) guide new development under DEC-049 and DEC-050. The first visual milestone is one original Phantom Coupe with continuous curved surfaces. The current study runs NCI-14 vehicle geometry with shared rendering profiles. NCI-15 remains a historical experiment. Preserve the open cockpit, helmet, 16-car rules, saves, sound cues and both race modes across quality levels.
+
 December 20, 2026 · The former RACE TIME project now plays as **Night Crash Inn**. Its racing design comes from the [Midnight Circuit spec](docs/superpowers/specs/2026-12-20-race-time-midnight-circuit-design.md). The [decision log](_ledgers/decision-log.md) records revisions. DEC-025 through DEC-029 cover the driving review. DEC-030 through DEC-032 cover the game name, planning and the inn.
 
 ## A night at the track

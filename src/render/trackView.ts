@@ -13,7 +13,7 @@ import { buildTrackMesh } from './trackMesh.ts'
 import { applyCarLod, buildCar, placeCar } from './carMesh.ts'
 import { updateCamera } from './camera.ts'
 import { createFx } from './fx.ts'
-import { createQualityGovernor, QUALITY_DENSITY } from './quality.ts'
+import { createQualityGovernor, QUALITY_PROFILES } from './quality.ts'
 
 export function startTrackView(canvas: HTMLCanvasElement): void {
   const params = new URLSearchParams(location.search)
@@ -25,9 +25,9 @@ export function startTrackView(canvas: HTMLCanvasElement): void {
   const gov = createQualityGovernor()
   let level = -1
   const applyLevel = (l: number) => {
-    level = l
     kit.setQuality(l)
-    fx.setDensity(QUALITY_DENSITY[l] ?? 1)
+    level = kit.level
+    fx.setDensity(QUALITY_PROFILES[level].particleDensity)
     fx.setViewportHeight(canvas.height)
   }
   applyLevel(gov.level)

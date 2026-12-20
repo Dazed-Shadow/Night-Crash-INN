@@ -1,6 +1,29 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createQualityGovernor } from '../src/render/quality.ts'
+import { createQualityGovernor, QUALITY_PROFILES } from '../src/render/quality.ts'
+
+test('each step under sustained load lowers visual cost and preserves a particle budget', () => {
+  const g = createQualityGovernor({ startLevel: 0 })
+  for (let i = 1; i < QUALITY_PROFILES.length; i++) {
+    const prior = QUALITY_PROFILES[i-1], next = QUALITY_PROFILES[i]
+    for (let n=0; n<90; n++) g.sample(24)
+    assert.equal(g.level, i)
+    assert.ok(next.pixelCap > 0 && next.pixelCap < prior.pixelCap)
+    assert.ok(next.particleDensity > 0 && next.particleDensity <= prior.particleDensity)
+    assert.ok(!next.shadows || prior.shadows)
+  }
+})
+
+test('touch starts balanced and can reach high when frame times allow', t => {
+  const previous = globalThis.window
+  t.after(() => { if (previous === undefined) delete globalThis.window
+    else globalThis.window = previous })
+  globalThis.window = { matchMedia: query => ({ matches: query === '(pointer: coarse)' }) }
+  const g = createQualityGovernor()
+  assert.equal(QUALITY_PROFILES[g.level].name, 'Balanced')
+  for (let i=0; i<270; i++) g.sample(16)
+  assert.equal(QUALITY_PROFILES[g.level].name, 'High')
+})
 
 test('quality steps down on sustained slow frames and back up slowly', () => {
   const g = createQualityGovernor({ startLevel: 0 })

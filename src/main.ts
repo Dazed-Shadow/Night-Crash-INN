@@ -23,7 +23,7 @@ import { createFx } from './render/fx.ts'
 import { createCrewFx } from './render/crewFx.ts'
 import { createLoot } from './render/loot.ts'
 import { createAudio } from './audio/audio.ts'
-import { createQualityGovernor, QUALITY_DENSITY } from './render/quality.ts'
+import { createQualityGovernor, QUALITY_PROFILES } from './render/quality.ts'
 import { createHud } from './ui/hud.ts'
 import { createControlCard } from './ui/controlCard.ts'
 import { createOverlays } from './ui/overlays.ts'
@@ -80,8 +80,9 @@ const player=()=>race.world.cars[race.playerId]
 const lapOf=()=>Math.min(race.world.track.def.laps,Math.max(1,player().lap+1))
 const posOf=()=>race.standings().indexOf(race.playerId)+1
 function applyLevel(l:number){
-  kit.setQuality(level=l)
-  fx.setDensity(QUALITY_DENSITY[l]??1)
+  kit.setQuality(l)
+  level=kit.level
+  fx.setDensity(QUALITY_PROFILES[level].particleDensity)
   fx.setViewportHeight(canvas.height)
 }
 applyLevel(gov.level)
@@ -480,7 +481,10 @@ registerDebug('state',()=>({
     takedowns:player().mc.takedowns,score:player().mc.score,hull:player().mc.hull,soul:player().mc.soul
   }:{})
 }))
-registerDebug('renderInfo',()=>({level,calls:kit.renderer.info.render.calls,triangles:kit.renderer.info.render.triangles,...kit.renderer.info.memory}))
+registerDebug('renderInfo',()=>({
+  level,profile:QUALITY_PROFILES[level].name,pixelRatio:kit.renderer.getPixelRatio(),
+  calls:kit.renderer.info.render.calls,triangles:kit.renderer.info.render.triangles,...kit.renderer.info.memory,
+}))
 if(testing){
   registerDebug('corner',()=>{
     const c=player()

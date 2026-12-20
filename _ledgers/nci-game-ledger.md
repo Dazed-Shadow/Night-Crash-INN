@@ -44,6 +44,8 @@ The [driver roster](../src/data/drivers.ts) includes eight selectable drivers an
 
 [Chassis data](../src/data/chassis.ts) sets the base values for [car stats](../src/sim/modulators.ts).
 
+[NCI-16 · Generation II](../docs/generation-ii/README.md) starts from the NCI-14 car models. The [NCI-15 silhouette experiment](../docs/playtest/body-prototypes.md) is retired. The new Phantom Coupe is concept art pending a gray mesh review. Chassis IDs, unlocks and performance remain unchanged.
+
 | ID | Chassis | Handling and performance | Unlock |
 |---|---|---|---|
 | classic-stock | Classic Stock | Balanced baseline | Starter |

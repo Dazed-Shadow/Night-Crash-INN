@@ -1,6 +1,6 @@
 # Night Crash Inn · Project status
 
-December 20, 2026 · The next playtest is a first drive on a real phone. Can Dad steer through traffic, read a threat and counter it without being told where to tap? Record the first missed input and what he tried instead. The [spec](spec.md) describes today's build. The [backlog](_ledgers/backlog.md) keeps the remaining work in one place.
+December 20, 2026 · [Generation II](docs/generation-ii/README.md) targets stylized realism and adaptive desktop and mobile graphics. The next modeling review is one Phantom Coupe in neutral gray. G1 still needs a first drive on a physical phone. Record the first missed input and what the player tried instead. The [spec](spec.md) describes the game. The [backlog](_ledgers/backlog.md) keeps the remaining work in one place.
 
 | ID | Phase | Status | Scope | Evidence | Next gate |
 |---|---|---|---|---|---|
@@ -12,12 +12,14 @@ December 20, 2026 · The next playtest is a first drive on a real phone. Can Dad
 | NCI-06 | The inn | Built locally | Walk the Grounds, search eight caches, win Embers, build garage bays and print car art | [Inn ledger](_ledgers/inn-ledger.md) | Observe one unassisted return from Brawl or Circuit on a handset |
 | NCI-07 | Family rivalry | Deferred | Asynchronous ghosts, weekly race and standings | [Original brief](docs/superpowers/specs/2026-12-17-race-time-cycle1-design.md) | First agree how two devices get equal conditions |
 | NCI-08 | Repository | Public source | Publish the reviewed code, portable game and development records on main. Keep local drafts, player data and audio imports separate. | [GitHub](https://github.com/Dazed-Shadow/Night-Crash-INN) | Hosting the game requires a separate release decision |
-| NCI-09 | Notion | Local snapshot | Markdown and CSV handoff for the maintainer’s future space | [Import guide](_ledgers/README.md) | Compare IDs and counts after first import |
+| NCI-09 | Notion | Verified · 20 Dec 2026 | Private project home and 13 databases for the NCI-14 handoff | [Ledger workflow](_ledgers/README.md) | Verify plugin access and reconcile changes by ID at each checkpoint |
 | NCI-10 | Treblo soundtrack | Full portable edition | 26 recordings, scene playback and a song queue | [Audio review](_ledgers/after-hours-reviews.md) | Check warnings, transitions and the mix on speakers and headphones |
 | NCI-11 | Infinity pocket | Built locally | Distinct pickup, storage, use and outcome feedback for ten powers | [Playtest](docs/playtest/haunted-grounds.md) | Identify the attacker and outcome in a crowded race |
 | NCI-12 | Transformations | Implemented | Four base recipes and three cup unlocks with fourteen vehicle forms, timed bonuses, tradeoffs and CPU use | [Iterations](docs/playtest/transformations.md) | Test intentional chip selection and form timing with a player |
 | NCI-13 | Continuous music | Implemented | 2.5-second title card and crossfades for race and Night Inn entry | [Soundtrack](_ledgers/audio-ledger.md) | Replace temporary artwork at race and Inn entry |
 | NCI-14 | Sound effects | Public build | Six engines, contact, ten pocket powers and fourteen transformations | [Sound review](docs/playtest/sound-effects.md) | Identify a threat in traffic on a phone speaker and compare headphones |
+| NCI-15 | Body prototypes | Experiment retired | Hearse Bruiser and Phantom Coupe with Classic Stock as the control | [Silhouette checks](docs/playtest/body-prototypes.md) | Retain the comparison as evidence for NCI-16 |
+| NCI-16 | Generation II | Direction established | Stylized realism and adaptive graphics on one racing foundation | [Generation II baseline](docs/playtest/generation-ii.md) | Review a sculpted Phantom Coupe in neutral gray before building the Daytona section |
 
 ## How a change moves through the project
 
@@ -25,7 +27,7 @@ December 20, 2026 · The next playtest is a first drive on a real phone. Can Dad
 2. For an accepted change, append a row to the [decision log](_ledgers/decision-log.md). Give the reason, date, phase and reference. When a choice changes, cross-reference the previous decision. Preserve the original dated specs.
 3. Write or update the relevant test. Make the smallest playable change and update the [game registry](_ledgers/nci-game-ledger.md) or [audio ledger](_ledgers/audio-ledger.md) alongside it.
 4. Record what was actually tested under `docs/playtest/`. Attach a device, build and result. For sound, add any listening verdict to [After Hours reviews](_ledgers/after-hours-reviews.md). Keep unresolved items open.
-5. Update this status table, regenerate the [handoff](_ledgers/README.md) and compare records by ID. Publishing a website is a separate decision from backing up the project on GitHub.
+5. Update this status table and run `npm run ledgers`. [Reconcile the changed IDs in Notion](_ledgers/README.md), verify the saved fields and identify any pending changes. Publishing a website is a separate decision from backing up the project on GitHub.
 
 ## File map
 

@@ -1,0 +1,46 @@
+# Night Crash Inn · Generation II
+
+**20 December 2026 · NCI-16**
+
+Stylized realism across desktop and mobile. One set of race rules, one driver identity, and visual detail that follows available frame time.
+
+![Phantom Coupe in gray with a pinched waist and broad rounded rear fenders](phantom-concept.png)
+
+*Concept art for VIS-02. The current playable study uses NCI-14 vehicles. The concept sets the intended shape. Wheel positions, driver scale and clearances come from the game.*
+
+## First car · Phantom Coupe
+
+The [previous study](../playtest/body-prototypes.md) changed the outline of a box. Begin this car with four tires, the seat and a centerline. Draw the front and rear fender peaks, then a much narrower section at the driver's elbows. Look down from above. If the shoulder runs straight between the axles, change the large surfaces before adding hardware.
+
+1. **Shape the volumes.** Sweep the front fender over the wheel into a scooped door. Let the rear arch climb out of that hollow and roll inward toward the deck. Leave a visible tire gap beneath the lip. Give the tail a real underside above the diffuser.
+2. **Give the Phantom its identity.** A low fairing trails the helmet. Two crescent lamps turn inward inside a deep rear pocket. The number occupies the quiet center below the lamps. Reserve clear space for the driver's oversized gear, rotating front wheels and Comet bells.
+3. **Inspect the curves.** Orbit one long white light across a neutral satin body. Watch the reflection narrow at the waist and widen over each fender. A kink on a continuous panel or a broad flat door fails this pass. Keep hard edges at real panel breaks, ducts and the splitter.
+4. **Try the actual cameras.** Put the unchanged Classic Stock beside it with the same driver and Clean Deck. Compare rear, side, front and rear three-quarter views. Check both race cameras, steering lock, suspension, number projection, equipment and transformation clearance. Review the moving mesh before expanding to scenery.
+
+![Rear and side design references for the open-cockpit Phantom Coupe](phantom-views.png)
+
+*The views are independently generated guides. Resolve their slight proportion differences against the mounted wheels and the chase camera. Preserve the exaggerated driver and stock-car stance when translating the speedster influence.*
+
+## Art direction beyond the car
+
+| Area | Visual target | What must read in traffic |
+|---|---|---|
+| Materials | Clear-coated paint over curved metal, rough rubber, smoked lenses, carbon and bare exhaust metal | Separate tire, body and driver values in grayscale before adding color |
+| Haunted oval | A catch fence close to the camera, stepped seating and trusses behind it, a motor lodge set farther back | An opening in the stands reveals the crooked sign and covered drive on approach |
+| Atmosphere | Pools of canopy light, cool moonlight, warm vacancy bulbs, restrained reflections | Track edge, threats, pickups and an escape lane stay clear in both cameras |
+| Driver and HUD | Oversized expressive helmet, readable gestures, bold race numerals and compact warning shapes | Identify a rival, a power and its direction without relying on glow |
+
+## Production sequence
+
+1. **Direction established.** DEC-049 sets the visual goal. DEC-050 sets the adaptive strategy. [Baseline results](../playtest/generation-ii.md) describe the current cost.
+2. **VIS-02 next.** Model one Phantom shell. Try a subdivision surface authored in Blender and exported as GLB, or smooth cross sections with continuous normals in Three.js. Compare the result at the same cameras and budget. Keep the existing game engine while testing the asset pipeline.
+3. **One Daytona section.** After the body review, test one stand and the Inn in the [existing gap](../research/daytona-models.md). Check depth with the lights off first.
+4. **Playable slice.** Combine the car, track section, materials and lights in a 16-car Brawl. Repeat in Circuit. Compare full and reduced detail, check input and warnings on a physical phone, then decide what to extend across the roster and seven venues.
+
+## Shared foundation and release boundaries
+
+The local branch `codex/generation-ii` starts at NCI-14 (`bef0201`). The other checkout retains the NCI-15 experiment. Keep simulation, AI, progression, save schema, Studio equipment IDs, transformations and the audio cue map compatible. Git branches share history. A new fix reaches both branches only when deliberately merged or cherry-picked and tested in each.
+
+Run `npm run dev` on port 5176 for Generation II. The original checkout uses 5175. The two development origins keep separate browser storage, so transfer a test profile only by explicit export and import. Use `npm run study` for the isolated lean preview. The standard release build rewrites the portable files in its checkout.
+
+Keep one set of ledger IDs across the branches. Use this checkout for Generation II records. Check the latest project status and IDs before backporting a shared fix. Separate repositories become useful if ownership, access or release cycles diverge enough to justify maintaining a versioned shared library.

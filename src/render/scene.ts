@@ -2,9 +2,7 @@ import * as THREE from 'three'
 
 import { createSky, venueSky } from './sky.ts'
 
-// pixel-ratio cap, shadows on/off per quality level (particle density lives in quality.ts)
-const PIXEL_CAP = [2, 1.25, 1, 0.7]
-const SHADOWS = [true, false, false, false]
+import { QUALITY_PROFILES } from './quality.ts'
 
 export type SceneKit = {
   renderer: THREE.WebGLRenderer
@@ -83,10 +81,10 @@ export function createScene(canvas: HTMLCanvasElement): SceneKit {
       hemi.intensity = 1.8 - .28 * night
     },
     setQuality(level) {
-      const l = Math.max(0, Math.min(PIXEL_CAP.length - 1, level | 0))
-      kit.level = l
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, PIXEL_CAP[l]))
-      sun.castShadow = SHADOWS[l]
+      kit.level = Math.max(0, Math.min(QUALITY_PROFILES.length - 1, level | 0))
+      const profile = QUALITY_PROFILES[kit.level]
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.pixelCap))
+      sun.castShadow = profile.shadows
       kit.resize()
     },
     resize() {

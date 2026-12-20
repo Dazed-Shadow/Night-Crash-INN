@@ -1,5 +1,9 @@
 # Night Crash Inn
 
+**Generation II development** · [Art direction and first playable target](docs/generation-ii/README.md) · [Baseline checks](docs/playtest/generation-ii.md)
+
+Run `npm ci` in a fresh checkout. Use `npm run dev` for this branch on port 5176 or `npm run study` for an isolated offline preview with synth audio. The download below and the checked-in HTML files remain the NCI-14 release. New concept art is for modeling reference.
+
 A father and son wanted to challenge each other on the speedway between visits. Night Crash Inn grew from that idea into a stock-car racer with haunted ovals, a customizable garage and a five-heat run against a boss.
 
 **[Download the full game with music](https://github.com/Dazed-Shadow/Night-Crash-INN/raw/refs/heads/main/Night%20Crash%20Inn%20-%20After%20Hours.html)** and open the saved HTML in a WebGL 2 browser. Rotate a phone to landscape and tap a menu control to unlock sound. This single file includes all 26 Treblo recordings and plays offline.
