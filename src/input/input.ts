@@ -6,7 +6,7 @@ import { touchSteer, keyboardSteer, gamepadSteer, tiltSteer, mergeInputs } from 
 
 export const TILT_FALLBACK_NOTICE = "Tilt isn't available, using touch steering."
 
-type Zone = 'brake' | 'item' | 'alt' | 'boost' | 'swap'
+type Zone = 'brake' | 'item' | 'alt' | 'boost' | 'swap' | 'transform'
 type Point = { x: number; y: number; id: number }
 
 // Pure touch bookkeeping; DOM listeners just forward to it.
@@ -105,6 +105,7 @@ export function createInput(
   }
   let padItemDown = false, padAltDown = false
   let itemPressed = false, altPressed = false
+  let transformPressed = false, padTransformDown = false
   let pointerBrake = false
   let cancelled = false
   let touchSeen = false
@@ -129,6 +130,9 @@ export function createInput(
   const boostBtn=mkBtn('boost','Boost','Shift')
   const swapBtn=mkBtn('swap','Swap','R')
   swapBtn.hidden=true
+  const transformBtn=mkBtn('transform','Transform','T · R3')
+  transformBtn.setAttribute('aria-keyshortcuts','T')
+  transformBtn.onclick=()=>{if(!root.hidden&&!root.inert)transformPressed=true}
   boostBtn.onpointerdown=e=>{
     if(e.pointerType==='touch'||e.button!==0)return
     boostBtn.setPointerCapture(e.pointerId)
@@ -156,9 +160,11 @@ export function createInput(
 
   const onStart = (e: TouchEvent) => {
     e.preventDefault()
-    touchSeen = true
     for (const t of Array.from(e.changedTouches)) {
       const zone = zoneOf(t.target)
+      // Keep a transform tap out of road steering, double-tap shunts and manual throttle.
+      if (zone === 'transform') transformPressed = true
+      else touchSeen = true
       if (zone === 'item') itemPressed = true
       if (zone === 'alt') altPressed = true
       if (zone==='swap') swap=true
@@ -179,7 +185,7 @@ export function createInput(
   const onCancel = (e: TouchEvent) => {
     for (const t of Array.from(e.changedTouches)) tracker.cancel(t.identifier)
     cancelled = true
-    itemPressed = altPressed = false
+    itemPressed = altPressed = transformPressed = false
   }
   const opt = { passive: false } as const
   root.addEventListener('touchstart', onStart, opt)
@@ -197,6 +203,7 @@ export function createInput(
     if (/^(Key[WASD]|Arrow)/.test(e.code)) touchSeen = false
     if (e.code === 'KeyE' && !e.repeat) itemPressed = true
     if (e.code === 'KeyX' && !e.repeat) altPressed = true
+    if (e.code === 'KeyT' && !e.repeat) transformPressed = true
     if(!e.repeat){
       if(e.code==='KeyQ')shunt=true
       if(e.code==='KeyR'||e.code==='Tab'){e.preventDefault(); swap=true}
@@ -215,7 +222,7 @@ export function createInput(
     tracker.clear()
     tapSide=0
     pointerBoost=shunt=boost=swap=brakePress=false
-    camToggle = itemPressed = altPressed = pointerBrake = false
+    camToggle = itemPressed = altPressed = transformPressed = pointerBrake = false
     cancelled = true
   }
   const onVis = () => { if (document.visibilityState === 'hidden') onBlur() }
@@ -272,7 +279,7 @@ export function createInput(
   const srcKb: Source = { steer: 0, brake: false, throttle: 0 }
   const srcPad: Source = { steer: 0, brake: false, throttle: 0 }
   const sources: Source[] = [srcTouch, srcTilt, srcKb, srcPad, road.source]
-  const out = { steer: 0, throttle: 0, brake: false, shunt:false,boost:false,swap:false,camToggle: false, useItem: false, altItem:false, cancelled: false }
+  const out = { steer: 0, throttle: 0, brake: false, shunt:false,boost:false,swap:false,transform:false,camToggle: false, useItem: false, altItem:false, cancelled: false }
 
   const read = (): InputState & { camToggle: boolean } => {
     const settings = getSettings()
@@ -306,9 +313,12 @@ export function createInput(
     const stick=!!pad?.buttons[10]?.pressed
     out.altItem = !cancelled && (altPressed || (stick && !padAltDown))
     padAltDown=stick
+    const r3 = !!pad?.buttons[11]?.pressed
+    out.transform = !cancelled && (transformPressed || (r3 && !padTransformDown))
+    padTransformDown = r3
     out.cancelled = cancelled
     padItemDown = rb
-    itemPressed = altPressed = cancelled = false
+    itemPressed = altPressed = transformPressed = cancelled = false
 
     out.camToggle = cam
     return out
@@ -333,6 +343,7 @@ export function createInput(
     altBtn.remove()
     boostBtn.remove()
     swapBtn.remove()
+    transformBtn.remove()
   }
 
   return { read, cancel: onBlur, requestTilt, verifyTilt, dispose }

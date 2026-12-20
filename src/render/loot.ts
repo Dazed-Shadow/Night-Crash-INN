@@ -1,10 +1,13 @@
 import * as THREE from 'three'
 import type { World } from '../sim/world.ts'
 import { PATCHES } from '../data/patches.ts'
+import { PATCH_LANES, PATCH_ROWS, rowPatch } from '../sim/forms.ts'
+import { colors, infinityPath, paintGlyph, pocketSendTime } from './powerArt.ts'
 
 // Atlas slots 0–5 are patches. The rest are gates, dropped parts, hazards and rival markers.
-const labels=[...PATCHES.map(p=>p.tag),'?','?','III','+','$','OIL','!','▲','KO','★','!']
-const tones=[...PATCHES.map(p=>p.color),'#26ffe6','#ff3641','#ff1a44','#ffe19b','#ffc028','#ff1946','#ff7218','#b3ff52','#ff1442','#ffd542','#f46aff']
+const labels=[...PATCHES.map(p=>p.tag),'?','?','III','+','$','','','','KO','★','!']
+const tones=[...PATCHES.map(p=>p.color),'#26ffe6','#ff3641','#ff1a44','#ffe19b','#ffc028',colors.oil,colors.bomb,colors.spikes,'#ff1442','#ffd542',colors.pulse]
+const hazards=['oil','bomb','spikes'] as const
 const symbols=['➤','✹','≋','ϟ','+','★']
 function atlas(){
  const c=document.createElement('canvas')
@@ -29,19 +32,57 @@ function atlas(){
    g.fillStyle=col;g.textAlign='center';g.font='900 46px sans-serif'
    if(i<6)g.fillText(symbols[i],0,-1)
    g.font='900 '+(i<6?28:labels[i].length>1?36:68)+'px sans-serif'
-   if(i===14){
+   if(i===6||i===7){
+     g.translate(0,16)
+     g.scale(.78,.78)
+     g.translate(-48,-16)
+     g.lineWidth=6;g.strokeStyle=col;g.stroke(new Path2D(infinityPath))
+     g.lineWidth=1.5;g.strokeStyle='white';g.stroke(new Path2D(infinityPath))
+     g.font='900 53px sans-serif';g.fillText('?',48,2)
+   }else if(i>=11&&i<=13){
+     paintGlyph(g,hazards[i-11],64)
+   }else if(i===14){
      g.fillStyle='#fff';g.beginPath();g.arc(0,-9,24,0,Math.PI*2);g.fill();g.fillRect(-12,3,24,17)
      g.fillStyle='#160920'
      for(const x of [-10,10]){g.beginPath();g.arc(x,-8,7,0,Math.PI*2);g.fill()}
    }else g.fillText(labels[i],0,i<6?26:i===15?12:20)
    g.restore()
  }
+ // Banked road decals occupy cells 17–19. Keep them in the same depth-tested draw.
+ for(let j=0;j<3;j++){
+   g.save()
+   g.translate((1+j)*128+64,320)
+   g.strokeStyle=colors[hazards[j]];g.lineWidth=5
+   g.shadowColor=g.strokeStyle;g.shadowBlur=8
+   g.fillStyle=j===0?'#16091cfa':'#190f2aba'
+   g.beginPath()
+   for(let n=0;n<64;n++){
+     const a=n*Math.PI/32,r=j===0?51+5*Math.sin(a*6)+3*Math.cos(a*9):55
+     g.lineTo(r*Math.cos(a),r*Math.sin(a))
+   }
+   g.closePath();g.fill()
+   if(j!==0)g.setLineDash([16,8])
+   g.stroke()
+   if(j===2){
+     for(let n=-2;n<=2;n++){
+       g.save();g.translate(n*18,0);paintGlyph(g,'spikes',22);g.restore()
+     }
+   }else{
+     g.lineWidth=2;g.strokeStyle='#ffceb8'
+     g.beginPath();g.ellipse(0,0,39,34,-.4,.4,2.6);g.stroke()
+   }
+   g.restore()
+ }
+ const flare=g.createRadialGradient(576,320,0,576,320,60)
+ flare.addColorStop(0,'#fffeda');flare.addColorStop(.24,colors.bomb);flare.addColorStop(1,'#ff470000')
+ g.fillStyle=flare;g.fillRect(512,256,128,128)
  const map=new THREE.CanvasTexture(c)
  map.colorSpace=THREE.SRGBColorSpace
  return map
 }
 
 export function createLoot(scene:THREE.Scene){
+ const prefersReduced=matchMedia('(prefers-reduced-motion: reduce)')
  const max=240
  const geometry=new THREE.BufferGeometry()
  const pos=new THREE.BufferAttribute(new Float32Array(max*12),3).setUsage(THREE.DynamicDrawUsage)
@@ -54,12 +95,13 @@ export function createLoot(scene:THREE.Scene){
  mesh.frustumCulled=false;mesh.visible=false;mesh.renderOrder=3
  scene.add(mesh)
  const v=new THREE.Vector3(),right=new THREE.Vector3(),up=new THREE.Vector3()
+ const across=new THREE.Vector3(),along=new THREE.Vector3()
  let n=0
- function draw(i:number,x:number,y:number,z:number,size:number){
+ function draw(i:number,x:number,y:number,z:number,size:number,u=right,vAxis=up){
    if(n>=max*4)return
    for(let j=0;j<4;j++){
      const a=j===0||j===3?0:1,b=j>=2?1:0
-     v.set(x,y,z).addScaledVector(right,(a-.5)*size).addScaledVector(up,(b-.5)*size)
+     v.set(x,y,z).addScaledVector(u,(a-.5)*size).addScaledVector(vAxis,(b-.5)*size)
      pos.setXYZ(n,v.x,v.y,v.z)
      uv.setXY(n++, (i%8+.005+a*.99)/8,1-(Math.floor(i/8)+.995-b*.99)/4)
    }
@@ -69,26 +111,64 @@ export function createLoot(scene:THREE.Scene){
    clear(){mesh.visible=false},
    update(w:World,groups:THREE.Group[],camera:THREE.Camera,level:number){
      const m=w.mc,p=w.cars[m.player],t=w.track
+     const reduced=prefersReduced.matches||document.body.classList.contains('reduce')
+     const clock=reduced?0:w.time
      n=0
      right.set(1,0,0).applyQuaternion(camera.quaternion)
      up.set(0,1,0).applyQuaternion(camera.quaternion)
+     for(let row=0;row<PATCH_ROWS.length;row++){
+       const s=t.length*PATCH_ROWS[row], d=t.wrap(s-p.s)
+       const lap=p.lap+Number(s<p.s)
+       if(d>235||lap<0||lap>=t.def.laps||p.mc.form.visits[row]===lap)continue
+       for(let lane=0;lane<3;lane++){
+         t.frameInto(fr,s,PATCH_LANES[lane])
+         const i=rowPatch(row,lane,lap)
+         draw(i,fr.pos[0],fr.pos[1]+1.67+.11*Math.sin(clock*4+lane),fr.pos[2],3.05)
+       }
+     }
      for(const item of m.pickups){
        const d=t.wrap(item.s-p.s+11)-11
        if(d>(level>=2?160:240)||item.lap!==undefined&&item.lap>p.lap)continue
        const k=item.kind
+       if(k==='gate'&&p.mc.gateVisits[item.index]===p.lap&&d<=0)continue
        const i=k==='gate'?item.risk?7:6:k==='patch'?item.index:k==='crypt'?8:k==='part'?9:k==='scrap'?10:k==='oil'?11:k==='bomb'?12:13
        const size=i===6||i===7?3.9:i===11||i===13?2.6:i===8?2.7:1.8
-       const bounce=item.vs!==undefined&&item.age<.4?Math.sin(Math.PI*item.age/.4)*1.8:0
-       const h=(i===11||i===13?.54:size*.57)+Math.sin(w.time*5+i)*.115+bounce
-       t.frameInto(fr,item.s,item.x)
-       draw(i,fr.pos[0],fr.pos[1]+h,fr.pos[2],size*(i===8?1+.15*Math.sin(w.time*7):1))
+       const shell=k==='bomb'&&!!item.vs
+       // The local launch starts at the pocket. Compress only the visual
+       // overtake arc into the remaining fuse, arriving at the real detonation.
+       const transit=shell&&!reduced&&item.owner===p.id?pocketSendTime:0
+       if(item.age<transit)continue
+       const flight=shell?(item.age-transit)/(item.fuse!-transit):0
+       const travel=transit?22*(item.age/item.fuse!-flight):0
+       if(i>=11&&!shell){
+         t.frameInto(fr,item.s,item.x)
+         across.set(...fr.right);along.set(...fr.tangent)
+         const diameter=(k==='oil'?4.6:k==='bomb'?7:3.6)*(item.power??1)
+         draw(i+6,fr.pos[0],fr.pos[1]+.07,fr.pos[2],diameter,across,along)
+       }
+       if(shell&&!reduced){
+         const count=level>=2?3:7
+         for(let j=count;j>=1;j--){
+           const age=item.age-j*.075/count
+           if(age<transit)continue
+           const u=(age-transit)/(item.fuse!-transit)
+           const lag=transit?22*(age/item.fuse!-u):0
+           t.frameInto(fr,t.wrap(item.s-(item.age-age)*item.vs!-lag),item.x)
+           draw(20,fr.pos[0],fr.pos[1]+1+3.6*Math.sin(Math.PI*u),fr.pos[2],1.8-j/count*1.45)
+         }
+       }
+       const bounce=reduced?0:shell?3.6*Math.sin(Math.PI*flight):
+         k!=='bomb'&&item.vs!==undefined&&item.age<.4?Math.sin(Math.PI*item.age/.4)*1.8:0
+       const h=(i===11||i===13?.64:size*.57)+(reduced||shell?0:Math.sin(clock*5+i)*.115)+bounce
+       t.frameInto(fr,t.wrap(item.s-travel),item.x)
+       draw(i,fr.pos[0],fr.pos[1]+h,fr.pos[2],size*(i===8?1+.15*Math.sin(clock*7):1))
      }
      for(const c of w.cars){
        if(c===p||!groups[c.id].visible)continue
        const j=p.mc.nemesis===c.id?14:c.mc.boss||m.bounty===c.id?15:c.incoming?16:-1
        if(j<0)continue
        const {x,y,z}=groups[c.id].position
-       draw(j,x,y+2.97,z,1.28+.17*Math.sin(w.time*8))
+       draw(j,x,y+2.97,z,1.28+.17*Math.sin(clock*8))
      }
      mesh.visible=n>0
      if(n){pos.needsUpdate=uv.needsUpdate=true;geometry.setDrawRange(0,n*1.5)}

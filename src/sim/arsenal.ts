@@ -4,10 +4,20 @@ import { fwd } from './draft.ts'
 import { itemTarget, targetAhead } from './targeting.ts'
 import { active, addPatch, agePickup, collect, distance, fill, gapTo, has, signature, spill, vulnerable } from './patches.ts'
 import { blocked, hit, impulse, slow, stopBoost, tag, wreck } from './takedown.ts'
-import type { CarState, InputState, Pickup } from './types.ts'
+import type { CarState, InputState, Pickup, PowerCue, PowerId } from './types.ts'
 import type { World } from './world.ts'
 
 const SPIKE_RADIUS = 1.8
+const point = ({ s, x }: Pickup) => ({ s, x })
+type Launch = Extract<PowerCue, { phase: 'launch' }>
+
+// Only a real shield consumption emits a block. Immunity is silent.
+function guarded(w: World, victim: CarState, owner: number, id: PowerId): boolean {
+  const start = w.events.length
+  const stopped = blocked(w, victim, owner)
+  if (w.events.length > start) w.events[start].power = { phase: 'block', id }
+  return stopped
+}
 
 function place(w: World, c: CarState): number {
   const here = distance(w, c)
@@ -57,7 +67,8 @@ function gate(w: World, p: Pickup): void {
     if (m.queue.length >= m.stats!.slots) continue
     const id = drawItem(c, place(w, c), rng)
     m.queue.push(id)
-    w.events.push({ kind: 'pickup', a: c.id, text: ITEMS.find(i => i.id === id)!.name.toUpperCase() })
+    w.events.push({ kind: 'pickup', a: c.id, text: ITEMS.find(i => i.id === id)!.name.toUpperCase(),
+      power: { phase: 'pickup', id: id as PowerId, at: point(p), slot: m.queue.length - 1 } })
   }
 }
 
@@ -65,13 +76,15 @@ function delay(c: CarState, time: number): number {
   return c.mc.loadout.mods.includes('short-fuse') ? 0.75 * time : time
 }
 
-export function pulse(w: World, c: CarState, target = targetAhead(w, c, false), reflected = false): boolean {
+export function pulse(w: World, c: CarState, target = targetAhead(w, c, false), reflected = false, pocket = false): boolean {
   if (!target) return false
   target.incoming = delay(c, 0.75)
   target.pulseFrom = c.id
   target.pulseX = reflected ? target.x : c.x
   target.mc.reflected = reflected
-  w.events.push({ kind: 'pulse', a: c.id, b: target.id, text: reflected ? 'REFLECTED' : 'PHANTOM PULSE' })
+  w.events.push({ kind: 'pulse', a: c.id, b: target.id, text: reflected ? 'REFLECTED' : 'PHANTOM PULSE',
+    power: { phase: 'launch', id: 'pulse', mode: fwd(w.track, c, target) < 0 ? 'rear' : 'front',
+      source: reflected ? 'reflect' : pocket ? 'pocket' : 'free', duration: target.incoming } })
   return true
 }
 
@@ -80,18 +93,18 @@ function resolvePulse(w: World, c: CarState): void {
   c.pulseFrom = -1
   c.incoming = 0
   if (!vulnerable(c) || Math.abs(c.x - c.pulseX) > 1.8) {
-    w.events.push({ kind: 'dodge', a: c.id, b: from.id })
+    w.events.push({ kind: 'dodge', a: c.id, b: from.id, power: { phase: 'dodge', id: 'pulse' } })
     return
   }
   c.pulseImmune = 2
-  if (blocked(w, c, from.id)) {
+  if (guarded(w, c, from.id, 'pulse')) {
     if (!c.mc.reflected && vulnerable(from)) pulse(w, c, from, true)
     return
   }
   const power = from.mc.stats!.itemPower
   slow(w, c, 0.1 * power)
   hit(w, c, 15 * power, from)
-  w.events.push({ kind: 'hit', a: c.id, b: from.id, text: 'PULSE HIT' })
+  w.events.push({ kind: 'hit', a: c.id, b: from.id, text: 'PULSE HIT', power: { phase: 'hit', id: 'pulse' } })
 }
 
 function bomb(w: World, c: CarState, rear: boolean, offset = 0): void {
@@ -114,14 +127,16 @@ function use(w: World, c: CarState, input: InputState): boolean {
   const item = m.queue[0]
   const alt = !!input.altItem && !!ITEM_MODES[item]?.alt
   if (!input.useItem && !alt) return false
+  const launch = (id: PowerId, mode: Launch['mode'], duration?: number): Launch =>
+    ({ phase: 'launch', id, mode, source: 'pocket', duration })
   switch (item) {
     case 'nitro':
       impulse(c, 6 * power, 1.5 * power)
-      w.events.push({ kind: 'surge', a: c.id, text: 'NITRO SKULL' })
+      w.events.push({ kind: 'surge', a: c.id, text: 'NITRO SKULL', power: launch(item, 'self', 1.5 * power) })
       break
     case 'shield':
       c.guard = 3.5 * power
-      w.events.push({ kind: 'guard', a: c.id, text: 'WRAITH SHIELD' })
+      w.events.push({ kind: 'guard', a: c.id, text: 'WRAITH SHIELD', power: launch(item, 'self', c.guard) })
       break
     case 'oil':
     case 'spikes': {
@@ -129,29 +144,36 @@ function use(w: World, c: CarState, input: InputState): boolean {
       const spacing = alt ? 2 * SPIKE_RADIUS * power : 1.4
       const limit = w.track.def.halfWidth - 1 - spacing
       const center = alt ? Math.max(-limit - w.track.def.apronWidth, Math.min(limit, c.x)) : c.x
+      const start = w.mc.pickups.length
       for (let i = 0; i < (item === 'oil' ? 1 : 3); i++) {
         w.mc.pickups.push({ kind: item, index: i, owner: c.id, s: w.track.wrap(c.s - (alt ? 8 : 4 + 5 * i)),
           x: center + (i === 0 ? 0 : i === 1 ? -spacing : spacing), age: 0, ttl: 18 * power, power })
       }
+      w.events.push({ kind: 'item', a: c.id, power: { ...launch(item, alt ? 'wide' : 'rear'),
+        drops: w.mc.pickups.slice(start).map(point) } })
       break
     }
     case 'bomb': {
       const rear = alt || input.brake
+      const start = w.mc.pickups.length
       bomb(w, c, rear)
       if (m.soul === 'jack-lantern') { bomb(w, c, rear, -4); bomb(w, c, rear, 4) }
+      w.events.push({ kind: 'item', a: c.id, power: { ...launch(item, rear ? 'rear' : 'front', w.mc.pickups[start].fuse),
+        drops: w.mc.pickups.slice(start).map(point) } })
       break
     }
     case 'pulse':
     case 'hook': {
       const target = itemTarget(w, c, item, alt)
       if (!target) return false
-      if (item === 'pulse') return pulse(w, c, target)
-      if (blocked(w, target, c.id)) break
+      if (item === 'pulse') return pulse(w, c, target, false, true)
+      w.events.push({ kind: 'item', a: c.id, b: target.id, power: launch(item, alt ? 'rear' : 'front') })
+      if (guarded(w, target, c.id, item)) break
       if (alt) {
         stopBoost(target)
         slow(w, target, 0.12 * power)
         tag(w, target, c, true)
-        w.events.push({ kind: 'hit', a: target.id, b: c.id, text: 'REAR HOOK' })
+        w.events.push({ kind: 'hit', a: target.id, b: c.id, text: 'REAR HOOK', power: { phase: 'hit', id: item } })
         break
       }
       impulse(c, 8 * power, 1.5)
@@ -161,14 +183,20 @@ function use(w: World, c: CarState, input: InputState): boolean {
       target.mc.lastHit = c.id
       target.mc.wallWindow = 0.6
       hit(w, target, 10 * power, c)
-      w.events.push({ kind: 'hit', a: target.id, b: c.id, text: 'CHAIN HOOK' })
+      w.events.push({ kind: 'hit', a: target.id, b: c.id, text: 'CHAIN HOOK', power: { phase: 'hit', id: item } })
       break
     }
-    case 'magnet': m.magnet = 5 * power; break
-    case 'scythe': m.scythe = 4.5 * power; break
+    case 'magnet':
+      m.magnet = 5 * power
+      w.events.push({ kind: 'item', a: c.id, power: launch(item, 'self', m.magnet) })
+      break
+    case 'scythe':
+      m.scythe = 4.5 * power
+      w.events.push({ kind: 'item', a: c.id, power: launch(item, 'self', m.scythe) })
+      break
     case 'thunder':
       w.mc.thunder.push({ owner: c.id, delay: 1, power })
-      w.events.push({ kind: 'warning', a: c.id, text: 'MIDNIGHT THUNDER' })
+      w.events.push({ kind: 'warning', a: c.id, text: 'MIDNIGHT THUNDER', power: launch(item, 'sky', 1) })
       break
     default: return false
   }
@@ -200,11 +228,11 @@ export function itemsBeforeDrive(w: World, inputs: InputState[], dt: number): vo
     if ((strike.delay -= dt) > 1e-9) continue
     const from = w.cars[strike.owner]
     for (const c of w.cars) {
-      if (c === from || place(w, c) >= 8 || blocked(w, c, from.id)) continue
+      if (c === from || place(w, c) >= 8 || guarded(w, c, from.id, 'thunder')) continue
       slow(w, c, 0.18 * strike.power)
       tag(w, c, from, true)
       spill(w, c, 1)
-      w.events.push({ kind: 'hit', a: c.id, b: from.id, text: 'THUNDER' })
+      w.events.push({ kind: 'hit', a: c.id, b: from.id, text: 'THUNDER', power: { phase: 'hit', id: 'thunder' } })
     }
     from.mc.cap = Math.max(2, from.mc.cap)
     from.mc.tank = Math.max(2, from.mc.tank)
@@ -225,15 +253,24 @@ function trap(w: World, p: Pickup): boolean {
     if (d * d + (c.x - p.x) ** 2 > radius * radius) continue
     triggered = true
     if (p.kind === 'spikes') {
-      if (!blocked(w, c, owner.id)) {
+      if (!guarded(w, c, owner.id, 'spikes')) {
         slow(w, c, 0.2 * power)
         stopBoost(c)
         hit(w, c, 12 * power, owner)
-        w.events.push({ kind: 'hit', a: c.id, b: owner.id, text: 'SPIKES' })
+        w.events.push({ kind: 'hit', a: c.id, b: owner.id, text: 'SPIKES', power: { phase: 'hit', id: 'spikes' } })
       }
-    } else wreck(w, c, owner, bomb ? 'BOMB' : 'OIL', 30 * power)
+    } else {
+      const start = w.events.length
+      wreck(w, c, owner, bomb ? 'BOMB' : 'OIL', 30 * power)
+      for (let i = start; i < w.events.length; i++) {
+        const event = w.events[i]
+        if (event.kind === 'wreck' || event.kind === 'block')
+          event.power = { phase: event.kind === 'wreck' ? 'hit' : 'block', id: bomb ? 'bomb' : 'oil' }
+      }
+    }
     if (!bomb) break
   }
+  if (bomb && triggered) w.events.push({ kind: 'item', a: owner.id, power: { phase: 'detonate', id: 'bomb', at: point(p) } })
   return triggered
 }
 
@@ -248,6 +285,13 @@ export function pickupsAfterDrive(w: World, dt: number): void {
     if (p.kind === 'gate') { gate(w, p); continue }
     const expired = (p.ttl !== undefined && p.age >= p.ttl) || (p.lap !== undefined && p.lap < w.mc.lap)
     const hazard = p.kind === 'bomb' || p.kind === 'oil' || p.kind === 'spikes'
-    if (expired || (hazard ? trap(w, p) : collect(w, p))) list.splice(i, 1)
+    if (expired) { list.splice(i, 1); continue }
+    const start = w.events.length
+    if (!(hazard ? trap(w, p) : collect(w, p))) continue
+    if (!hazard && w.events.length > start) {
+      const collected = w.events[start]
+      if (w.cars[collected.a].mc.magnet > 0) collected.power = { phase: 'pull', id: 'magnet', at: point(p) }
+    }
+    list.splice(i, 1)
   }
 }

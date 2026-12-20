@@ -19,6 +19,7 @@ export type Audio = {
   setEnabled(on: boolean): void
   setMix(sfxVolume: number, musicVolume: number): void
   setMusic(slot: string, energy: number): void
+  discovery(pitch:number):void
   bindSave(save: SaveData): void
   readonly radio: ReturnType<typeof createRadio>
   suspend(): void
@@ -263,6 +264,10 @@ export function createAudio(opts: Opts = {}): Audio {
 
   return {
     radio, setMix, setEnabled, setMusic: radio.setMusic,
+    discovery(pitch){
+      if(!ctx||!enabled||!reserve(1,1))return
+      sweep(ctx,.17,pitch,pitch*(pitch<150?.6:1.52),1,'sine')
+    },
     bindSave(save) {
       setMix(save.settings.sfxVolume, save.settings.musicVolume)
       radio.bindSave(save)

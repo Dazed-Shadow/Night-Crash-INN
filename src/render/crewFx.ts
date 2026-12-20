@@ -1,10 +1,13 @@
 import * as THREE from 'three'
 import type { CarState } from '../sim/types.ts'
+import { createFormFx } from './formFx.ts'
 
-// One indexed batch for all exhaust, guard rings and incoming pulse markers.
+// One additive batch for exhaust, guard rings, lens glows and incoming pulse markers.
 // Points are in car space and follow the same banked, interpolated pose as the body.
 export function createCrewFx(scene:THREE.Scene){
-  const limit=16*210
+  const capacity=16
+  const forms=createFormFx(scene,pt,capacity)
+  const limit=capacity*210
   const positions=new THREE.BufferAttribute(new Float32Array(limit*12),3).setUsage(THREE.DynamicDrawUsage)
   const colors=new THREE.BufferAttribute(new Float32Array(limit*16),4).setUsage(THREE.DynamicDrawUsage)
   const geo=new THREE.BufferGeometry()
@@ -15,6 +18,7 @@ export function createCrewFx(scene:THREE.Scene){
   geo.setIndex(indices)
   const mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({
     vertexColors:true,transparent:true,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,
+    forceSinglePass:true,
   }))
   mesh.frustumCulled=false
   mesh.visible=false
@@ -82,13 +86,21 @@ export function createCrewFx(scene:THREE.Scene){
     }
   }
   return {
-    clear(){mesh.visible=false},
+    clear(){mesh.visible=false;forms.clear()},
+    dispose(){
+      forms.dispose()
+      mesh.removeFromParent()
+      mesh.material.dispose()
+      geo.dispose()
+    },
     update(cars:CarState[],groups:THREE.Group[],time:number, fog=false, level=0,bounty=-1){
+      forms.begin(time)
       n=0
       for(const c of cars){
         pose=groups[c.id]
         if(!pose.visible)continue
         const m=c.mc
+        forms.add(c,pose)
         if(!pose.userData.low?.visible || (fog && level < 3)){
           beam(-.68,fog?.66:.23);beam(.68,fog?.66:.23)
         }
@@ -121,6 +133,7 @@ export function createCrewFx(scene:THREE.Scene){
           jet(.63,length);jet(-.63,length)
         }
       }
+      forms.end()
       mesh.visible=n>0
       if(n>0){positions.needsUpdate=colors.needsUpdate=true;geo.setDrawRange(0,n*1.5)}
     },

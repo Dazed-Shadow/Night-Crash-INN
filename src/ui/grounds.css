@@ -1,0 +1,58 @@
+.grounds{--panel:#17112f;--rim:#726091;--h:max(51px,8.75vh);user-select:none;touch-action:none;color:#fff4dc}
+.g-field{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:linear-gradient(180deg,#10082480,transparent 16%,transparent 78%,#0e0618b3)}
+.g-mist{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 80% 64%,#7bc9f32b,transparent 24%),radial-gradient(ellipse at 13% 58%,#e768a32b,transparent 27%)}
+.grounds button{font:800 clamp(16px,2.7vh,25px)/1 var(--display);text-transform:uppercase;letter-spacing:.015em}
+.g-pin{position:absolute;transform:translate(-50%,-86%);padding:0;min-height:0;width:clamp(54px,13.5vh,126px);height:clamp(54px,12vh,122px);filter:drop-shadow(0 3px 2px #110919aa)}
+.grounds .g-pin:enabled:is(:hover,:active){transform:translate(-50%,-86%) scale(1.08);background:none}
+.g-pin:before{content:"";position:absolute;inset:-45%;z-index:-1;background:radial-gradient(#ffbf5daa,transparent 64%)}
+.g-pin.weapon:before{background:radial-gradient(#00fee6a1,transparent 64%)}
+.g-pin .trunk{width:90%;overflow:visible}
+.g-pin span{white-space:nowrap;position:absolute;bottom:103%;left:50%;transform:translateX(-50%) skewX(-6deg);background:#140e28eb;box-shadow:0 2px 0 #362749;border:1px solid #af8fd5;color:#fff2d1;padding:.28em .62em;border-radius:.24em;font:700 clamp(13px,2.45vh,20px) var(--display)}
+.g-pin.near span{background:var(--gold);border-color:#ffeba9;color:#191027}
+.g-pin b{display:grid;place-items:center;width:70%;margin:auto;aspect-ratio:1;border-radius:50%;background:#141125dc;border:2px solid #9dfff6;box-shadow:0 0 20px #27ccb5;color:var(--cyan);font-size:clamp(17px,4vh,32px)}
+.g-pin.done:before{display:none}
+.g-pin.done .lid{transform:translateY(-21px) rotate(-9deg);transform-origin:50% 50%}
+.g-pin.done .trunk{filter:grayscale(.65) brightness(.83)}
+.g-top,.g-controls,.g-walk,.g-actions,.g-stats,.g-stats span,.g-top button,.g-controls button,.g-panel header,.g-bays,.g-reward{display:flex;align-items:center}
+.g-top,.g-controls{position:absolute;left:0;right:0;gap:clamp(6px,1.1vw,20px);padding:0 var(--pad);height:var(--h)}
+.g-top{top:0;background:linear-gradient(#0d0923,#0d0923ed);border-bottom:1px solid #ae8cf463}
+.g-top h2{margin:0;font:italic 800 clamp(18px,min(3.4vw,3.9vh),42px)/.95 var(--display);text-transform:uppercase}
+.g-top small,.g-panel small{color:#f9b458;text-transform:uppercase;letter-spacing:.12em;font:700 clamp(10px,1.36vh,14px) var(--body);display:block}
+.grounds .g-stats{margin-left:auto;font:700 clamp(13px,2.45vh,24px) var(--body);gap:1.2vw;font-variant-numeric:tabular-nums}
+.g-stats span,.g-top button,.g-controls button{gap:.4em;justify-content:center}
+.g-stats .ico{width:1.4em;height:1.4em}
+.grounds [data-sound]{color:var(--cyan)}
+.grounds [data-gallery]{background:#35204d;border:1px solid #b884f0;color:#ecd0ff;padding:0 1.25vw;border-radius:7px;min-height:max(48px,6.1vh)}
+.g-controls{bottom:env(safe-area-inset-bottom);justify-content:space-between;background:linear-gradient(transparent,#0d0726d9);height:max(58px,14vh);pointer-events:none}
+.g-controls button,.g-panel button{pointer-events:auto;background:#160e2eea;border:1px solid #8262a2;border-radius:8px;padding:0 1.35em;min-height:max(48px,7.6vh)}
+.g-walk{gap:10px}
+.grounds [data-walk]{border-radius:50%;width:max(48px,8.7vh);height:max(48px,8.7vh);padding:0;touch-action:none;pointer-events:auto}
+.g-walk .ico{width:50%;height:50%}
+.grounds :is([data-search],.g-hot){background:linear-gradient(120deg,#ffe189,#ff983f);color:#1c0b24;border:1px solid #ffe8ac;font-style:italic;font-size:clamp(20px,3.8vh,40px);box-shadow:0 4px 0 #ae4834;min-width:clamp(116px,17vw,280px)}
+.grounds .g-hot:disabled{filter:saturate(.24);opacity:.63}
+.g-shade{position:absolute;inset:0;display:grid;place-items:center;background:#0905179e;padding:2vh var(--pad)}
+.g-panel{width:min(590px,84vw);max-height:94vh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:clamp(13px,3vh,32px);background:linear-gradient(140deg,#351840,#18132f 64%);border:1px solid var(--rim);border-top:4px solid #ffae4b;box-shadow:0 20px 94px #0008;color:#fff4e4;border-radius:10px}
+.g-panel header{justify-content:space-between;gap:1em;margin:0 0 2vh}
+.g-panel h3{margin:0;font:italic 800 clamp(26px,5.7vh,50px)/1.08 var(--display);text-transform:uppercase}
+.g-panel button{font-size:clamp(16px,2.8vh,25px);background:#25193b;padding:0 1.05em}
+.g-panel [data-dismiss]{align-self:flex-start;padding:0;line-height:1;font-size:28px}
+.g-panel p{color:#d2c4ec;margin:1.6vh 0;font-size:clamp(13px,1.94vh,18px);line-height:1.48}
+.g-actions{gap:10px;margin-top:2.6vh;justify-content:flex-end}
+.g-atlas{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.g-atlas button{text-align:left;display:flex;gap:1em;align-items:center;padding:.4em .65em}
+.g-atlas button b{color:#ffba71}
+.g-atlas small{color:#76eeda;letter-spacing:.02em;font-size:clamp(10px,1.25vh,13px)}
+.g-reward{padding:2vh 2vw;gap:1.5vw;background:#0f0a23aa;border-radius:8px;margin-top:1.5vh}
+.g-reward>:is(svg,canvas){width:clamp(67px,14vh,142px);height:auto;flex:none;color:var(--cyan);filter:drop-shadow(0 0 14px #36e5c749)}
+.g-reward p{margin:.5em 0 0}.g-reward strong{color:var(--cyan);font:700 clamp(18px,3vh,28px)/1 var(--display)}
+.g-reward.new{animation:g-get .42s ease-out}
+@keyframes g-get{from{transform:scale(.91);filter:brightness(3)}}
+.g-bays{gap:10px;font-size:clamp(22px,5vh,42px);color:#584772}.g-bays .lit{color:var(--cyan)}
+.g-meter{height:30px;background:#0c0921;border:1px solid #80739f;border-radius:16px;position:relative;margin:4vh 0}
+.g-meter i{position:absolute;left:34%;width:32%;inset-block:0;background:linear-gradient(90deg,#b47422,#ffbf52,#b47422)}
+.g-meter b{position:absolute;top:50%;width:30px;height:30px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 19px #36fff1;background:#2dfcec;transform:translate(-50%,-50%)}
+.g-spark{font-size:6vh;text-align:center}
+.g-panel:has(.g-atlas){width:min(690px,90vw)}
+@media(max-height:480px){.g-atlas{grid-template-columns:repeat(3,1fr)}.g-atlas button{gap:.5em}.g-panel:has(.g-atlas) p{font-size:12px}
+.g-panel:has(.g-atlas) header{margin-bottom:6px}.g-pin span{bottom:92%}.g-top{gap:4px}}
+@media(max-width:670px){.g-top h2{font-size:17px}.g-stats span{gap:1px}.g-top h2 small{font-size:9px}.g-top{padding:0 8px}.g-stats{gap:6px}.g-atlas button{font-size:14px}}

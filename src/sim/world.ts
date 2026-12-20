@@ -83,7 +83,7 @@ export function createWorld(track: Track, cars: CarState[], seed = 0, config?: R
           m.queue[0]=kit[(c.id+(seed>>>0))%kit.length]
           if(m.queue[0]!=='nitro'&&m.queue[0]!=='shield')ai[c.id].useAt=5+(c.id*7%16)*.48
         }
-        m.loadout = { ...m.loadout, mode: config.mode, mods: config.mods, heat: config.heat, items: config.items,
+        m.loadout = { ...m.loadout, mode: config.mode, mods: config.mods, heat: config.heat, items: config.items, cupClears:config.cupClears,
           driverId: c.look.driverId ?? '', chassisId: c.look.chassisId ?? 'classic-stock' }
         m.pace *= mc.pace
       }

@@ -1,6 +1,6 @@
 # Night Crash Inn · The inn
 
-**DEC-032 · Design direction only.** The creator wants a cozy base that grows over time, inspired by the base building in Pit Ball. The ideas below are proposals for testing. None is playable yet.
+**Playable locally** · Choose Night Inn on the lobby poster to visit the Haunted Grounds. The [playtest](../docs/playtest/haunted-grounds.md) covers the first walk, garage and return to racing. DEC-037 and DEC-038 turn the earlier DEC-032 direction into a playable space. The four decoration ideas remain optional.
 
 | ID | Space | What the player does | What changes on return | Status |
 |---|---|---|---|---|
@@ -8,8 +8,11 @@
 | INN-02 | Front desk | Hang a souvenir key tag from a favorite speedway on a wooden rack. | A glance at the rack recalls a best finish and the car number that earned it. | Idea |
 | INN-03 | Radio nook | Set a favorite After Hours theme on a tabletop radio. | An optional quiet mix greets the player in the lobby. | Idea |
 | INN-04 | Breakfast booth | Frame a local result beside a driver portrait and place it on the wall. | The family can see which personal best to chase next. | Idea |
+| INN-05 | Haunted Grounds | Walk to the well, catch wisps and find eight caches with gear and track weapons. | Your last landmark, discoveries and Embers survive a reload. Each race result refreshes the well. | Built locally |
+| INN-06 | Motor Lodge | Spend Scrap after discoveries and finishes to expand the garage. | Two bays grow to six over five levels. Existing Studio builds remain available. | Built locally |
+| INN-07 | Gallery | Design, equip, light and photograph a car. | Each saved bay retains paint, graphics, lettering and decal. Wide and square PNGs can be shared independently of saves. | Built locally |
 
-## First experiment · Leave a light on
+## Future decoration idea · Leave a light on
 
 After one race, offer a single optional porch change. Preview the light on the player's own car. Let the driver skip straight to another race. Close the game, return the following day and check whether the player notices the light and wants to earn a second piece.
 

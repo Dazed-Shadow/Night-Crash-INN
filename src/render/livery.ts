@@ -89,6 +89,37 @@ function motif(g:CanvasRenderingContext2D,s:StudioLoadout){
     for(let j=2;j<v.length;j+=2)g.lineTo(v[j],v[j+1])
     g.stroke()
   }
+  // Garage vinyls occupy the same tiles as the stock number kit. They don't
+  // replace, grant or modify the equipped Studio pattern in the saved preset.
+  switch(s.graphic){
+    case 'Bare': return
+    case 'Outrun':
+      dot(dark,256,126,191)
+      for(let i=0;i<9;i++){
+        const y=12+i*23,w=185+45*Math.sin(i*.4)
+        polygon(i<4?t:c,256-w,y,256+w,y,256+w-18,y+20-i,256-w-18,y+20-i)
+      }
+      return
+    case 'Razor':
+      for(let i=0;i<4;i++){
+        const x=i*154
+        polygon(dark,x-73,235,x+75,84,x+14,99,x+167,-12,x+72,75,x+141,58)
+        polygon(i%2?t:c,x-65,222,x+60,92,x+8,102,x+153,-4,x+51,81,x+115,70)
+      }
+      return
+    case 'Pulse':
+      for(const w of [40,22,7])line(w===40?dark:w===22?c:t,w,0,94,64,94,105,36,128,154,162,94,
+        356,94,382,144,432,18,441,94,512,94)
+      return
+    case 'Vortex':
+      for(let i=0;i<19;i++){
+        const a=i*Math.PI/9.5
+        g.save();g.translate(256,108);g.rotate(a)
+        g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(161,-135,320,-21)
+        g.quadraticCurveTo(147,-79,0,0);g.fillStyle=[c,dark,t][i%3];g.fill();g.restore()
+      }
+      return
+  }
   switch(s.pattern){
     case 'hellfire-flames':
       for(let i=0;i<7;i++)for(const inset of [0,1]){
@@ -179,6 +210,30 @@ function motif(g:CanvasRenderingContext2D,s:StudioLoadout){
   }
 }
 
+// Two inks per die-cut badge. Also used by the Garage picker.
+export const badges:Record<string,[string,string]>={
+  Vamp:['M-47 -25 Q-24 -26 -8 -8 L-6 -21 0 -15 6 -21 8 -8 Q24 -26 47 -25 Q31 -17 34 0 Q16 -7 14 13 Q6 9 0 30 Q-6 9 -14 13 Q-16 -7 -34 0 Q-31 -17 -47 -25Z',
+    'M-9 -6 L-2 -3 -3 2Z M9 -6 L2 -3 3 2Z'],
+  Oracle:['M-45 0 Q0 -50 45 0 Q0 50 -45 0Z M-18 -27 L0 -43 18 -27 0 -32Z M-18 27 L0 43 18 27 0 32Z',
+    'M0 -17 A17 17 0 1 0 0 17 A17 17 0 1 0 0 -17Z M0 -13 L-5 0 0 13 5 0Z'],
+  Revenant:['M-33 33 V-9 A33 33 0 0 1 33 -9 V33 L18 21 8 39 -4 26 -17 38 -22 22Z',
+    'M-26 -14 L-5 -6 Q-21 12 -26 -14Z M26 -14 L5 -6 Q21 12 26 -14Z M-5 15 Q0 -7 5 15Z'],
+  Voltage:['M6 -42 H35 L9 -7 H32 L-31 44 -10 7 H-34Z','M-36 -18 H-16 L-24 -9 H-44Z M17 18 H38 L29 27 H7Z'],
+  Widow:['M-12 -2 L-32 -23 -19 -39 -24 -23 0 -7 24 -23 19 -39 32 -23 12 -2 39 -16 46 6 36 -7 12 5 39 13 36 35 33 17 13 12 A15 20 0 1 1 -13 12 L-33 17 -36 35 -39 13 -12 5 -36 -7 -46 6 -39 -16Z M0 -24 A10 10 0 1 1 0 -4 A10 10 0 1 1 0 -24Z',
+    'M-9 8 H9 L-7 28 H7Z'],
+}
+function badge(g:CanvasRenderingContext2D,s:StudioLoadout,x:number,y:number,scale:number){
+  if(!Object.hasOwn(badges,s.decal))return
+  const [silhouette,detail]=badges[s.decal]
+  g.save();g.translate(x,y);g.scale(scale,scale)
+  const p=new Path2D(silhouette)
+  g.lineJoin='round';g.strokeStyle=white;g.lineWidth=12;g.stroke(p)
+  g.strokeStyle=dark;g.lineWidth=8;g.stroke(p)
+  g.fillStyle=s.accent;g.fill(p)
+  g.fillStyle=dark;g.fill(new Path2D(detail),'evenodd')
+  g.restore()
+}
+
 // Door, hood/deck and grille occupy disjoint rectangles in one texture.
 export function drawLivery(look:CarStudioConfig,size=256,damage=0):HTMLCanvasElement{
   const s=carStudio(look)
@@ -219,14 +274,16 @@ export function drawLivery(look:CarStudioConfig,size=256,damage=0):HTMLCanvasEle
       }
     }
   }
+  badge(g,s,414,101,1.48)
   numberMark(g,s,252,99,156)
   tag(255,222,52,377)
   g.restore()
-  if(s.pattern!=='classic-diagonal'){
+  if(s.graphic||s.pattern!=='classic-diagonal'){
     g.save();g.beginPath();g.rect(2,258,251,251);g.clip()
     g.translate(0,256);g.scale(.5,1);g.globalAlpha=.84;motif(g,s);g.restore()
   }
-  numberMark(g,s,128,359,131)
+  if(Object.hasOwn(badges,s.decal))badge(g,s,128,354,1.93)
+  else numberMark(g,s,128,359,131)
   if(s.sponsor){g.fillStyle=dark;g.fillRect(4,446,248,57);tag(128,475,45,228)}
   g.fillStyle=dark;g.fillRect(258,321,253,127)
   tag(385,383,61,234)

@@ -1,18 +1,18 @@
 # Night Crash Inn — Audio ledger
 
-**2026-12-20** · After Hours Radio · 14 live synth themes · 98 cues · No real recordings supplied
+**2026-12-20** · After Hours Radio · 14 live synth themes · 98 synth cues · 26 embedded [Treblo recordings](treblo.md)
 
-## Synth catalog
+## Lean edition and emergency fallback catalog
 
 | ID | Slot | Title | BPM | Scene | Source | Review |
 |---|---|---|---|---|---|---|
 | synth-menu | menu | Dead Air Drive-In | 100 | Main hub | synth | Listening pending |
-| synth-garage | garage | Graveyard Shift | 108 | Studio, Chop Shop and Blood Moon | synth | Listening pending |
-| synth-pit-road | pit_road | Midnight Service | 96 | Pit Road between Circuit heats | synth | Listening pending |
+| synth-garage | garage | Graveyard Shift | 108 | Night Inn fallback | synth | Listening pending |
+| synth-pit-road | pit_road | Midnight Service | 96 | Library and queue only | synth | Listening pending |
 | synth-brawl | brawl | Bumper Harvest | 138 | Library and queue only | synth | Listening pending |
-| synth-showdown | showdown | Last Lane Standing | 146 | Showdown twist without an active boss | synth | Listening pending |
-| synth-boss | boss | King of the Wrecks | 144 | Circuit boss or active Boss Ambush | synth | Listening pending |
-| synth-victory | victory | Checkered Dawn | 122 | Results at any finishing position | synth | Listening pending |
+| synth-showdown | showdown | Last Lane Standing | 146 | Library and queue only | synth | Listening pending |
+| synth-boss | boss | King of the Wrecks | 144 | Library and queue only | synth | Listening pending |
+| synth-victory | victory | Checkered Dawn | 122 | Library and queue only | synth | Listening pending |
 | synth-track-daytona | track_daytona | Deadlight 500 | 128 | Daytona Deadlight | synth | Listening pending |
 | synth-track-vegas | track_vegas | Snake Eyes | 134 | Vegas Phantom 400 | synth | Listening pending |
 | synth-track-talladega | track_talladega | The Long Blacktop | 132 | Talladega Tombstone | synth | Listening pending |
@@ -23,12 +23,17 @@
 
 The first table is the CSV import list. [Synth scores](../src/audio/synth.ts) follow the [slot list](../src/audio/manifest.ts) in order. Use **ID** for a specific track and **Slot** for its scene binding. Keep the underscores in slot names.
 
+## Treblo edition
+
+The 26 supplied WAV files remain untouched under `assets/creator/`. [Preparation](../scripts/prepare-treblo.mjs) writes 48 kHz stereo MP3s at 128 kbps and a validated manifest in `assets/after-hours/`. The local cue sheet in `reports/music/treblo.csv` lists estimated tempos, durations and assignments. The recordings span about 65 minutes. DEC-043 approves the encoded recordings in the single After Hours HTML. The master recordings, separate local pack, reports and web distribution stay outside public commits. Fresh checkouts restore the encoded files before development or builds.
+
+Choose **Play Treblo** to queue 25 full songs ahead of other saved picks. The reward cue is available separately. A complete pack replaces the first synth catalog, including older saved picks mapped to the corresponding recording. The table above remains the fallback for lean builds.
+
 ## What Game Default plays
 
-The [game](../src/main.ts) selects 13 of the 14 slots automatically. Both Brawl and Circuit start with the [venue](../src/data/tracks.ts) theme. Adding a recording to `brawl` makes it available in the library and queue. To change the opening music at Daytona, bind the recording to `track_daytona`.
+Start with the menu song. New race entries select the venue slot for Brawl or Circuit. Entering Night Inn from the hub selects the Grounds theme. The gallery, Studio, Pit Road, Showdown, boss, boost, final lap, results and return to the hub keep playing the current song. Other recordings remain available in the library and queue.
 
-- The hub, Studio, Chop Shop, Blood Moon and Pit Road use energy 1. Every results screen uses `victory` at energy 2.
-- During a race, `boss` takes priority over `showdown`, which takes priority over the venue. Countdown uses energy 1. Normal green-flag racing uses 2. A boss, a Showdown twist, the final lap or burning boost with overdrive raises it to 3.
+- Title changes crossfade over 2.5 seconds. The previous deck keeps playing while the next recording decodes. Same-song requests preserve the playhead. Short clips use a shorter overlap.
 - Each synth cue lasts 32 beats, or `1920 / BPM` seconds. The [radio](../src/audio/radio.ts) cycles through cues 1 and 2 at energy 1, cues 3, 4 and 6 at energy 2, and cues 5 and 7 at energy 3. Shorter cue sheets use the nearest available energy.
 
 **Custom Playlist** plays queued tracks in order. **Hybrid** alternates scene music with the queue. Both follow the scene when the queue has no playable entries. The extra import slot `playlist` keeps a track available for manual selection without assigning it to a game scene.

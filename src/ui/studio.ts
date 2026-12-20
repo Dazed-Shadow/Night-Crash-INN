@@ -201,8 +201,11 @@ export function showStudio(root:HTMLElement,save:SaveData,callbacks:Callbacks):(
     const b=document.createElement('button')
     b.className='st-part'
     b.dataset.part=p.id
-    b.setAttribute('aria-pressed',String(draft[p.slot]===p.value))
-    const state=owned?(save.loadout.studio[p.slot]===p.value?'Equipped':'Owned'):
+    const layer=save.garage[save.loadout.activePreset]
+    const custom=p.slot==='pattern'?layer?.graphic:
+      p.slot==='primary'||p.slot==='secondary'||p.slot==='accent'?layer?.[p.slot]:undefined
+    b.setAttribute('aria-pressed',String(draft[p.slot]===p.value&&(!custom||draft[p.slot]!==save.loadout.studio[p.slot])))
+    const state=owned?(!custom&&save.loadout.studio[p.slot]===p.value?'Equipped':'Owned'):
       ready?'Claim & equip':p.goal?(reward?p.goal.label:'Milestone'):p.route==='crypt'?'Crypt drop':price(p)
     const title=color&&!reward?p.name.slice(0,-bySlot(p.slot).label.length-1):p.name
     b.innerHTML=`${color?'<i></i>':''}<span>${title}<small>${state}</small></span>`

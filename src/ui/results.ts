@@ -10,14 +10,16 @@ export function showResults(root:HTMLElement,r:Race,payout:ReturnType<typeof set
  root.hidden=false
  root.className='finish drawer'
  const circuit=r.world.cars[r.playerId].mc.loadout.mode==='circuit'
+ const {form,patchCount}=r.world.cars[r.playerId].mc
  root.innerHTML=`<div class="finish-board">
  <div class="prize">
    <small>${r.world.track.def.name}${twist?' · '+twist:''}</small>
    <h2>${result.completed?'P'+result.position:'Out'}</h2>
    <strong>${payout.message}</strong>
    <div>${result.takedowns} takedowns · ${result.score.toLocaleString()} pts</div>
+   <div>${patchCount} chips · ${form.uses?form.uses+' shifts · '+form.last:form.bank===4?'Transform ready · tap or T':form.bank+' / 4 to transform'}</div>
    <div class="star-goal"><b>${'★'.repeat(stars)+'☆'.repeat(3-stars)}</b> ${stars===3?'Track mastered':stars>=2?'Win to earn the final star':stars===0?'Finish to earn a star':SKILL_LABELS[r.world.track.def.id]}${!circuit&&record?' · New best!':''}</div>
-   <div class="payout">${icon('scrap')} +${payout.scrap} &nbsp; ${icon('skull')} +${payout.screams}${payout.trophies?' &nbsp; '+icon('trophy')+' +'+payout.trophies:''}</div>
+   <div class="payout">${icon('scrap')} +${payout.scrap} &nbsp; ${icon('skull')} +${payout.screams}${payout.trophies?' &nbsp; '+icon('trophy')+' +'+payout.trophies:''}${payout.embers?' &nbsp; <span style="color:#ffac66">+'+payout.embers+' Ember'+(payout.embers===1?'':'s')+'</span>':''}</div>
    <div class="actions"><button class="btn" data-home>Menu</button><button class="btn primary" data-again>${pit?'Pit Road':circuit?'New run':'Race again'} ›</button></div>
  </div>
  <ol></ol></div>`

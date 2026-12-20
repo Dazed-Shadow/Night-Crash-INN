@@ -32,11 +32,17 @@ import { settingsOpen, showSettings } from './ui/settings.ts'
 import { showMeta } from './ui/meta.ts'
 import { showRadio } from './ui/radio.ts'
 import { showStudio } from './ui/studio.ts'
+import { showGrounds } from './ui/grounds.ts'
+import { showArrival } from './ui/arrival.ts'
+import { predictForm } from './data/forms.ts'
+import { showGallery } from './ui/gallery.ts'
+import { garageStudio } from './render/galleryStyle.ts'
 import { CIRCUIT_LAPS } from './meta/brawl.ts'
 import { startRun, settle, CUTOFFS, makeConfig } from './meta/run.ts'
 import { grantUnlocks, salvage } from './meta/economy.ts'
 
-type Phase='hub'|'countdown'|'green'|'results'|'pit'|'shop'|'heat'|'studio'
+type Phase='hub'|'countdown'|'green'|'results'|'pit'|'shop'|'heat'|'studio'|'grounds'|'gallery'|'loading'
+let grounds:ReturnType<typeof showGrounds>|undefined
 type Mode=RaceConfig['mode']
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 const canvas=el<HTMLCanvasElement>('track')
@@ -123,7 +129,7 @@ function removeCar(car:THREE.Group){car.removeFromParent();disposeCar(car)}
 function preview(studio=save.loadout.studio,turn=1,helmet=false,index=save.stop,revving=false){
   const onStage=phase==='hub'||phase==='heat'||phase==='shop'
   if(!onStage)changeTrack(index)
-  const look=appearance(save,studio)
+  const look=appearance(save,garageStudio(save,studio))
   if(phase==='pit'&&save.activeRun)look.chassisId=save.activeRun.chassisId
   const damage=phase==='pit'&&save.activeRun?1-save.activeRun.hull:0
   const key=JSON.stringify([look,damage,index])
@@ -208,18 +214,45 @@ const openSettings=()=>showSettings(()=>save.settings,settings,input.requestTilt
 function openHub(){
   clearScreen();phase='hub'
   orbit=1
-  audio.setMusic('menu',1)
-  closeScreen=showTour(screen,save,{preview:()=>preview(),start,studio:openStudio,settings:openSettings,meta:openMeta,nowPlaying:()=>audio.radio.title,subscribe:audio.radio.subscribe,radio:openRadio,toast:ov.toast,restored})
+  closeScreen=showTour(screen,save,{preview:()=>preview(),start,studio:openStudio,grounds:openGrounds,settings:openSettings,meta:openMeta,nowPlaying:()=>audio.radio.title,subscribe:audio.radio.subscribe,radio:openRadio,toast:ov.toast,restored})
 }
-function openStudio(){
+let arrival:((now:number)=>void)|undefined
+function enter(slot:string,place:string,label:string,ready:()=>void){
+  if(arrival)return
+  clearScreen()
+  phase='loading'
+  const complete=showArrival(place,label)
+  audio.setMusic(slot,slot==='grounds'?1:2)
+  arrival=now=>{
+    if(!complete(now))return
+    arrival=undefined
+    input.cancel()
+    ready()
+  }
+}
+function openGrounds(){
+  if(phase==='hub'){
+    enter('grounds','Haunted Grounds','Night Inn',mountGrounds)
+    return
+  }
+  mountGrounds()
+}
+function mountGrounds(){
+  clearScreen();phase='grounds'
+  grounds=showGrounds(screen,save,kit.renderer,{back:openHub,gallery:openGallery,toast:ov.toast,radio:openRadio,note:audio.discovery})
+  closeScreen=()=>{grounds?.dispose();grounds=undefined}
+}
+function openGallery(){
+  clearScreen();phase='gallery';screen.hidden=false
+  closeScreen=showGallery(screen,save,save.grounds.level,{back:openGrounds,studio:()=>openStudio(openGallery),toast:ov.toast})
+}
+function openStudio(back:()=>void=openHub){
   clearScreen();phase='studio'
   screen.hidden=false
-  audio.setMusic('garage',1)
-  closeScreen=showStudio(screen,save,{back:openHub,toast:ov.toast,preview})
+  closeScreen=showStudio(screen,save,{back,toast:ov.toast,preview})
 }
 function openMeta(page:'shop'|'heat'|'pit',scope:Mode){
   clearScreen();phase=page
-  audio.setMusic(page==='pit'?'pit_road':'garage',1)
   preview(save.loadout.studio,1,false,page==='pit'?TOUR.findIndex(t=>t.id===save.activeRun!.trackId):save.stop)
   closeScreen=showMeta(screen,save,page,scope,{back:openHub,start:()=>start(scope),toast:ov.toast})
 }
@@ -232,8 +265,12 @@ function start(next:Mode){
     if(!save.activeRun)startRun(save)
     if(save.activeRun!.inPit){openMeta('pit','circuit');return}
   }
-  clearScreen()
-  changeTrack(mode==='circuit'?TOUR.findIndex(t=>t.id===save.activeRun!.trackId):save.stop)
+  const index=mode==='circuit'?TOUR.findIndex(t=>t.id===save.activeRun!.trackId):save.stop
+  const label=mode==='brawl'?'Midnight Brawl':'Cursed Circuit · Heat '+save.activeRun!.heat
+  enter('track_'+TOUR[index].id,TOUR[index].venue,label,()=>mountRace(index))
+}
+function mountRace(index:number){
+  changeTrack(index)
   const config=makeConfig(save,mode)
   seed=mode==='circuit'?save.activeRun!.seed:crypto.getRandomValues(new Uint32Array(1))[0]
   const laps=mode==='brawl'?venue.track.laps:CIRCUIT_LAPS[config.heat]
@@ -241,7 +278,6 @@ function start(next:Mode){
   look.chassisId=config.chassisId;look.driverId=config.driverId
   race=createRace({track:{...venue.track,laps},seed,playerGrid:12,playerLook:look,config})
   phase='countdown'
-  audio.setMusic('track_'+venue.id,1)
   groups=race.world.cars.map(c=>{
     const g=buildCar(c.look,c.id===race.playerId)
     kit.scene.add(g)
@@ -269,7 +305,6 @@ function finish(){
   const pit=mode==='circuit'&&!!save.activeRun
   hud.hide();count.hide();touch.hidden=true;input.cancel()
   audio.setEngine(0,0,false);audio.setScrape(false)
-  audio.setMusic('victory',2)
   if(!writeSave(save))ov.toast('Progress will last for this session only')
   closeScreen=showResults(screen,race,payout,pit,save.records.trackBests[venue.id]?.stars??0,best,openHub,()=>start(mode))
 }
@@ -308,7 +343,10 @@ function render(alpha:number){
   const ms=lastDraw?now-lastDraw:0
   lastDraw=now
   const dt=ms>0&&ms<250?ms/1000:1/60
+  if(arrival){arrival(now);return}
   if(!playing()){
+    if(phase==='grounds'){grounds?.draw(now);return}
+    if(phase==='gallery')return
     if(phase!=='results')showroom(dt,now)
     return
   }
@@ -342,11 +380,7 @@ function render(alpha:number){
   loot.update(w,groups,cam,level)
   fx.onEvents(events,w.cars,c.id)
   audio.onEvents(events,c.id,w.cars,track)
-  if(frames%6===0){
-    audio.setMusic(w.mc.boss>=0?'boss':w.mc.twist?'showdown':'track_'+venue.id,
-      phase==='countdown'?1:w.mc.twist||w.mc.boss>=0||m.overdrive&&m.burning||m.finalLap?3:2)
-    hud.update(race)
-  }
+  if(frames%6===0)hud.update(race)
   audio.setEngine(motorRevs(c.v/track.def.topSpeed),c.draft,true)
   audio.setScrape(c.onWall,c.v>14?c.tireSlip:0)
   events.length=0
@@ -437,6 +471,10 @@ registerDebug('state',()=>({
     speed:player().v,mph:Math.round(player().v*2.23694),spin:player().spin,countdown:race.countdown,
     wheel:player().steering,yaw:player().yaw,lateral:player().vx,roll:player().roll,
     kicks:player().mc.kicks,charge:player().charge,boost:player().boost,tank:player().mc.tank,shunt:player().mc.shuntCooldown,
+    patches:player().mc.patches,bank:player().mc.form.bank,form:player().mc.form.active?.def.id,
+    formLeft:player().mc.form.left,variant:player().mc.form.active?.variant,formUses:player().mc.form.uses,
+    forecast:predictForm(player().mc.patches,player().mc.loadout.cupClears,player().mc.form.chips),
+    cpuForms:race.world.cars.reduce((n,c)=>n+(c===player()?0:c.mc.form.uses),0),
     item:player().mc.queue[0],pickups:race.world.mc.pickups.length,twist:race.world.mc.twist,event:race.world.mc.event,
     takedowns:player().mc.takedowns,score:player().mc.score,hull:player().mc.hull,soul:player().mc.soul
   }:{})
@@ -450,10 +488,15 @@ if(testing){
     c.mc.ghost=2;c.chargeSpent=c.onWall=c.onApron=false
     snapPrev()
   })
-  registerDebug('simulate',(seconds:number)=>{
+  registerDebug('simulate',(seconds:number,shift=true,seek=false)=>{
     for(let i=0;i<seconds*120&&playing();i++){
       const c=player(), tick=Math.round(race.world.time*120)+1
-      race.step(1/120,{steer:Math.max(-1,Math.min(1,(-3-c.x)*.8-c.vx*.14)),brake:false,throttle:1,useItem:tick%60===0,boost:tick%360<100})
+      // The Circuit test drives to the speed and boost rows with normal inputs.
+      const fraction=c.s/race.world.track.length
+      const pair=fraction<.32?0:fraction<.9?1:2
+      const line=(3-((Math.max(0,c.lap)+pair)%3))%3
+      const aim=seek?(line-1)*4.6:-3
+      race.step(1/120,{steer:Math.max(-1,Math.min(1,(aim-c.x)*.8-c.vx*.14)),brake:false,throttle:1,useItem:tick%60===0,boost:tick%360<100,transform:shift&&tick%60===0})
       if(race.phase==='finished')finish()
       else if(race.phase==='green')phase='green'
     }

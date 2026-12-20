@@ -62,7 +62,7 @@ export function showRadio(root: HTMLElement, save: SaveData, audio: ReturnType<t
         </div>
         <div class="ah-list" role="group" aria-label="Track list"></div>
         <div class="ah-message" role="status"></div>
-        <button type="button" class="ah-import">Import Folder</button>
+        <div class="ah-sources"><button type="button" class="ah-import">Import Folder</button></div>
         <input type="file" hidden multiple webkitdirectory>
       </div>
     </div>`
@@ -71,6 +71,10 @@ export function showRadio(root: HTMLElement, save: SaveData, audio: ReturnType<t
   const play = get('button.ah-play')
   const folder = get<HTMLInputElement>('input[type=file]')
   const importButton = get<HTMLButtonElement>('.ah-import')
+  const mixAll = document.createElement('button')
+  mixAll.type='button'
+  mixAll.className='ah-mix-all'
+  mixAll.textContent='Play Treblo'
   const status = get('.ah-message')
   const list = get('.ah-list')
   let queueOnly = false
@@ -137,6 +141,7 @@ export function showRadio(root: HTMLElement, save: SaveData, audio: ReturnType<t
 
   let lastLibrary: typeof radio.library | undefined, lastQueue: string[] | undefined
   function refresh() {
+    if(radio.library.some(t=>t.id.startsWith('treblo-'))&&!mixAll.isConnected)importButton.before(mixAll)
     if (lastLibrary !== radio.library || lastQueue !== radio.queue) {
       const old = document.activeElement
       const i = Array.from(list.querySelectorAll('button')).indexOf(old as HTMLButtonElement)
@@ -230,6 +235,18 @@ export function showRadio(root: HTMLElement, save: SaveData, audio: ReturnType<t
     slider.onchange = persist
   })
   importButton.onclick = () => folder.click()
+  mixAll.onclick = () => {
+    const songs=radio.library.filter(t=>t.id.startsWith('treblo-')&&t.id!=='treblo-reward-earned-sfx')
+    if(!songs.length)return
+    save.radioQueue=[...new Set([...songs.map(s=>s.id),...radio.queue])]
+    tab(true)
+    notice='Treblo · '+songs.length+' songs. Previous picks follow.'
+    radio.setQueue(save.radioQueue)
+    settings.radioMode='playlist'
+    radio.setMode('playlist')
+    listen()
+    persist()
+  }
   folder.onchange = async () => {
     if (!folder.files?.length) return
     importButton.disabled = true

@@ -95,6 +95,42 @@ test('scene, playlist and hybrid transport handle missing IDs, changing scenes a
   assert(r.playing)
 })
 
+test('a complete pack retires the stock synth catalog and remaps old queues by slot', async t => {
+  const pack = THEMES.map(theme => ({ ...theme, id: 'treblo-' + theme.slot, file: theme.slot + '.mp3' }))
+  const custom = { ...song, id: 'custom-daytona' }
+  const inn = { ...song, id: 'treblo-pattern-recognition', slot: 'playlist' }
+  const tracks = [custom, ...pack, inn]
+  const doc = { getElementById: id => id === 'after-hours-manifest' ? { textContent: JSON.stringify({ tracks }) } : null }
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'document')
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: doc })
+  t.after(() => previous ? Object.defineProperty(globalThis, 'document', previous) : delete globalThis.document)
+  const r = createRadio()
+  const profile = {
+    radioQueue: ['synth-track-daytona', 'missing', custom.id, 'treblo-track_daytona', 'synth-menu'],
+    settings: { radioMode: 'playlist' },
+  }
+  r.bindSave(profile)
+  await r.ready
+  assert.deepEqual(r.library.map(t => t.id), tracks.map(t => t.id))
+  assert.deepEqual(r.queue, ['treblo-track_daytona', 'missing', custom.id, 'treblo-menu'])
+  assert.deepEqual(profile.radioQueue, r.queue)
+  assert.equal(r.selectedId, 'treblo-track_daytona')
+  r.next()
+  assert.equal(r.selectedId, custom.id)
+  r.setMusic('grounds', 1)
+  assert.equal(r.selectedId, custom.id)
+  r.setMode('default')
+  assert.equal(r.selectedId, inn.id)
+  r.setMusic('track_daytona', 2)
+  assert.equal(r.selectedId, custom.id)
+  r.select('synth-menu')
+  assert.equal(r.selectedId, custom.id)
+  r.setQueue(THEMES.map(t => t.id))
+  assert.deepEqual(r.queue, pack.map(t => t.id))
+  r.bindSave({ radioQueue: ['synth-boss'], settings: { radioMode: 'playlist' } })
+  assert.equal(r.selectedId, 'treblo-boss')
+})
+
 test('hosted asset lookup URL-encodes paths and falls back on bad data or offline protocols', async t => {
   const restore = (key, value) => {
     const previous = Object.getOwnPropertyDescriptor(globalThis, key)

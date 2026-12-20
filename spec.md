@@ -10,13 +10,21 @@ Pick a number, driver, chassis and starting power. Draft through a pack of sixte
 - **Cursed Circuit** carries damage, upgrades and choices through five heats. The cut moves from 12 to 9, 6 and 4 before the boss. A Pit Road checkpoint supports shorter sessions.
 - **Driving** uses partial steering, tire slip, body roll, weight and turn charge. A glancing hit, a square bumper hit and a counter-shunt have different outcomes. Ten items fit a two-slot rack. Pulse, Hook, Bomb and Spikes have alternate actions.
 - **Identity** carries across the visible cockpit, Studio and a reactive portrait in the lower left. The left timing tower shows the pack and item threats. The [game registry](_ledgers/nci-game-ledger.md) lists unlocks, abilities and track rules.
-- **After Hours** supplies fourteen synth themes offline. Imported music remains on the device. The [audio ledger](_ledgers/audio-ledger.md) covers recording and cue requirements.
+- **Night Inn** opens the Haunted Grounds and garage. The player walks their customized driver past ten landmarks. Eight caches offer four Studio finds and four track weapons. The Wisp Well timing challenge and race results pay Embers. Discoveries, finishes and Scrap fund five garage levels. Players can design a car per bay, race it and export a poster.
+- **Item feedback** connects each gate to an infinity pocket, then the car and affected rivals. Distinct shapes, directions and impact effects identify all ten items. The simulation supplies actual hit, block and dodge outcomes.
+- **After Hours** supplies fourteen synth themes offline in the lean edition. The full game uses 26 embedded Treblo recordings. Race entry and a visit to Night Inn each select music under the 2.5-second title card. Pit Road, Studio, Garage, boss fights, results and the lobby preserve playback. The [audio ledger](_ledgers/audio-ledger.md) covers recording and cue requirements.
+
+## Stat transformations
+
+Four three-lane rows per lap offer a personal choice to every car. Loose pickups remain competitive. Four earned chips fill a bank. Additional chips replace the oldest, so a driver can hold a charge for a different recipe. The bank scores each unlocked pair by the number of matching chips plus one per matched pair. Held stats score the same way to settle ties, followed by guide order. At least one of each held stat and three combined stacks trigger the variant.
+
+Tap the form, press T or click the right stick to commit for ten seconds. Car geometry, handling or combat ability, a drawback and the race HUD change together. The bank pauses while stats keep growing. CPUs choose when to deploy using road position, threats, health or a timeout. Four base recipes are available from the start. The first three Cursed Circuit clears add Tempest, Warden and Eclipse for both modes. Existing Crypt legends remain separate. See [iteration notes](docs/playtest/transformations.md).
 
 ## What comes home
 
 The current save includes progress, Studio choices, records and the active Circuit checkpoint. The new title preserves the old storage keys and writes the same lean game at both filenames. The [save instructions](README.md#saves-and-music) explain backups.
 
-The creator wants to build a cozy inn over time. The [inn ledger](_ledgers/inn-ledger.md) proposes a first experiment. Construction, shared ghosts, weekly standings and a hosted family edition remain open. The [plan](PLAN.md) tracks the distinction between local checks, real-device tests and release.
+The profile also stores discoveries, Embers, the last landmark, Wisp Well eligibility, garage level and per-bay designs. Existing profiles start with the inn porch and keep their Studio presets. Extra room decorations, shared ghosts, weekly standings and hosting remain open. The [inn ledger](_ledgers/inn-ledger.md) records the first playable spaces and the [plan](PLAN.md) tracks the next playtests.
 
 ## Design history
 

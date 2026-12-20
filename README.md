@@ -2,13 +2,19 @@
 
 A father and son wanted to challenge each other on the speedway between visits. Night Crash Inn grew from that idea into a stock-car racer with haunted ovals, a customizable garage and a five-heat run against a boss.
 
-Open **Night Crash Inn.html** in a WebGL 2 browser. The whole game, seven speedways, fonts and 14 live synth themes work offline. Rotate a phone to landscape. Tap a menu control to unlock sound.
+**[Download the full game with music](https://github.com/Dazed-Shadow/Night-Crash-INN/raw/refs/heads/main/Night%20Crash%20Inn%20-%20After%20Hours.html)** and open the saved HTML in a WebGL 2 browser. Rotate a phone to landscape and tap a menu control to unlock sound. This single file includes all 26 Treblo recordings and plays offline.
+
+Tap the waveform for After Hours Radio. Game Default switches music when entering a race or visiting Night Inn, with a 2.5-second crossfade under the loading artwork. Other screens keep the current song. **Play Treblo** queues the 25 songs. The reward cue is available separately. Custom Playlist and Hybrid still follow your queue.
+
+For a smaller download, **Night Crash Inn.html** and **RACE TIME.html** include all seven speedways, both race modes, the Grounds and the garage. They use the earlier synth score when no recordings are available.
+
+To keep progress in an existing file, open it and use **After Hours → Import Folder** with `assets/after-hours`. To change files, export your save from the helmet menu in the old file, then import it in the new one.
 
 Returning from **RACE TIME.html**? Both files contain the same game. Open the old filename first and use the helmet menu to export your save. Browsers can keep separate storage for different file paths. If the new filename opens a fresh profile, import your backup there and reimport any local music folder.
 
 ## Project desk
 
-Start with the [current spec](spec.md) and [plan](PLAN.md). The [decision log](_ledgers/decision-log.md) explains earlier choices. The [backlog](_ledgers/backlog.md) lists open work and how to verify it. The [game registry](_ledgers/nci-game-ledger.md), [audio catalog](_ledgers/audio-ledger.md) and [listening queue](_ledgers/after-hours-reviews.md) track what is in the build. The [inn ledger](_ledgers/inn-ledger.md) holds proposals for a future home between races.
+Start with the [current spec](spec.md) and [plan](PLAN.md). The [decision log](_ledgers/decision-log.md) explains earlier choices. The [backlog](_ledgers/backlog.md) lists open work and how to verify it. The [game registry](_ledgers/nci-game-ledger.md), [transformation chart](_ledgers/forms.md), [Treblo catalog](_ledgers/treblo.md) and [listening queue](_ledgers/after-hours-reviews.md) track what is in the build. The [inn ledger](_ledgers/inn-ledger.md) covers the Grounds, garage and ideas for future rooms.
 
 See the [local verification record](docs/playtest/night-crash-inn.md) and [Notion handoff](_ledgers/README.md). The project is playable locally without GitHub, hosting or Notion.
 
@@ -19,6 +25,32 @@ See the [local verification record](docs/playtest/night-crash-inn.md) and [Notio
 3. Try **Bristol Blood Bowl** for close combat. A successful takedown fills your tank and adds a boost segment, up to four. If you spin, steer your wreck into another car. Recovering from zero hull this way steals that rival’s power for the rest of the race or until your next hull break.
 4. **Cursed Circuit** is a five-heat run. Finish in the top 12, 9, 6 and 4, then beat or wreck the boss. At Pit Road, spend bolts on repairs, take a perk and choose a pact when offered. Checkpoints preserve the current heat and pit choices. Returning mid-heat starts that heat again.
 5. For a family challenge, tap the **Brawl Track** name under the car, choose **Pure Arcade**, then pick the same speedway on both devices. Pure Arcade switches off permanent stat ranks and starting bonuses. For even odds, match the driver, chassis, unlocked items and Blood Moon settings too. Each race rolls its own event and showdown. Compare the points on your results screens. The helmet menu’s **Speedway records** shows all-time local bests across races. Runs are local, with no account, ghost exchange or server.
+
+## First walk through Night Inn’s Haunted Grounds
+
+1. Tap the purple **Night Inn** poster. Search the porch trunk and equip the free mask. Walk with the arrows or WASD. Tap a landmark or pick one on **Map** to walk there automatically. On a keyboard use M for the map and E to search.
+2. Visit **Wisp Well**. Catch three wisps in the gold band to earn two Embers. Try **Scrap Yard** next. Spend 75 Scrap and one Ember on **Magnet Vortex**, then choose **Start with this** to take it into either race mode.
+3. A finish, a successful track skill and three takedowns can earn up to three Embers in a race or Circuit heat. The well refills after each result. Explore all eight caches. If you own a prize already, its discovery is free.
+4. Stop at **Motor Lodge** to build your garage from two bays to six. The first expansion costs 75 Scrap after one find. Open **Garage → Design**, paint your car, choose a graphic and decal, then **Save & equip**. A Circuit in progress retains its original driver and chassis. Selecting a Studio paint or livery replaces that part of your design.
+5. Open **Photo**, drag to compose the shot, pick lighting, a backdrop and a print style, then download a wide or square PNG. Look over any custom text on your car before sharing the image.
+
+## Transform in traffic
+
+Steer through the colored chips. Four pickups light the transformation control above Brake. Tap it, press **T** or click the right stick to transform for ten seconds. Hold the charge to change the recipe. A new pickup replaces the oldest banked chip. The meter rests while transformed, and you keep earning stats. Rivals follow the same rules.
+
+**Try the inside lane at the first two rows.** Speed and Boost favor Comet. Get a third stack across those two stats with at least one of each and the variant becomes Supernova. Comet turns wider in return for speed. Supernova ignites free boost and takes extra damage.
+
+| Bank combination | Base | Variant | Required Circuit cups |
+| --- | --- | --- | --- |
+| Speed + Boost | Comet | Supernova | 0 |
+| Shunt + Armor | Bastion | Juggernaut | 0 |
+| Grip + Speed | Specter | Mirage | 0 |
+| Luck + Grip | Oracle | Hex | 0 |
+| Boost + Shunt | Tempest | Thunderhead | 1 |
+| Armor + Luck | Warden | Revenant | 2 |
+| Speed + Shunt | Eclipse | Totality | 3 |
+
+Open **Field Guide → Forms** to compare skills and penalties. Clear a cup by beating the final boss of Cursed Circuit. Existing clears count. Three Crypt parts still unlock a separate legendary ride in that race.
 
 ## Driving
 
@@ -31,6 +63,7 @@ See the [local verification record](docs/playtest/night-crash-inn.md) and [Notio
 | Use item | Tap the item | E | RB or B |
 | Alternate fire | Tap the action beside the item | X | Click the left stick |
 | Swap items | Tap the small rear item | R or Tab | — |
+| Transform | Tap the ready form | T | Click the right stick |
 | Camera | Camera icon | C | Select |
 | Pause | Pause icon | P or Esc | Start |
 
@@ -41,6 +74,8 @@ Auto-throttle starts on. For manual throttle, hold W, the up arrow or RT. F togg
 **Use the bumpers.** A light tap from behind pushes the car ahead. A hard square shunt can spin a rival or knock it into the wall. A glancing hit lets you rub doors and keep moving. To counter a shunt, time your own slam toward the attacker or raise a Shield.
 
 ## Read the pack and use your power-ups
+
+Watch the symbol fly from a gate into the glowing infinity pocket. Tap to send it back to your car. Follow the effect to the target to see a hit, dodge or block. Rear fire has a separate direction cue. Reduced motion keeps the outcome visible with less movement.
 
 Tap your position in the top left to toggle all 16 places. The compact tower keeps the leader and nearby rivals visible. Each colored symbol shows that driver's held item. The empty item button points to the next gate and shows its distance.
 
@@ -78,8 +113,11 @@ Use Node 26, npm and a local installation of Chrome.
 - `npm test` runs the deterministic simulation, controls, storage, progression, rendering and audio tests.
 - `npm run build` type-checks and writes the web build in `dist/` plus the portable HTML. The lean file must stay below 4,500,000 bytes.
 - `npm run verify` exercises the built file offline in Chrome. It writes screenshots to `reports/`. Run it without other GPU-heavy tasks for representative frame rates.
+- `npm run soundtrack` prepares local MP3s from the original 26 WAVs in `assets/creator/` using FFmpeg with libmp3lame. Set `FFMPEG_PATH` if necessary. Run only with that creator pack, since this replaces the generated pack.
+- `npm run verify:forms` checks activation, rival forms and expiration on touch and keyboard.
+- `npm run verify:inn` checks the After Hours build with the creator pack, a timed Wisp Well run, garage design, PNG download, grid weapon, radio and save reload.
 - `npm run ledgers` validates the Markdown tables and exports a local snapshot to `reports/Notion/`.
 
-For an embedded soundtrack, place the manifest at `assets/after-hours/tracks.manifest.json` alongside its recordings and rebuild. The [design document](docs/superpowers/specs/2026-12-20-race-time-midnight-circuit-design.md) gives the seven-cue schema and slot names in section 8. The builder adds **Night Crash Inn - After Hours.html** only when the manifest exists. The radio verification uses temporary generated recordings, separate from the actual game files.
+The full edition is the repository’s single copy of the encoded music. A fresh checkout restores the pack to `assets/after-hours/` before `npm run dev` or `npm run build`. The restore script reads the embedded manifest and audio without running the HTML and preserves an existing pack. Keep WAV masters and personal imports local. Review the full build before publishing after any soundtrack edit.
 
 The simulation advances at 120 Hz. The browser suite uses real-time input plus accelerated ticks for classification and the five-heat run. A verification-only corner setup isolates the brake timing check. Performance samples run in real time for 30 seconds per viewport.

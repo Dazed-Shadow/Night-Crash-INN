@@ -1,5 +1,6 @@
 import type { Personality } from '../data/drivers.ts'
 import type { CarStats } from './modulators.ts'
+import type { FormState } from '../data/forms.ts'
 
 export type RaceConfig = {
   mode: 'brawl' | 'circuit'
@@ -19,6 +20,7 @@ export type RaceConfig = {
   garageLoaded?: boolean
   autoBoost?: boolean
   gridItem?: string
+  cupClears?: number
 }
 
 export type HeatResult = {
@@ -34,6 +36,7 @@ export type InputState = {
   useItem?: boolean
   altItem?: boolean
   shunt?: boolean
+  transform?: boolean
   boost?: boolean
   swap?: boolean
   cancelled?: boolean
@@ -54,6 +57,7 @@ export type Pickup = {
 }
 
 export type Combat = {
+  form: FormState
   loadout: RaceConfig
   stats: CarStats | null
   personality: Personality
@@ -156,12 +160,26 @@ export type CarState = {
   mc: Combat
 }
 
+export type PowerId = 'nitro' | 'shield' | 'pulse' | 'oil' | 'bomb' | 'hook' | 'magnet' | 'spikes' | 'scythe' | 'thunder'
+export type PowerPoint = Pick<Pickup, 's' | 'x'>
+// Launches use a = caster, b = lock. Outcomes use a = recipient, b = caster.
+// Snapshot coordinates rather than retaining mutable pickups across ticks.
+export type PowerCue =
+  | { phase: 'pickup'; id: PowerId; at: PowerPoint; slot: number }
+  | { phase: 'launch'; id: PowerId; mode: 'front' | 'rear' | 'wide' | 'self' | 'sky'
+      source: 'pocket' | 'reflect' | 'free'; duration?: number; drops?: PowerPoint[] }
+  | { phase: 'hit' | 'block' | 'dodge'; id: PowerId }
+  | { phase: 'detonate'; id: 'bomb'; at: PowerPoint }
+  | { phase: 'pull'; id: 'magnet'; at: PowerPoint }
+
 export type SimEvent = {
   kind: 'nearMiss' | 'sideswipe' | 'crash' | 'bumpDraft' | 'slingshot' | 'wall'
     | 'pickup' | 'surge' | 'guard' | 'pulse' | 'hit' | 'block' | 'dodge' | 'kick' | 'clean'
-    | 'takedown' | 'shunt' | 'patch' | 'wreck' | 'soul' | 'warning'
+    | 'takedown' | 'shunt' | 'patch' | 'wreck' | 'soul' | 'warning' | 'item' | 'form'
+  patchIndex?: number
   a: number
   b?: number
+  power?: PowerCue
   tier?: 1 | 2
   text?: string
 }

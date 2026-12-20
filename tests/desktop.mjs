@@ -13,6 +13,7 @@ await offline(1366,768,async({p,click,phase,state,shot,info,flag})=>{
     await p.keyboard.press('p')
     assert.equal(await p.locator('#card .panel').count(),1)
     await click('#card button:text-is("Restart")')
+    await phase('countdown')
     assert.deepEqual(await info(),baseline)
   }
   console.log('5 restarts stable',baseline)

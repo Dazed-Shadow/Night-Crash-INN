@@ -10,11 +10,15 @@ const documents = {
   '_ledgers/backlog.md': ['backlog'],
   '_ledgers/nci-game-ledger.md': ['speedways', 'modes', 'drivers', 'chassis', 'items'],
   '_ledgers/audio-ledger.md': ['audio'],
+  '_ledgers/treblo.md': ['soundtrack'],
+  '_ledgers/forms.md': ['forms'],
   '_ledgers/after-hours-reviews.md': ['reviews'],
   '_ledgers/inn-ledger.md': ['inn'],
   'spec.md': [],
   'README.md': [],
   'docs/playtest/night-crash-inn.md': [],
+  'docs/playtest/haunted-grounds.md': [],
+  'docs/playtest/transformations.md': [],
   '_ledgers/README.md': [],
 }
 

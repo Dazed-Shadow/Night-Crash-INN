@@ -10,6 +10,7 @@ import type { SaveData } from '../core/storage.ts'
 import { purchase } from '../meta/economy.ts'
 import { brand, poster, title, icon } from './art.ts'
 import { itemGlyph } from './raceTower.ts'
+import { formGuide, cupProgress } from './formGuide.ts'
 
 type Mode='brawl'|'circuit'
 export type HomeActions={
@@ -20,6 +21,7 @@ export type HomeActions={
  nowPlaying:()=>string
  subscribe:(refresh:()=>void)=>()=>void
  studio:()=>void
+ grounds:()=>void
  meta:(name:'shop'|'heat',mode:Mode)=>void
  toast:(msg:string)=>void
  restored:()=>void
@@ -68,6 +70,23 @@ export function showTour(root:HTMLElement,s:SaveData,a:HomeActions){
       ${poster(true)}<span class="copy"><small><i></i>${run?'HEAT '+run.heat+' / 5':'5 HEATS'}</small><strong>CURSED<br>CIRCUIT</strong>
       <span class="go">${run?(run.inPit?'PIT ROAD':'RESUME RUN'):'START RUN'} ${icon('next')}</span></span>
     </button>
+    <button class="bill inn" data-grounds aria-label="Night Inn · Haunted Grounds and Garage">
+      <svg viewBox="0 0 220 128" class="poster" aria-hidden="true">
+        <path d="M5 42L214 5L202 24L77 44ZM8 109L219 44V87Z" fill="#ffacd7" opacity=".52"/>
+        <circle cx="127" cy="62" r="69" fill="#190c32"/><circle cx="127" cy="62" r="65" fill="#ffdfaa"/>
+        <path d="M63 84H192L145 55L190 42L92 48L62 60L114 68Z" fill="#ffb473"/>
+        <g fill="#180e30" stroke="#180e30" stroke-linejoin="round" stroke-width="2">
+          <path d="M9 128L44 90L44 99L69 89L69 64L59 67L83 32L99 63L92 61V83L104 77V47L96 52L124 5L147 50L140 46V76L156 67V57L149 62L173 23L193 62L184 58V92L219 123L219 137H2Z"/>
+          <path d="M20 52L40 54L47 60L61 49L49 66L39 63ZM151 13L157 16L164 11L158 21ZM197 75L205 80L216 70L206 87Z"/>
+        </g>
+        <path fill="#7d44ad" d="M83 35L83 61L96 64ZM123 11L126 42L144 47ZM172 31L174 53L188 57ZM148 65L130 55L126 80L107 83L131 62Z"/>
+        <path fill="#ffad5e" d="M77 65H84V74H77ZM111 46H117V55H111ZM126 45H132V54H126ZM161 59H166V72H161ZM172 59H177V72H172Z"/>
+        <path fill="#d996ff" d="M47 119L115 79L152 92L167 78L212 119L148 100L113 93Z"/>
+        <path d="M98 116L106 98L124 105L140 98L148 116L124 123Z" fill="#ffcc87"/>
+      </svg>
+      <span class="copy"><small><i></i>EXPLORE</small><strong>NIGHT INN</strong>
+      <span class="go">GROUNDS + GARAGE ${icon('next')}</span></span>
+    </button>
   </div>
   <div class="trackSelect">
     <button data-prev aria-label="Previous speedway">${icon('back')}</button>
@@ -92,7 +111,8 @@ export function showTour(root:HTMLElement,s:SaveData,a:HomeActions){
   click('[data-tracks]',()=>panelSetup('brawl'))
   click('[data-prev]',()=>cycle(-1))
   click('[data-next]',()=>cycle(1))
-  click('[data-studio]',a.studio)
+  click('[data-studio]',()=>a.studio())
+  click('[data-grounds]',a.grounds)
   click('[data-shop]',()=>a.meta('shop','brawl'))
   click('[data-heat]',()=>a.meta('heat','brawl'))
   click('[data-guide]',guide)
@@ -175,11 +195,13 @@ export function showTour(root:HTMLElement,s:SaveData,a:HomeActions){
    })
  }
  function gridChoice(){
-   return `<div class="grid-weapon"><label>Starting power-up
+   return `<button class="btn fc-open" data-forms>${cupProgress(s.records.circuitsCleared)}</button>
+    <div class="grid-weapon"><label>Starting power-up
      <select data-grid-item>${ITEMS.filter(d=>d.id!=='thunder'&&s.unlocks.items.includes(d.id)).map(d=>`<option value="${d.id}">${d.name}</option>`).join('')}</select>
      </label><div><i></i><span></span></div></div>`
  }
- function wireGridChoice(){
+ function wireGridChoice(back:()=>void){
+   click('[data-forms]',()=>sheet('Transformations',formGuide(s.records.circuitsCleared),back))
    const selection=get<HTMLSelectElement>('[data-grid-item]')
    const describe=()=>{
      const item=ITEMS.find(d=>d.id===selection.value)!
@@ -202,7 +224,7 @@ export function showTour(root:HTMLElement,s:SaveData,a:HomeActions){
    ${gridChoice()}
    <button class="btn primary full" data-launch>${circuit?'Start Heat 1':'Race '+TOUR[s.stop].venue} ›</button>
    ${circuit?'':`<div class="picks">${TOUR.map((t,i)=>`<button class="${i===s.stop?'chosen':''}" data-stop="${i}"><b>${t.venue}</b><span>${t.event} · ${t.theme}</span><small>${stars(s.records.trackBests[t.id]?.stars)} &nbsp; ${t.track.laps} LAPS · ${SKILL_LABELS[t.id]}</small></button>`).join('')}</div>`}`)
-   wireGridChoice()
+   wireGridChoice(()=>panelSetup(mode))
    click('[data-change]',()=>choose('driver',()=>panelSetup(mode)))
    click('[data-risk]',()=>a.meta('heat',mode))
    click('[data-launch]',()=>go(mode))
@@ -219,11 +241,11 @@ export function showTour(root:HTMLElement,s:SaveData,a:HomeActions){
    <p><b>Shunt</b> · Steer at a rival and tap Brake or Q. Drive them into the wall to grow your boost tank. A takedown refills every segment. Tap Boost or hold Shift to burn it.</p>
    <p><b>Corner charge</b> · Hold Brake or Space through a bend. Release as the bar fills for an exit kick. A long hold slows the car.</p>
    <p><b>Aftertouch</b> · Steer your wreck into a rival to recover. If your hull broke, that hit also steals their power until the next break.</p>
-   <p>Collect glowing stat chips from wrecks. Grab three red Crypt parts to transform. Earn stars by finishing, meeting a speedway goal and winning.</p>
+   <p>Pick a lane in each stat row. Four chips bank a transformation. Tap the lit form or press T when ready. Three red Crypt parts still grant a separate legendary ride.</p>
    <h3>Cursed arsenal</h3><p>Hit a ? gate to refill. Tap the item or press E. For a rear attack or a wide spike row, tap the adjacent action or press X. A target number means you have a lock. Tap the spare or press R to swap. Thunder comes from gates in P11–16. Blood Draft replaces a starting Shield with Nitro.</p>
    ${ITEMS.map(d=>`<p class="arsenal-row">${itemGlyph(d.id)} <b style="color:${d.color}">${d.name}</b> · ${d.description}</p>`).join('')}
    <h3>Gamepad</h3><p>Stick or D-pad to steer · A to brake · X to shunt · Y to boost · B for item · Left stick click for alternate · Select for camera · Start to pause.</p>`)
-   wireGridChoice()
+   wireGridChoice(guide)
  }
  window.addEventListener('keydown',e=>{
    if(e.defaultPrevented||e.repeat||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement||root.inert||document.querySelector('#settings-card'))return

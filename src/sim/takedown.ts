@@ -135,7 +135,8 @@ export function wreck(w: World, victim: CarState, from: CarState | undefined, ca
   victim.spin = player ? ((m.breakdown ? 1.8 : 1.2) + m.stats!.wreckExtra) * m.stats!.wreckMult : 1.2
   m.aftertouch = player ? victim.spin : 0
   m.respawn = player ? 0 : 2.5
-  w.events.push({ kind: 'wreck', a: victim.id, b: from?.id, text: m.breakdown ? 'HULL BREAK' : 'WRECK' })
+  w.events.push({ kind: 'wreck', a: victim.id, b: from?.id, text: m.breakdown ? 'HULL BREAK' : 'WRECK',
+    ...(cause==='SCYTHE' ? {power:{phase:'hit' as const,id:'scythe' as const}} : {}) })
   if (from) {
     tag(w, victim, from, true)
     reward(w, from, victim, cause)

@@ -7,6 +7,7 @@ import { TUNING as T } from './tuning.ts'
 import { active, fill, has, signature, spill } from './patches.ts'
 import { itemsBeforeDrive, pickupsAfterDrive, pulse } from './arsenal.ts'
 import { impulse, shockwave, tickCombat } from './takedown.ts'
+import { collectRows, tickForm } from './forms.ts'
 
 export const gateS = (track: Track): number => track.length * 0.52
 
@@ -105,7 +106,10 @@ export function beforeDrive(w: World, inputs: InputState[], dt: number): void {
   }
   // Apply all inputs before resolving impacts, so even a last-tick guard works.
   if (w.mc.config) {
-    for (const c of w.cars) tickCombat(w, c, inputs[c.id], dt)
+    for (const c of w.cars) {
+      tickCombat(w, c, inputs[c.id], dt)
+      tickForm(w,c,inputs[c.id],dt)
+    }
     itemsBeforeDrive(w, inputs, dt)
     return
   }
@@ -138,7 +142,10 @@ function drawItem(w: World, c: CarState): CrewItem {
 
 export function afterDrive(w: World): void {
   const gate = gateS(w.track)
-  if (w.mc.config) pickupsAfterDrive(w, w.dt)
+  if (w.mc.config) {
+    collectRows(w)
+    pickupsAfterDrive(w,w.dt)
+  }
   else for (const c of w.cars) {
     if (c.lap <= c.gateLap || c.s < gate || w.prevDistance[c.id] >= c.lap * w.track.length + gate) continue
     c.gateLap = c.lap

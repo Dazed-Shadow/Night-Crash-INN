@@ -7,6 +7,8 @@ import { PERKS, resolveRack } from '../data/perks.ts'
 import { grantCrypt } from '../data/studio.ts'
 import type { HeatResult, RaceConfig } from '../sim/types.ts'
 import { grantUnlocks, starMultiplier } from './economy.ts'
+import { raceEmbers } from './grounds.ts'
+import { FORMS } from '../data/forms.ts'
 
 type Mode = RaceConfig['mode']
 export const CUTOFFS = [12, 9, 6, 4]
@@ -49,6 +51,7 @@ export function makeConfig(save: SaveData, mode: Mode): RaceConfig {
   const bosses = DRIVERS.filter(d => d.id !== driverId)
   return {
     mode, driverId, chassisId: run?.chassisId ?? save.loadout.chassisId, ranks, gridItem:save.settings.gridItem,
+    cupClears:save.records.circuitsCleared,
     mods: run ? [...run.mods] : selectedMods(save, mode), heat: run?.heat ?? (mode === 'brawl' ? 0 : 1),
     perks: run ? [...run.perks] : [], pact: run?.pact ?? '', patches: run ? [...run.patches] : zeroPatches(),
     items: [...save.unlocks.items], hull: run?.hull ?? 1, spare: run?.spare ?? false,
@@ -189,7 +192,7 @@ function record(save: SaveData, mode: Mode, trackId: string, result: HeatResult,
 export function settle(save: SaveData, mode: Mode, trackId: string, result: HeatResult) {
   const run = mode === 'circuit' ? save.activeRun : null
   if (mode === 'circuit' && (!run || run.trackId !== trackId || run.inPit)) {
-    return { scrap: 0, screams: 0, trophies: 0, message: 'No active heat', qualified: false }
+    return { scrap: 0, screams: 0, trophies: 0, embers:0, message: 'No active heat', qualified: false }
   }
   const config = makeConfig(save, mode)
   const blood = bloodHeat(config.mods, mode)
@@ -204,6 +207,8 @@ export function settle(save: SaveData, mode: Mode, trackId: string, result: Heat
   const multiplier = starMultiplier(save) * (1 + 0.2 * blood) * pactBonus
 
   record(save, mode, trackId, result, blood)
+  const embers=raceEmbers(result.completed,result.skill,result.takedowns)
+  save.grounds.embers=Math.min(999999,save.grounds.embers+embers)
   // The simulator pays Scrap Collector on contact. Only the finish bonus belongs here.
   const koValue = 10
   let bonus = (result.completed ? 75 + (16 - result.position) * 5 : 30)
@@ -233,6 +238,8 @@ export function settle(save: SaveData, mode: Mode, trackId: string, result: Heat
         bonus += 450
         screams += 80
         message = 'Midnight Feature won'
+        const earned=FORMS.find(f=>f.cup===save.records.circuitsCleared)
+        if(earned)message+=' · '+earned.name+' unlocked'
       } else {
         const why = !result.completed ? 'Wrecked out' : finale ? 'Boss escaped' : 'Missed Top ' + CUTOFFS[run.heat - 1]
         message = `${why} · ${Math.round(keep * 100)}% salvaged`
@@ -263,5 +270,5 @@ export function settle(save: SaveData, mode: Mode, trackId: string, result: Heat
     if (drop) message += ' · ' + drop + (extras > 0 ? ` +${extras} more` : '')
   }
   writeSave(save)
-  return { scrap, screams, trophies, message, qualified }
+  return { scrap, screams, trophies, embers, message, qualified }
 }

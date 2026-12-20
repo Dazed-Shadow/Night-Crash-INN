@@ -9,10 +9,14 @@ December 20, 2026 · The next playtest is a first drive on a real phone. Can Dad
 | NCI-03 | Midnight Circuit | Built locally | Haunted speedways, Brawl, Circuit, progression and radio | [Design](docs/superpowers/specs/2026-12-20-race-time-midnight-circuit-design.md) | Compare active and passive driving in G2 |
 | NCI-04 | Driving review | Playtest due | Handling, contact, alt fire, timing tower and reactive driver | [Driving checks](docs/playtest/midnight-circuit.md) | Record G1 and G3 on a real handset |
 | NCI-05 | Night Crash Inn | Verified locally | New title and sign, compatible entry file, backups, GIF names and ledger structure | [Verification](docs/playtest/night-crash-inn.md) | Test an existing family save across filenames |
-| NCI-06 | The inn | Discovery | Try one lasting change to the space between races | [Inn ledger](_ledgers/inn-ledger.md) | Decide whether a porch is the first room |
+| NCI-06 | The inn | Built locally | Walk the Grounds, search eight caches, win Embers, build garage bays and print car art | [Inn ledger](_ledgers/inn-ledger.md) | Observe one unassisted return from Brawl or Circuit on a handset |
 | NCI-07 | Family rivalry | Deferred | Asynchronous ghosts, weekly race and standings | [Original brief](docs/superpowers/specs/2026-12-17-race-time-cycle1-design.md) | First agree how two devices get equal conditions |
 | NCI-08 | Repository | Public source | Publish the reviewed code, portable game and development records on main. Keep local drafts, player data and audio imports separate. | [GitHub](https://github.com/Dazed-Shadow/Night-Crash-INN) | Hosting the game requires a separate release decision |
 | NCI-09 | Notion | Local snapshot | Markdown and CSV handoff for the maintainer’s future space | [Import guide](_ledgers/README.md) | Compare IDs and counts after first import |
+| NCI-10 | Treblo soundtrack | Full portable edition | 26 recordings, scene playback and a song queue | [Audio review](_ledgers/after-hours-reviews.md) | Check warnings, transitions and the mix on speakers and headphones |
+| NCI-11 | Infinity pocket | Built locally | Distinct pickup, storage, use and outcome feedback for ten powers | [Playtest](docs/playtest/haunted-grounds.md) | Identify the attacker and outcome in a crowded race |
+| NCI-12 | Transformations | Implemented | Four base recipes and three cup unlocks with fourteen vehicle forms, timed bonuses, tradeoffs and CPU use | [Iterations](docs/playtest/transformations.md) | Test intentional chip selection and form timing with a player |
+| NCI-13 | Continuous music | Implemented | 2.5-second title card and crossfades for race and Night Inn entry | [Soundtrack](_ledgers/audio-ledger.md) | Review sound effects after the gameplay test and replace temporary art |
 
 ## How a change moves through the project
 

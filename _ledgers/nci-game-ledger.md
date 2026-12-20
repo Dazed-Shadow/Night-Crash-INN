@@ -65,12 +65,12 @@ Press **E** to fire or **X** for the four alternate actions. Pulse and Hook stay
 | oil | Oil & Blood Slick | Drop a slick lasting up to 18 s | — | Starter |
 | bomb | Pumpkin Bomb | Launch 22 m ahead | Drop a mine 4 m behind. Brake plus primary fire also works | Starter |
 | hook | Chain Hook | Reel toward a rival 1–38 m ahead | Slow a chaser 1–24 m behind and within 3 m laterally. Cut their boost | Starter |
-| magnet | Magnet Vortex | Pull in loose loot within 14 m for 5 s | — | Arsenal 1 |
-| spikes | Grave Spikes | Trail three strips that damage hull and cut boost | Lay a wide row of three strips 8 m behind | Arsenal 2 |
-| scythe | Reaper Scythe | Deploy side blades for 4.5 s | — | Arsenal 3 |
-| thunder | Midnight Thunder | Strike rivals in the top seven and fill at least two tanks | — | Arsenal 4 |
+| magnet | Magnet Vortex | Pull in loose loot within 14 m for 5 s | — | Arsenal 1 or Scrap Yard |
+| spikes | Grave Spikes | Trail three strips that damage hull and cut boost | Lay a wide row of three strips 8 m behind | Arsenal 2 or Bone Orchard |
+| scythe | Reaper Scythe | Deploy side blades for 4.5 s | — | Arsenal 3 or Reaper Mill |
+| thunder | Midnight Thunder | Strike rivals in the top seven and fill at least two tanks | — | Arsenal 4 or Storm Station |
 
-[Arsenal Unlocks](../src/data/chopshop.ts) adds items in [roster order](../src/data/items.ts). Any unlocked item can start on the grid except Midnight Thunder, which only drops at gates in positions 11–16. Blood Draft replaces a starting Shield with Nitro.
+[Arsenal Unlocks](../src/data/chopshop.ts) adds remaining items in [roster order](../src/data/items.ts), skipping any found on the Grounds. Opening a cache for an owned part is free. Any unlocked item can start on the grid except Midnight Thunder, which only drops at gates in positions 11–16. Blood Draft replaces a starting Shield with Nitro.
 
 ## 6. Studio and progression
 

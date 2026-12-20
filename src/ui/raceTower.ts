@@ -2,21 +2,9 @@ import type { Race } from '../race/race.ts'
 import { ITEMS } from '../data/items.ts'
 import { drawPortrait } from './portrait.ts'
 
-// The timing tower and the action buttons share the same ten silhouettes.
-const paths:Record<string,string>={
-  nitro:'M3 3l10 9L3 21V15L7 12 3 9ZM12 3l10 9-10 9V15L16 12 12 9Z',
-  shield:'M12 1l10 4v6q-1 7-10 12Q3 18 2 11V5ZM12 5v14q6-4 6-9V8Z',
-  pulse:'M1 9h6l4-9 3 16 2-7h7v4h-5l-5 11-3-15-1 4H1Z',
-  oil:'M12 1C10 6 4 10 4 15a8 8 0 1 0 16 0c0-5-6-9-8-14M7 14h2q0 3 3 3v3q-5 0-5-6',
-  bomb:'M14 6l3-3 4 4-4 3A8.5 8.5 0 1 1 14 6M6 14h6l-4-4ZM18 1l4 1 2 4-4-2Z',
-  hook:'M12 1a4 4 0 1 1-.1 0M12 3a2 2 0 1 0 .1 0M10 8h4v10q4 0 4-3l-2-1 6-5q2 12-10 14Q0 21 2 9l6 5-2 1q0 3 4 3Z',
-  magnet:'M2 2h7v5H2zm13 0h7v5h-7zM2 9h7v4a3 3 0 0 0 6 0V9h7v4a10 10 0 0 1-20 0Z',
-  spikes:'M0 20l4-12 3 9 5-15 5 15 3-9 4 12Z',
-  scythe:'M2 4Q20-1 23 18 18 9 10 9L7 23H3L6 8 2 8Z',
-  thunder:'M11 1h10l-7 8h7L5 24l5-11H3Z',
-}
-const graphics=new Map(ITEMS.map(i=>[i.id,`<svg aria-hidden="true" viewBox="0 0 24 24" style="color:${i.color}"><path fill-rule="evenodd" fill="currentColor" d="${paths[i.id]}"/></svg>`]))
-export const itemGlyph=(id:string)=>graphics.get(id)??''
+import { colors, itemGlyph } from '../render/powerArt.ts'
+import type { PowerCue } from '../sim/types.ts'
+export { itemGlyph } from '../render/powerArt.ts'
 
 export function createTower(root:HTMLElement){
   const board=root.querySelector<HTMLElement>('.tower')!
@@ -26,12 +14,17 @@ export function createTower(root:HTMLElement){
   const status=root.querySelector<HTMLElement>('.driver-loop small')!
   const rows=Array.from({length:16},()=>{
     const row=document.createElement('li')
-    row.innerHTML='<i></i><b></b><span></span><em></em>'
+    row.innerHTML='<i></i><b></b><span></span><small></small><em></em>'
     board.append(row)
-    const [place,no,name,power]=Array.from(row.children) as HTMLElement[]
-    return {row,place,no,name,power,last:'',id:-1}
+    const [place,no,name,form,power]=Array.from(row.children) as HTMLElement[]
+    return {row,place,no,name,form,power,last:'',id:-1,driver:'',code:''}
   })
   let expanded=false
+  const flashes = new Map<number, { until: number; color: string; phase: string }>()
+  function power(id:number, cue:PowerCue, now:number){
+    if(cue.phase==='pull'||cue.phase==='detonate')return
+    flashes.set(id,{until:now+.65,color:colors[cue.phase==='block'?'shield':cue.id],phase:cue.phase})
+  }
   let reactUntil=0,winning=false
   let count=5,start=0
   const put=(node:HTMLElement,text:string)=>{if(node.textContent!==text)node.textContent=text}
@@ -61,8 +54,10 @@ export function createTower(root:HTMLElement){
         row.id=car.id
         put(row.no,String(car.look.number).padStart(2,'0'))
         const full=car.look.label
-        const short=full.length>11?full[0]+'. '+full.split(' ').at(-1):full
-        put(row.name,self?'YOU':innerWidth<1150&&!expanded?short:full)
+        const surname=full.split(' ').at(-1)!
+        const short=full.length>11?full[0]+'. '+surname:full
+        row.driver=self?'YOU':innerWidth<1150&&!expanded?short:full
+        row.code=surname.slice(0,3)
         row.name.title=full
         row.no.style.setProperty('--paint',car.look.primary)
         row.row.classList.toggle('player',self)
@@ -70,6 +65,22 @@ export function createTower(root:HTMLElement){
       row.row.classList.toggle('boss',live.boss)
       row.row.classList.toggle('gap',i===1&&start>1)
       row.row.classList.toggle('out',live.eliminated)
+      const choice=live.form.active
+      const form=choice?.variant?choice.def.alt:choice?.def
+      const badge=!self&&!live.eliminated&&form?form.name:''
+      put(row.name,badge&&innerWidth<1150?row.code:row.driver)
+      if(row.form.textContent!==badge){
+        row.form.textContent=badge
+        if(form&&badge){
+          row.form.style.setProperty('--form',form.color)
+          row.form.title=badge+' · '+form.perk+' / '+form.penalty
+        }
+      }
+      const flash=flashes.get(car.id)
+      if(flash&&w.time<flash.until){
+        row.row.dataset.power=flash.phase
+        row.row.style.setProperty('--flash',flash.color)
+      }else if(row.row.dataset.power)delete row.row.dataset.power
       const power=live.eliminated?'OUT':car.spin?'SPIN':live.queue[0]??''
       if(power!==row.last){
         row.last=power
@@ -87,8 +98,9 @@ export function createTower(root:HTMLElement){
     const effect=c.guard?'Shield':m.magnet?'Magnet':m.scythe?'Scythe':m.phase?'Phase':''
     put(status,effect?effect+' '+(c.guard||m.magnet||m.scythe||m.phase).toFixed(1):'')
   }
-  return {update,reset(){
+  return {update,power,reset(){
     expand(false)
+    flashes.clear()
     reactUntil=0
     for(const row of rows)row.id=-1
   },react(now:number,win:boolean){

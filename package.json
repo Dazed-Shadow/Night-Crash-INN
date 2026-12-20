@@ -4,10 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node scripts/restore-soundtrack.mjs",
+    "prebuild": "node scripts/restore-soundtrack.mjs",
     "dev": "vite --host 127.0.0.1 --port 5175 --strictPort",
     "build": "tsc --noEmit && node build.mjs",
     "test": "node --test tests/*.test.mjs",
     "verify": "node tests/verify.mjs",
+    "verify:forms": "node tests/forms-offline.mjs",
+    "verify:inn": "node tests/inn-offline.mjs",
+    "soundtrack": "node scripts/prepare-treblo.mjs",
     "ledgers": "node scripts/export-ledgers.mjs"
   },
   "dependencies": {

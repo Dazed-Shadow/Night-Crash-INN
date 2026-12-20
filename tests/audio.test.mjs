@@ -60,22 +60,30 @@ test('one-shot cap never exceeds 4 nodes', () => {
   assert.equal(started(crashes, cars(5, 5)), 4)
 })
 
-test('one gesture context, six music voices, no extra voices on slot or cue changes', t => {
+test('one gesture context, six voices per synth deck, reused across rapid slot and cue changes', t => {
   const counter = { n: 0 }
+  const ctx = fakeCtx(counter)
   let contexts = 0
-  const a = createAudio({ makeContext() { contexts++; return fakeCtx(counter) } })
+  const a = createAudio({ makeContext() { contexts++; return ctx } })
   t.after(() => a.suspend())
   a.bindSave({ radioQueue: [], settings: { sound: true, sfxVolume: .3, musicVolume: .8, radioMode: 'default' } })
   assert.equal(contexts, 0)
   a.unlock()
   a.unlock()
+  assert.equal(counter.n, 3 + 6)
+  ctx.currentTime = 1
   a.setMusic('track_daytona', 2)
+  assert.equal(counter.n, 3 + 12)
   a.radio.cue(7)
   a.setMusic('track_daytona', 2)
   assert.equal(a.radio.slice.index, 7)
   a.setMusic('boss', 3)
   assert.equal(a.radio.slice.energy, 3)
-  assert.equal(counter.n, 3 + 6)
+  for (let i = 0; i < 10; i++) {
+    ctx.currentTime += 3
+    a.radio.next()
+  }
+  assert.equal(counter.n, 3 + 12)
   assert.equal(contexts, 1)
   a.setMix(.11, .77)
   assert.deepEqual(counter.targets.slice(-2).map(t => t[0]), [.11, .77])

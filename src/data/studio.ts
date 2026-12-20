@@ -136,6 +136,12 @@ export function equipPart(save:SaveData,id:string,buyOrClaim=false):boolean{
     save.unlocks.studioParts.push(id)
   }
   save.loadout.studio[p.slot]=p.value
+  // Equipping a Studio part replaces just the corresponding custom layer.
+  const layer=save.garage?.[save.loadout.activePreset]
+  if(layer){
+    if(p.slot==='pattern')delete layer.graphic
+    if(p.slot==='primary'||p.slot==='secondary'||p.slot==='accent')delete layer[p.slot]
+  }
   return true
 }
 export function grantCrypt(save:SaveData,count:number):string{

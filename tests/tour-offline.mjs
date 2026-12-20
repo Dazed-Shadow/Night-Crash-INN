@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { offline } from './browser.mjs'
 
-await offline(844,390,async ({p,click,save,shot,phase,state,simulate})=>{
+await offline(844,390,async ({p,click,save,shot,phase,state})=>{
   await click('[data-profile]')
   await p.fill('.profile input','Nightshift')
   await click('.profile button')
@@ -10,7 +10,7 @@ await offline(844,390,async ({p,click,save,shot,phase,state,simulate})=>{
   await p.addInitScript(()=>{
     if(sessionStorage.seeded)return
     const profile=JSON.parse(localStorage.race_time_save_v2)
-    profile.records.totalRaces=3
+    profile.records.totalRaces=14
     localStorage.race_time_save_v2=JSON.stringify(profile)
     sessionStorage.seeded='1'
   })
@@ -25,11 +25,13 @@ await offline(844,390,async ({p,click,save,shot,phase,state,simulate})=>{
       assert.ok(await p.isVisible('.r-status i'))
       await shot('boss')
     }
-    await simulate(280)
+    await p.evaluate(()=>window.__RACE_DEBUG__.simulate(280,true,true))
     const s=await state()
     console.log('Heat',heat,s.stop,Math.round(s.elapsed)+'s','P'+s.playerPos,s.takedowns+' KO')
     assert.ok(s.elapsed>30)
+    assert.ok(s.formUses>0&&s.cpuForms>0,'both sides transformed in the heat')
     await phase('results')
+    assert.match(await p.innerText('.prize'),heat===5?/Tempest unlocked/i:/cleared/i)
     assert.equal(await p.locator('.finish-board li').count(),16)
     if(heat===5)break
     await click('[data-again]')

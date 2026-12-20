@@ -7,6 +7,8 @@ import { PACTS, perkChoiceCount } from '../data/pacts.ts'
 import { PERKS, resolveRack } from '../data/perks.ts'
 import { STUDIO_PARTS, defaultStudio, grantEncoreFinishes, ownedStudio } from '../data/studio.ts'
 import { TRACKS } from '../data/tracks.ts'
+import { readGrounds, type Grounds } from '../meta/grounds.ts'
+import { readGarage, type GarageStyle } from '../render/galleryStyle.ts'
 
 export const SAVE_KEY = 'race_time_save_v2'
 export const LEGACY_KEY = 'race_time_save_v1'
@@ -85,6 +87,8 @@ export type SaveDataV2 = {
   activeRun: ActiveCircuitRun | null
   lastVisitMs: number
   radioQueue: string[]
+  grounds: Grounds
+  garage: GarageStyle[]
 }
 export type SaveData = SaveDataV2
 
@@ -112,7 +116,7 @@ export function defaultSave(): SaveData {
       trackBests: {}, totalRaces: 0, totalTakedowns: 0, biggestBigOne: 0, aftertouchKOs: 0,
       circuitsCleared: 0, xp: 0, turnBoosts: 0, brawls: 0,
     },
-    activeRun: null, lastVisitMs: 0, radioQueue: [],
+    activeRun: null, lastVisitMs: 0, radioQueue: [], grounds:readGrounds(), garage:readGarage([]),
   }
 }
 
@@ -270,6 +274,8 @@ function restore(data: Dict): SaveData {
     }
   }
   save.activeRun = readRun(data.activeRun, save)
+  save.grounds = readGrounds(data.grounds)
+  save.garage = readGarage(data.garage)
   save.radioQueue = strings(data.radioQueue)
   save.lastVisitMs = uint(data.lastVisitMs, 0, Number.MAX_SAFE_INTEGER)
   return save

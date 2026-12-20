@@ -66,7 +66,7 @@ export function createSynth(c: AudioContext, out: AudioNode, noise: AudioBuffer)
     }
   }
 
-  // A fixed six voices, including percussion. No per-note node allocation.
+  // Six reusable voices per deck, including percussion. No per-note nodes.
   const bass = voice('sawtooth', 440)
   const lead = voice('triangle', 1900)
   const halo = voice('sine')
@@ -78,9 +78,11 @@ export function createSynth(c: AudioContext, out: AudioNode, noise: AudioBuffer)
   const drum = envelope(hiss, -3200)
   hiss.start()
   let clock: ReturnType<typeof setInterval> | undefined
+  let pumpNotes: (() => void) | undefined
 
   function stop() {
     clearInterval(clock)
+    pumpNotes = undefined
     for (const param of pitches) param.cancelScheduledValues(c.currentTime)
     for (const param of envelopes) {
       param.cancelScheduledValues(c.currentTime)
@@ -122,8 +124,17 @@ export function createSynth(c: AudioContext, out: AudioNode, noise: AudioBuffer)
         tick++
       }
     }
-    pump()
-    clock = setInterval(pump, 50)
+    pumpNotes = pump
+    hold(false)
   }
-  return { play, stop }
+  // The context freezes its clock on suspension. Keep the scheduled notes
+  // and beat position, but don't run a timer in a hidden tab.
+  function hold(on: boolean) {
+    clearInterval(clock)
+    if (!on && pumpNotes) {
+      clock = setInterval(pumpNotes, 50)
+      pumpNotes()
+    }
+  }
+  return { play, stop, hold }
 }

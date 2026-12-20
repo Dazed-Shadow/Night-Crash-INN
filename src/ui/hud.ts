@@ -4,6 +4,9 @@ import { SKILL_LABELS } from '../data/tracks.ts'
 import { PATCHES, LEGENDS } from '../data/patches.ts'
 import { ITEMS, ITEM_MODES } from '../data/items.ts'
 import { createTower, itemGlyph } from './raceTower.ts'
+import { createFormHud } from './formHud.ts'
+import { pocket } from '../render/powerArt.ts'
+import { createPowerFx } from './powerFx.ts'
 import { itemTarget } from '../sim/targeting.ts'
 import { Vector3, type Group, type PerspectiveCamera } from 'three'
 import { gearAt } from '../sim/handling.ts'
@@ -42,7 +45,7 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
   root.className='hud'
   root.innerHTML=`
     <button class="hud-left" aria-label="Toggle full standings" aria-expanded="false"><strong></strong><span></span><b></b></button>
-    <ol class="tower" aria-label="Live standings and held power-ups"></ol>
+    <ol class="tower" aria-label="Live standings, active forms and held power-ups"></ol>
     <div class="driver-loop"><canvas width="224" height="224" aria-label="Driver portrait"></canvas><b></b><small></small></div>
     <div class="aim" hidden></div>
     <div class="hud-right">
@@ -59,21 +62,26 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
         <strong><em></em><span></span> <small>MPH</small></strong>
         <div><b>Boost</b><div class="meter fuel"><i></i></div></div>
       </div>
-      <div class="chips">${PATCHES.map(d=>`<div style="--chip:${d.color}">${d.tag} <b>0</b></div>`).join('')}</div>
+      <div class="chips" role="group" aria-label="Patch counts"></div>
     </div>`
   const phone=!document.body.classList.contains('desktop')
   const el=(q:string)=>root.querySelector<HTMLElement>(q)!
   const zone=(q:string)=>document.querySelector<HTMLElement>('#touch [data-zone='+q+']')!
   const brake=zone('brake'),item=zone('item'),boost=zone('boost'),swap=zone('swap')
   const tower=createTower(root),alt=zone('alt'),reticle=el('.aim')
+  const forms=createFormHud(root,zone('transform'),phone)
   const direction=new Vector3()
   const gear=el('.gauges strong em')
-  const emblem=document.createElement('i')
-  item.prepend(emblem)
+  for(const button of [item,swap])button.insertAdjacentHTML('afterbegin',pocket)
+  const emblem=item.querySelector('.pocket span')!,reserve=swap.querySelector('.pocket span')!
+  const powers=createPowerFx(root,item,swap)
+  let lastReserve=''
   function aim(r:Race,groups:Group[],camera:PerspectiveCamera) {
     const w=r.world,c=w.cars[r.playerId]
+    if(lastItem!==(c.mc.queue[0]||'')||lastReserve!==(c.mc.queue[1]||''))updateButtons(r)
+    powers.update(r,groups,camera)
     const enemy=itemTarget(w,c,c.mc.queue[0],false)
-    if(!enemy){if(!reticle.hidden)reticle.hidden=true;return}
+    if(!enemy||!groups[enemy.id].visible){if(!reticle.hidden)reticle.hidden=true;return}
     direction.copy(groups[enemy.id].position)
     direction.y+=2.45
     direction.project(camera)
@@ -88,7 +96,6 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
   const statusText=el('.r-status span'),banner=el('.r-banner'),alert=el('.r-alert')
   const draft=el('.gauges i'),draftText=el('.gauges b'),fuel=el('.fuel i'),tank=el('.gauges div:last-child>b')
   const speed=el('.gauges span')
-  const chips=Array.from(root.querySelectorAll<HTMLElement>('.chips b'))
   const [soul,parts,foe]=root.querySelectorAll<HTMLElement>('.intel b')
   el('[data-pause]').onclick=pause
   el('[data-camera]').onclick=camera
@@ -101,6 +108,14 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
   }
   function feedback(e:SimEvent,r:Race){
     const now=r.world.time
+    if(e.power){
+      powers.feedback(e,r,e.power)
+      tower.power(e.a,e.power,now)
+      if(e.power.phase==='hit'&&e.b===r.playerId)tower.react(now,true)
+    }else if(e.kind==='block'){
+      powers.feedback(e,r,{phase:'block',id:'shield'})
+      tower.power(e.a,{phase:'block',id:'shield'},now)
+    }
     if(e.a===r.playerId){
       if(e.kind==='takedown'||e.kind==='soul')tower.react(now,true)
       if(e.kind==='wall'||e.kind==='wreck'||e.kind==='hit')tower.react(now,false)
@@ -113,6 +128,17 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
       call(e.text,now,3);return
     }
     if(e.a!==r.playerId)return
+    const m=r.world.cars[e.a].mc
+    if(e.kind==='form'&&m.form.active){
+      forms.activate(m.form.active,now)
+      return
+    }
+    if(e.kind==='patch'&&e.patchIndex!==undefined){
+      const i=e.patchIndex,d=PATCHES[i]
+      forms.gain(i,now)
+      call('↑ '+d.name+' · '+d.tag+' '+m.patches[i],now,1,1.05)
+      return
+    }
     const special=e.kind==='takedown'||e.kind==='soul'||e.kind==='patch'&&r.world.cars[e.a].mc.parts===3&&e.text?.startsWith('THE ')
     const msg=e.text||({clean:'Clean pass',kick:'Turn boost',slingshot:'Slingshot',block:'Blocked',dodge:'Dodged'} as Partial<Record<SimEvent['kind'],string>>)[e.kind]
     if(msg&&e.kind!=='wreck')call(msg,now,special?4:e.kind==='pickup'?2:1,special?1.65:.9)
@@ -150,8 +176,10 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
     if(boss)fill(bar,boss.mc.hull/boss.mc.maxHull)
     if(mc.twist!==twist){twist=mc.twist;call(twist,t,5,2)}
     if(mc.event!==event){event=mc.event;call(event,t,4,2)}
-    banner.hidden=t>=until||!!m.aftertouch
+    const formCallout=forms.update(c,t,!m.aftertouch&&(t>=until||importance<3))
+    banner.hidden=t>=until||!!m.aftertouch||formCallout
     if(c.incoming>0)lastWarning=t+.14
+    else if(c.pulseFrom<0)lastWarning=0
     const warning=m.aftertouch?(m.breakdown?'Soul steal!':'Aftertouch!')+' '+recoveryHint(c,w.cars,w.track.length)+' · '+m.aftertouch.toFixed(1)
       :m.respawn?'Recovering…':lastWarning>t?'Pulse! Change lanes':c.onWall?'Steer left':c.onApron?'Steer right':''
     put(alert,warning)
@@ -162,7 +190,6 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
     put(tank,'Boost '+m.cap+'×')
     fill(fuel,m.tank/m.cap)
     fuel.parentElement!.style.setProperty('--cap',String(m.cap))
-    chips.forEach((v,i)=>{put(v,String(m.patches[i]));v.parentElement!.classList.toggle('lit',!!m.patches[i])})
     put(soul,m.soul?'✦ '+(DRIVERS.find(d=>d.id===m.soul)?.soul??m.soul.replaceAll('-',' ')):'')
     let radar=''
     if(m.loadout.ranks['crypt-sense']&&m.parts<3){
@@ -175,6 +202,10 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
     put(parts,m.parts===3?LEGENDS.find(l=>l.id===m.legend)?.name??'Legend':(m.parts||radar?'Crypt '+m.parts+'/3'+radar:''))
     const enemy=w.cars[m.nemesis]
     put(foe,enemy&&!enemy.mc.eliminated?'☠ #'+enemy.look.number+(w.track.wrap(enemy.s-c.s)<w.track.length/2?' ↑':' ↓'):'')
+    updateButtons(r)
+  }
+  function updateButtons(r:Race){
+    const w=r.world,c=w.cars[r.playerId],m=c.mc,mc=w.mc
     const active=m.queue[0]||''
     const action=ITEM_MODES[active]
     const locked=active==='pulse'||active==='hook'
@@ -182,9 +213,9 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
     if(lastItem!==active){
       lastItem=active
       const data=ITEMS.find(i=>i.id===active)
-      item.style.setProperty('--button',data?.color??'#dacbf0')
+      item.style.setProperty('--button',data?.color??'#bba5ff')
       emblem.innerHTML=itemGlyph(active)
-      put(item.querySelector('strong')!,data?.name??'Item')
+      put(item.querySelector('strong')!,data?.name??'Pocket')
       alt.hidden=!action?.alt
       put(alt.firstElementChild as HTMLElement,action?.alt??'')
       alt.style.setProperty('--button',data?.color??'#dacbf0')
@@ -215,8 +246,15 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
     const ready=m.tank>=.25
     boost.classList.toggle('ready',ready)
     put(boost.lastElementChild as HTMLElement,m.burning?'Ignited':Math.floor(m.tank*100)+'%')
-    swap.hidden=!m.queue[1]
-    if(!swap.hidden){put(swap.firstElementChild as HTMLElement,m.queue[1]);put(swap.lastElementChild as HTMLElement,phone?'Swap':'Swap · R')}
+    const next=m.queue[1]||''
+    if(lastReserve!==next){
+      lastReserve=next
+      swap.hidden=!next
+      reserve.innerHTML=itemGlyph(next)
+      swap.style.setProperty('--button',ITEMS.find(i=>i.id===next)?.color??'')
+      put(swap.querySelector('strong')!,next)
+      put(swap.lastElementChild as HTMLElement,phone?'Swap':'Swap · R')
+    }
   }
-  return {update,aim,feedback,call,show(){tower.reset();reticle.hidden=true;earned=false;until=lastWarning=importance=0;event=twist='';lastItem='-';root.hidden=false},hide(){root.hidden=true}}
+  return {update,aim,feedback,call,show(){tower.reset();powers.reset();forms.reset();reticle.hidden=true;earned=false;until=lastWarning=importance=0;event=twist='';lastReserve=lastItem='-';root.hidden=false},hide(){powers.reset();root.hidden=true}}
 }

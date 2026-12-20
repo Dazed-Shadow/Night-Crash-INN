@@ -117,6 +117,9 @@
 .ah-radio .ah-message { max-height: 2.4em; overflow: auto }
 .ah-radio .ah-list p { margin: 14px }
 .ah-radio button.ah-import { color: var(--orange); border-color: var(--orange); background: #241729 }
+.ah-radio .ah-sources{display:flex;gap:6px}
+.ah-radio .ah-sources button{flex:1;padding:0 2px;letter-spacing:0;line-height:1.02}
+.ah-radio .ah-sources .ah-mix-all{color:var(--cyan);border-color:var(--cyan)}
 @media (max-height: 520px), (max-width: 780px) {
   .ah-radio { --gap: 5px; font-size: 12px }
   .ah-radio .ah-body { padding: 7px 10px; grid-template-rows: 48px minmax(292px, 1fr) }

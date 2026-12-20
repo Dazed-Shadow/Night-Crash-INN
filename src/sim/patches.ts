@@ -1,4 +1,5 @@
 import { LEGENDS, PATCHES } from '../data/patches.ts'
+import { FORM_COST } from '../data/forms.ts'
 import { refreshStats } from './modulators.ts'
 import type { CarState, Pickup } from './types.ts'
 import type { World } from './world.ts'
@@ -26,8 +27,12 @@ export function addPatch(w: World, c: CarState, index = Math.floor(w.mc.rng() * 
   refreshStats(c, w.track)
   if (quiet) return
   m.patchCount++
+  if(!m.form.active){
+    if(m.form.chips.length===FORM_COST)m.form.chips.shift()
+    m.form.bank=m.form.chips.push(index)
+  }
   m.score += 25
-  w.events.push({ kind: 'patch', a: c.id, text: '+' + PATCHES[index].tag })
+  w.events.push({ kind: 'patch', a: c.id, patchIndex:index, text: '+' + PATCHES[index].tag })
 }
 
 export function addPart(w: World, c: CarState, crate: boolean): void {
@@ -114,7 +119,9 @@ export function collect(w: World, p: Pickup): boolean {
     if (!active(c) || (p.owner === c.id && p.age < 1)) continue
     if (p.lap !== undefined && c.lap < p.lap) continue
     if (p.kind !== 'patch' && p.kind !== 'scrap' && c.mc.parts >= 3) continue
-    const radius = p.kind === 'crypt' ? 2.1 : Math.max(c.mc.stats!.magnet, c.mc.magnet > 0 ? 14 * c.mc.stats!.itemPower : 0)
+    const stats=c.mc.stats!
+    const reach=p.kind==='patch'?stats.patchReach:stats.magnet
+    const radius = p.kind === 'crypt' ? 2.1 : Math.max(reach, c.mc.magnet > 0 ? 14 * stats.itemPower : 0)
     const d = gapTo(w, c, p)
     const squared = d * d + (c.x - p.x) ** 2
     if (squared < best && squared <= radius * radius) { nearest = c; best = squared }

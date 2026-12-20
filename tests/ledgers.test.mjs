@@ -5,6 +5,7 @@ import { TRACKS, SKILL_LABELS } from '../src/data/tracks.ts'
 import { THEMES } from '../src/audio/synth.ts'
 import { DRIVERS } from '../src/data/drivers.ts'
 import { CHASSIS } from '../src/data/chassis.ts'
+import { FORMS } from '../src/data/forms.ts'
 import { ITEMS } from '../src/data/items.ts'
 
 test('game and audio ledgers match the playable catalog', () => {
@@ -17,6 +18,8 @@ test('game and audio ledgers match the playable catalog', () => {
   compare('audio', THEMES.map(t => [t.id, t.slot, t.title, String(t.bpm)]), [0,1,2,3])
   compare('drivers', DRIVERS.map(d => [d.id, d.name, String(d.number).padStart(2, '0')]), [0,1,2])
   compare('chassis', CHASSIS.map(c => [c.id, c.name]), [0,1])
+  compare('forms', FORMS.map(f => [f.id, f.name, String(f.cup), f.alt.name]), [0,1,3,6])
+  assert.equal(tables.soundtrack.length-1,26)
   compare('items', ITEMS.map(i => [i.id, i.name]), [0,1])
 })
 
