@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { TRACKS } from '../data/tracks.ts'
 import { buildTrack } from '../track/track.ts'
 import { createScene } from '../render/scene.ts'
+import { DEADLIGHT, site } from '../render/daytona.ts'
 import { buildTrackMesh } from '../render/trackMesh.ts'
 import { buildCar,placeCar } from '../render/carMesh.ts'
 import { updateCamera } from '../render/camera.ts'
@@ -19,7 +20,7 @@ const district=course.children.find(c=>c.userData.daytona) as T.Mesh
 const sky=scene.children.find(c=>c instanceof T.Mesh&&c.material instanceof T.ShaderMaterial)!
 const controls=new OrbitControls(camera,canvas)
 controls.maxPolarAngle=Math.PI*.5
-controls.minDistance=12
+controls.minDistance=3
 controls.maxDistance=200
 controls.enablePan=false
 const studio={...defaultStudio(),spoiler:'clean-deck',rims:'star-mags',glow:'off'}
@@ -57,9 +58,16 @@ key.shadow.radius=3
 const fill=new T.DirectionalLight(0xe4efff,.86)
 fill.position.set(-50,13,-15)
 gray.add(key,key.target,fill,new T.HemisphereLight(0xe9f1ff,0xb9bdce,1.22))
+function gallery(x:number,d:number,h:number,focus:number,level:number,fov:number){
+  const at=site(track,DEADLIGHT.inn)
+  const [a,b,c]=at(x,d,h),[u,v,w]=at(focus,-1,level)
+  return [a,c,b,u,w,v,fov]
+}
 const views:Record<string,number[]>={
   Grandstand:[509,-29,13,545,24,13,33],
+  Crowd:[539,9,6.4,544,23,6.6,34],
   Inn:[626,-7,10.2,670,52,8.56,30.5],
+  Rooms:gallery(-13.85,-11.8,10.55,-13.4,10.25,25),
   Sign:[573,18,5.5,600,35,12.4,46],
   Reveal:[571,-4,5.4,633,42,12,33],
   Overview:[595,-137,76,619,33,8,39],
@@ -67,14 +75,18 @@ const views:Record<string,number[]>={
 const distance=document.querySelector<HTMLInputElement>('#distance')!
 const output=document.querySelector('output')!
 const controlsPanel=document.querySelector('footer')!
-let view='Reveal',night=true,lane=-4,playing=false,s=550,last=0,animation=0
+let view='Grandstand',night=true,lane=-4,playing=false,s=550,last=0
+let running=!matchMedia('(prefers-reduced-motion: reduce)').matches,time=0
 const race=()=>view==='Chase'||view==='Hood'
 
 function draw(){
-  if(night||race())kit.render()
+  if(night||race()){
+    kit.setAtmosphere(false,0,time)
+    kit.render()
+  }
   else renderer.render(gray,camera)
 }
-function position(){
+function position(dolly=0){
   const moving=race()
   controls.enabled=!moving
   controlsPanel.hidden=!moving
@@ -91,7 +103,7 @@ function position(){
   }else{
     const [x,z,y,u,v,h,fov]=views[view]
     camera.up.set(0,1,0)
-    camera.position.set(x,y,z)
+    camera.position.set(x,y,z).lerp(new T.Vector3(u,h,v),dolly)
     camera.fov=Math.min(87,fov*Math.max(1,1.55/camera.aspect))
     controls.target.set(u,h,v)
     controls.update()
@@ -102,18 +114,15 @@ function position(){
     key.shadow.camera.updateProjectionMatrix()
   }
   camera.updateProjectionMatrix()
-  kit.setAtmosphere(false,0,3.7)
   draw()
 }
 function select(name:string){
   view=name
-  if(!race()){
-    playing=false
-    cancelAnimationFrame(animation)
-  }
+  if(!race())playing=false
   for(const b of document.querySelectorAll<HTMLButtonElement>('[data-view]'))b.setAttribute('aria-pressed',String(b.textContent===name))
   light.disabled=race()
   light.textContent=race()||night?'Night':'Clay'
+  motion.disabled=!night&&!race()
   play.textContent=playing?'Pause':'Drive'
   position()
 }
@@ -126,43 +135,53 @@ function button(id:string,label:string,action:()=>void){
 }
 for(const name of [...Object.keys(views),'Chase','Hood'])button('views',name,()=>select(name)).dataset.view=''
 const light=button('light','Clay',()=>{night=!night;select(view)})
+const motion=button('light',running?'Freeze':'Animate',()=>{
+  running=!running
+  motion.textContent=running?'Freeze':'Animate'
+})
 const side=button('transport','Inside',()=>{
   lane=-lane
   side.textContent=lane>0?'Outside':'Inside'
   position()
 })
 function tick(t:number){
-  if(!playing)return
-  if(last)s+=Math.min(.09,(t-last)/1000)*15
+  const dt=last?Math.min(.09,(t-last)/1000):0
   last=t
-  if(s>675)s=450
-  position()
-  animation=requestAnimationFrame(tick)
+  if(running)time+=dt
+  if(playing){
+    s+=dt*15
+    if(s>675)s=450
+    position()
+  }else if(running&&(night||race()))draw()
+  requestAnimationFrame(tick)
 }
 const play=button('transport','Drive',()=>{
   playing=!playing
   play.textContent=playing?'Pause':'Drive'
   last=0
-  cancelAnimationFrame(animation)
-  if(playing)animation=requestAnimationFrame(tick)
 })
 distance.oninput=()=>{
   s=Number(distance.value)
   playing=false
-  cancelAnimationFrame(animation)
   select(view)
 }
 controls.addEventListener('change',()=>{if(controls.enabled)draw()})
 window.addEventListener('resize',()=>{kit.resize();position()})
-select('Reveal')
+select(view)
+requestAnimationFrame(tick)
+function frame(name:string,t:number,dolly=0,lit=true,station=550,x=-4){
+  running=playing=false
+  time=t
+  night=lit
+  s=station
+  lane=x
+  view=name
+  position(dolly)
+}
 Object.assign(window,{study:{
-  render(name:string,lit:boolean,station=550,x=-4){
-    playing=false
-    night=lit
-    s=station
-    lane=x
-    side.textContent=lane>0?'Outside':'Inside'
-    select(name)
+  frame,
+  render(name:string,lit:boolean,station=550,x=-4,t=1.1){
+    frame(name,t,0,lit,station,x)
     return canvas.toDataURL()
   },
   triangles:geo.index!.count/3

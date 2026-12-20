@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { Track, Vec3 } from '../track/track.ts'
 import { TOUR } from '../track/tour.ts'
 import { addDeadlight } from './daytona.ts'
+import { buildCrowd, buildHaunt } from './daytonaLife.ts'
 
 const TAU = Math.PI * 2
 const INK = '#0b0a1f', BONE = '#f7f3e8', WHITE = '#ffffff', CYAN = '#26ffe6'
@@ -583,6 +584,7 @@ export function buildDistrict(track: Track): THREE.Mesh {
   district.add(build())
   if(id==='daytona'){
     district.userData.daytona=layers
+    district.add(buildCrowd(track),buildHaunt(track))
     // Keep the approach in the existing solid draw. Omit the small palms at
     // long range and the entire bay on the other side of the 4 km oval.
     district.onBeforeRender=(_renderer,_scene,camera)=>{

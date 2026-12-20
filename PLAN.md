@@ -1,6 +1,6 @@
 # Night Crash Inn · Project status
 
-December 20, 2026 · The gray Phantom Coupe is approved. Review the [Daytona grandstand and Inn](docs/playtest/daytona-deadlight.md) in the local Generation II study. G1 still needs a first drive on a physical phone. Record the first missed input and what the player tried instead. The [spec](spec.md) describes the game. The [backlog](_ledgers/backlog.md) keeps the remaining work in one place.
+December 20, 2026 · The Phantom and Daytona architecture are approved. Review [Section 17 and the haunted Inn in motion](docs/playtest/daytona-after-dark.md) before extending Daytona. G1 still needs a first drive on a physical phone. Record the first missed input and what the player tried instead. The [spec](spec.md) describes the game. The [backlog](_ledgers/backlog.md) keeps the remaining work in one place.
 
 | ID | Phase | Status | Scope | Evidence | Next gate |
 |---|---|---|---|---|---|
@@ -21,7 +21,8 @@ December 20, 2026 · The gray Phantom Coupe is approved. Review the [Daytona gra
 | NCI-15 | Body prototypes | Experiment retired | Hearse Bruiser and Phantom Coupe with Classic Stock as the control | [Silhouette checks](docs/playtest/body-prototypes.md) | Retain the comparison as evidence for NCI-16 |
 | NCI-16 | Generation II | Direction established | Stylized realism and adaptive graphics on one racing foundation | [Generation II baseline](docs/playtest/generation-ii.md) | Phantom review passed under DEC-052. Review the first Daytona section under NCI-18 |
 | NCI-17 | Phantom Coupe | Gray model approved | Generation II game mesh, neutral viewer, GLB and six reserved accent mounts | [Phantom Coupe review](docs/playtest/phantom-coupe.md) | Use the approved Phantom in NCI-18. Reserve the six accent mounts for VIS-03 |
-| NCI-18 | Daytona Deadlight | Local study in review | One grandstand, the vacancy sign and the Inn on the Daytona home straight | [Daytona study](docs/playtest/daytona-deadlight.md) | Review the grandstand and Inn in clay and at night before extending the scenery |
+| NCI-18 | Daytona Deadlight | Architecture approved | One grandstand, the vacancy sign and the Inn on the Daytona home straight | [Daytona study](docs/playtest/daytona-deadlight.md) | Review the animated section under NCI-19 |
+| NCI-19 | Daytona After Dark | Local study in review | Section 17 spectators, deeper shadows and moving silhouettes inside the Inn | [After Dark study](docs/playtest/daytona-after-dark.md) | Review the crowd and the haunted Inn in motion before expanding Daytona |
 
 ## How a change moves through the project
 

@@ -31,7 +31,15 @@ export function site(track:Track,{s,out,angle}:Anchor){
       f.pos[2]+along*f.tangent[2]+across*f.tangent[0]]
   }
 }
-type Point=ReturnType<typeof site>
+export type Point=ReturnType<typeof site>
+
+// Shared seat centres keep the moving spectators out of the two stair aisles.
+export const banks=[[-16,-5.6],[-3.4,5.7],[6.7,16]]
+export const seatCount=(l:number,r:number)=>Math.floor((r-l)/.71)
+export const tread=(j:number)=>({y:2.36+j*.765,z:.14+j*.945})
+export const seatX=(l:number,r:number,i:number)=>l+(i+.5)*(r-l)/seatCount(l,r)
+export const roomX=(i:number)=>Math.sign(i)*(8.56+(Math.abs(i)-2)*5.1)
+export const floors=[2.34,8.06]
 
 // Faces feed the existing district atlas. Use darker soffits, returns and
 // reveals so that the light direction survives on the minimum quality profile.
@@ -69,22 +77,22 @@ type Kit=ReturnType<typeof kit>
 // Three seating blocks, each tread projecting beyond its riser. The middle
 // aisle descends into a dark opening below the suite instead of crossing a wall.
 function grandstand({p,quad,face,box,beam,glow}:Kit){
-  const banks=[[-16,-5.6],[-3.4,5.7],[6.7,16]]
-  box(0,-2,7,32,4.35,15,'#262344','#191b34','#394160')
+  box(0,-2,7,32,4.35,15,'#17172d','#13132b','#23263c')
   face(0,.65,-.52,32,1.48,'#17162c','solid','#47365b')
   for(const [l,r] of banks){
     const w=r-l,m=(l+r)/2
     for(let j=0;j<14;j++){
-      const y=2.36+j*.765,z=.14+j*.945
-      box(m,y-.795,z,w,.795,1.02,'#302d52','#191a37','#555278')
+      const {y,z}=tread(j)
+      box(m,y-.795,z,w,.795,1.02,'#161731','#10112a','#282843')
       // A folded seat back and its seat pan catch different banks of light.
-      const paint=['#286986','#21748a','#ad3457','#b23f5b','#314775','#384574','#73516c'][j>>1]
-      const count=Math.floor(w/.71)
+      const paint=['#19546d','#205773','#6e254b','#77294a','#293562','#243258','#412c52'][j>>1]
+      const count=seatCount(l,r)
       for(let i=0;i<count;i++){
-        const x=l+(i+.5)*w/count
-        const c=(i+3*j)%11===0?'#9683a6':paint
-        quad(c,p(x-.295,z,y+.23),p(x+.295,z,y+.23),p(x+.295,z+.16,y+.77),p(x-.295,z+.16,y+.77),'solid','#898bb4')
-        quad(c,p(x-.295,z,y+.23),p(x+.295,z,y+.23),p(x+.268,z-.33,y+.21),p(x-.268,z-.33,y+.21))
+        const x=seatX(l,r,i)
+        const c=(i+3*j)%11===0?'#465477':paint
+        const shaded=j>10||Math.abs((x+16)%10.7)<1.5
+        quad('#0e0f25',p(x-.295,z,y+.23),p(x+.295,z,y+.23),p(x+.295,z+.16,y+.77),p(x-.295,z+.16,y+.77),'solid',shaded?'#25263d':c)
+        quad('#0a0c22',p(x-.295,z,y+.23),p(x+.295,z,y+.23),p(x+.268,z-.33,y+.21),p(x-.268,z-.33,y+.21),'solid',c)
       }
     }
     // Raked end plates and lattice stanchions close the exposed seat ends.
@@ -134,7 +142,7 @@ function grandstand({p,quad,face,box,beam,glow}:Kit){
   // Folded canopy with a deep shadow line, luminous tubes and a return fascia.
   for(let j=0;j<8;j++){
     const l=-16.5+j*4.125,r=l+4.125
-    quad(j%2?'#354262':'#303959',p(l,-3.36,21.8),p(r,-3.36,21.8),p(r,18.4,18.76),p(l,18.4,18.76))
+    quad(j%2?'#293653':'#26324c',p(l,-3.36,21.8),p(r,-3.36,21.8),p(r,18.4,18.76),p(l,18.4,18.76),'solid','#080a1e')
     beam([l,21.76,-3.34],[l,18.72,18.4],.16,steel,rail)
     for(const z of [.5,6.8]) {
       const y=19.48-z*.14
@@ -170,13 +178,13 @@ function grandstand({p,quad,face,box,beam,glow}:Kit){
 }
 
 function lodge({p,quad,face,box,beam,glow}:Kit){
-  const base=2.34,upper=base+5.72,eave=upper+5.4
+  const [base,upper]=floors,eave=upper+5.4
   // Two separate wings. The balcony and upper floor bridge a 12 m clear span.
   for(const s of sides){
-    box(16.2*s,-1,4.8,20.4,upper+1,10.8,'#503451','#372846')
-    box(16.2*s,base-.36,-1.9,20.6,.36,3.1,'#52465b',shadow,'#886373')
+    box(16.2*s,-1,4.8,20.4,upper+1,10.8,'#271c37','#191730')
+    box(16.2*s,base-.36,-1.9,20.6,.36,3.1,'#392942',shadow,'#181029')
     for(let j=0;j<10;j++){
-      box(16.2*s,-.01,-3.69-j*.48,20.4,base-j*.236,.49,'#38263e',shadow,'#775568')
+      box(16.2*s,-.01,-3.69-j*.48,20.4,base-j*.236,.49,'#1a152c',shadow,'#48344d')
     }
     box(s*5.9,base-.3,4.25,.5,5.95,12.7,'#674664')
     beam([s*5.08,base,-7.36],[s*7.38,upper,-6.78],.82,'#e17566','#723c5b')
@@ -193,21 +201,43 @@ function lodge({p,quad,face,box,beam,glow}:Kit){
       }
     }
   }
-  box(0,upper-.47,3.66,53.1,.51,13.74,'#bc5e69','#68364e')
-  box(0,upper,4.84,52.8,5.35,10.76,'#653d57','#342843')
+  box(0,upper-.47,3.66,53.1,.51,13.74,'#bc5e69','#68364e','#181029')
+  box(0,upper,4.84,52.8,5.35,10.76,'#362341','#1c1833')
   for(const y of [base,upper]){
     for(let i=-5;i<=5;i++){
       if(!i||Math.abs(i)===1)continue
-      const x=Math.sign(i)*(8.56+(Math.abs(i)-2)*5.1)
+      const x=roomX(i)
+      // Falloff beneath the eaves and the balcony, with a raking column shadow.
+      const front=y===base?-.62:-.56
+      face(x,y,front,5.1,2.8,'#0c0c22','solid','#44223f')
+      face(x,y+2.8,front,5.1,2.53,'#44223f','solid','#09091d')
+      quad('#181329',p(x+1.99,front-.01,y),p(x+2.33,front-.01,y),
+        p(x+1.04,front-.01,y+5.3),p(x+.39,front-.01,y+5.3),'solid','#0b0b22')
       box(x-1.46,y,-.65,1.64,3.36,.24,'#20172c')
-      face(x-1.46,y+.08,-.792,1.27,3.1,i===-4?'#ae495a':'#314260')
+      const door=i===-4?'#ae495a':'#314260'
+      face(x-1.46,y+.08,-.792,1.27,3.1,'#101129','solid',door)
+      for(const h of [.31,1.64]){
+        face(x-1.46,y+h,-.798,.91,1.08,'#42314b','solid','#0f1026')
+        face(x-1.46,y+h+.04,-.803,.82,.98,'#15152e','solid',door)
+      }
+      face(x-1.46,y+2.16,-.813,.49,.28,ink)
+      const number=(y===base?10:20)+(i<0?i+6:i+3)
+      for(const [k,n] of [Math.floor(number/10),number%10].entries()){
+        const a=x-1.57+.216*k
+        const mask=[63,6,91,79,102,109,125,7,127,111][n]
+        for(const [j,[u,h,w,d]] of [[0,2,.1,.021],[1,1,.021,.092],[1,0,.021,.092],[0,0,.1,.021],[-1,0,.021,.092],[-1,1,.021,.092],[0,1,.1,.021]].entries()){
+          if(mask&(1<<j))face(a+.05*u,y+2.2+.092*h,-.82,w,d,gold)
+        }
+      }
       face(x-1.06,y+1.36,-.81,.12,.19,cream)
       const lit=(i+(y===base?1:0))%3!==0
       const light=lit?gold:'#419eaa'
       box(x+.87,y+.94,-.69,2.59,2.51,.29,shadow)
       face(x+.87,y+1.09,-.853,2.29,2.18,lit?'#af4953':'#17213e','solid',lit?'#ffda89':'#38658e')
-      for(const d of [-.92,0,.92])face(x+.87+d,y+1.05,-.87,.092,2.36,'#502e49')
-      face(x+.87,y+2.72,-.876,2.36,.11,'#512d46')
+      for(const d of [-1.18,1.18])box(x+.87+d,y+1.05,-1.01,.112,2.36,.43,'#46263e','#221429')
+      box(x+.87,y+1,-1.02,2.64,.1,.61,'#864856',shadow,'#b26b64')
+      for(const d of [-.92,0,.92])face(x+.87+d,y+1.05,-1.21,.06,2.36,'#351833')
+      face(x+.87,y+2.72,-1.216,2.36,.082,'#32182d')
       box(x-.448,y+2.75,-.94,.18,.96,.31,cream,gold)
       glow(x-.42,y+3.2,-1.27,3.82,4.3,light,.32)
       box(x+2.48,y,-2.84,.21,y===base?5.62:4.8+.145*Math.abs(x+2.48),.25,'#865069','#341d41')
@@ -215,16 +245,21 @@ function lodge({p,quad,face,box,beam,glow}:Kit){
       box(x+.86,y+3.35,-.96,2.7,.17,.56,'#734358','#412438')
       face(x+.87,y+.39,-.7,1.46,.48,shadow)
       for(const v of [.46,.6,.74])face(x+.87,y+v,-.72,1.35,.044,steel)
-      const gap=(i+4+(y===base?2:1))%3
+      const gap=(i+7+(y===base?2:1))%3
       for(const d of sides){
-        const shade=(v:number,h:number)=>p(x+.87+d*v,-.905,y+h)
-        quad('#693349',shade(1.12,1.1),shade(.82-gap*.085,1.1),shade(.55-gap*.17,3.24),shade(1.12,3.24),'solid','#bb6b59')
+        for(let f=0;f<6;f++){
+          const shade=(j:number,h:number)=>{
+            const edge=h<2?.94-gap*.055:.74-gap*.088
+            return p(x+.87+d*(edge+(1.15-edge)*j/6),-1.23-(j%2)*.055,y+h)
+          }
+          quad(f%2?'#2d162f':'#43203e',shade(f,1.1),shade(f+1,1.1),shade(f+1,3.35),shade(f,3.35),'solid',f%2?'#81324d':'#b0515c')
+        }
       }
     }
   }
   // A through driveway with a striped soffit, lit portals and open rear exit.
-  box(0,-.03,1,11.74,base+.03,26,'#58374d',shadow,'#56425d')
-  quad('#56425d',p(-5.87,-12,base),p(5.87,-12,base),p(5.87,-29,.1),p(-5.87,-29,.1),'solid','#22213a')
+  box(0,-.03,1,11.74,base+.03,26,'#58374d',shadow,'#161225')
+  quad('#161225',p(-5.87,-12,base),p(5.87,-12,base),p(5.87,-29,.1),p(-5.87,-29,.1),'solid','#22213a')
   for(const s of sides)quad('#39243f',p(s*5.87,-12,0),p(s*5.87,-29,0),p(s*5.87,-29,.1),p(s*5.87,-12,base))
   for(const x of [-5.36,5.36]){
     quad(gold,p(x,-12,base+.035),p(x+.15,-12,base+.035),p(x+.15,-29,.18),p(x,-29,.18))
@@ -238,7 +273,7 @@ function lodge({p,quad,face,box,beam,glow}:Kit){
   for(const z of [-7.5,-2.2,3.1,8.4]){
     for(const s of sides)beam([s*5.56,base,z],[s*5.56,upper-.92,z],.17,gold)
     for(const d of sides){
-      quad('#774458',p(-5.2,z,base+.028),p(5.2,z,base+.028),p(5.2,z+d*2.64,base+.028),p(-5.2,z+d*2.64,base+.028),'solid','#412d4b')
+      quad('#92475c',p(-5.2,z,base+.028),p(5.2,z,base+.028),p(5.2,z+d*2.64,base+.028),p(-5.2,z+d*2.64,base+.028),'solid','#161225')
     }
   }
   for(let i=-17;i<=17;i++)for(const h of [upper-.68,upper-.315]){
@@ -277,10 +312,10 @@ function lodge({p,quad,face,box,beam,glow}:Kit){
   for(const s of sides){
     const y=(x:number)=>eave+.147*x
     const roof=(x:number,z:number,h:number)=>p(s*x,z,y(x)-.037*(z+5)+h)
-    for(const d of [-.71,0])quad(d?'#291c39':'#424965',roof(0,-5,d),roof(28.5,-5,d),roof(28.5,11,d),roof(0,11,d))
+    for(const d of [-.71,0])quad(d?'#291c39':'#424965',roof(0,-5,d),roof(28.5,-5,d),roof(28.5,11,d),roof(0,11,d),'solid',d?'#07091e':'#424965')
     quad('#843149',roof(0,-5,-.71),roof(28.5,-5,-.71),roof(28.5,-5,0),roof(0,-5,0))
     quad('#532e4c',roof(28.5,-5,0),roof(28.5,11,0),roof(28.5,11,-.71),roof(28.5,-5,-.71))
-    quad('#45253e',p(0,-.57,eave-1.48),p(s*26.4,-.57,eave-1.48),roof(26.4,-.57,-.57),roof(0,-.57,-.57))
+    quad('#151128',p(0,-.534,eave-1.48),p(s*26.4,-.534,eave-1.48),roof(26.4,-.534,-.57),roof(0,-.534,-.57),'solid','#09081c')
     for(let j=1;j<=8;j++)beam([s*j*3.2,eave-1.62,-.7],[s*j*3.2,y(j*3.2)-.66,-.7],.16,'#b7736b')
     for(const x of [7,12,17,22,26]){
       beam([s*x,y(x)-.86,-4.88],[s*x,y(x)-1.3,6.98],.23,'#e28978','#633449')

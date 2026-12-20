@@ -6,6 +6,7 @@ import { TOUR } from '../src/track/tour.ts'
 import { buildTrack } from '../src/track/track.ts'
 import { buildTrackMesh, disposeTrackMesh } from '../src/render/trackMesh.ts'
 import { addDeadlight, DEADLIGHT, site } from '../src/render/daytona.ts'
+import { buildCrowd, buildHaunt } from '../src/render/daytonaLife.ts'
 import { updateCamera } from '../src/render/camera.ts'
 
 const venues = [
@@ -105,6 +106,8 @@ test('track batches have finite vertices and release nested geometry, textures a
     assert(draws > 0 && draws <= 6, id)
     const district=group.children.find(m=>m.userData.daytona)
     assert.equal(!!district,id==='daytona')
+    assert.equal(!!group.getObjectByName('Section 17 spectators'),id==='daytona')
+    assert.equal(!!group.getObjectByName('Inn window performances'),id==='daytona')
     if(district){
       const camera=new THREE.PerspectiveCamera()
       const range=x=>{
@@ -121,6 +124,51 @@ test('track batches have finite vertices and release nested geometry, textures a
     assert.equal(scene.children.length, 0)
     assert.equal(group.children.length, 0)
     assert([...resources.values()].every(count => count === 1), id)
+  }
+})
+
+test('Section 17 has stable seating and clear aisles',()=>{
+  const track=buildTrack(TRACKS[0].track)
+  const crowd=buildCrowd(track).geometry
+  const seats=crowd.getAttribute('seat'),traits=crowd.getAttribute('traits')
+  assert.equal(seats.count,crowd.instanceCount)
+  assert.equal(seats.count,435)
+  assert.deepEqual(traits.array,buildCrowd(track).geometry.getAttribute('traits').array)
+  const used=new Set()
+  let flags=0
+  const mid=site(track,DEADLIGHT.stand)(0,0,0)
+  for(let i=0;i<seats.count;i++){
+    const u=mid[0]-seats.getX(i)
+    assert.ok((u>-16&&u< -5.6)||(u> -3.4&&u<5.7)||(u>6.7&&u<16))
+    assert.ok(seats.getZ(i)>track.def.halfWidth+1)
+    used.add(u+' '+seats.getY(i))
+    flags+=traits.getW(i)
+  }
+  assert.equal(used.size,seats.count)
+  assert.equal(flags,8)
+})
+
+test('Daytona performances use the race clock and reduce detail with distance and profile',()=>{
+  const track=buildTrack(TRACKS[0].track)
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera()
+  for(const mesh of [buildCrowd(track),buildHaunt(track)]){
+    const range=(d,time,quality=0)=>{
+      camera.position.copy(mesh.geometry.boundingSphere.center)
+      camera.position.z-=d
+      scene.userData.atmosphere={time}
+      scene.userData.quality=quality
+      mesh.onBeforeRender(null,scene,camera)
+      assert.equal(mesh.material.uniforms.clock.value,time)
+      return mesh.geometry.drawRange.count
+    }
+    assert.equal(range(20,8.32),Infinity)
+    const far=range(215,8.32)
+    assert.ok(far>0&&far<mesh.geometry.index.count)
+    const boundary=mesh.geometry.isInstancedBufferGeometry?50:153
+    assert.equal(range(boundary,0,3),far)
+    assert.equal(range(400,0),0)
+    assert.equal(range(boundary,1),Infinity)
+    if(!mesh.geometry.isInstancedBufferGeometry)assert.equal(range(117,1,3),Infinity)
   }
 })
 

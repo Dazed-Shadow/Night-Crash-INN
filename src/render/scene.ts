@@ -82,6 +82,7 @@ export function createScene(canvas: HTMLCanvasElement): SceneKit {
     },
     setQuality(level) {
       kit.level = Math.max(0, Math.min(QUALITY_PROFILES.length - 1, level | 0))
+      scene.userData.quality=kit.level
       const profile = QUALITY_PROFILES[kit.level]
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.pixelCap))
       sun.castShadow = profile.shadows
