@@ -11,7 +11,7 @@ export type SceneKit = {
   level: number
   setVenue(id: string): void
   // Elapsed seconds, and a 0..1 lap progression for Charlotte.
-  setAtmosphere(fog: boolean, shift: number, time: number): void
+  setAtmosphere(fog: boolean, shift: number, time: number, bigOne?: number): void
   setQuality(level: number): void
   resize(): void
   render(): void
@@ -32,7 +32,7 @@ export function createScene(canvas: HTMLCanvasElement): SceneKit {
   const clearHaze = new THREE.Color(first.fog)
   const midnight = new THREE.Color('#431a48')
   const mist = new THREE.Color('#975ba6')
-  const atmosphere = scene.userData.atmosphere = { time: 0, fog: false, shift: 0 }
+  const atmosphere = scene.userData.atmosphere = { time: 0, fog: false, shift: 0, bigOne: 0 }
   scene.fog = fog
 
   const camera = new THREE.PerspectiveCamera(68, 16 / 9, 0.3, 1800)
@@ -68,7 +68,8 @@ export function createScene(canvas: HTMLCanvasElement): SceneKit {
       rim.color.set(next.rim)
       kit.setAtmosphere(false, 0, 0)
     },
-    setAtmosphere(hazy, shift, time) {
+    setAtmosphere(hazy, shift, time, bigOne=0) {
+      atmosphere.bigOne = current === 'talladega' ? bigOne : 0
       atmosphere.time = time
       atmosphere.fog = hazy
       const night = current === 'charlotte' ? THREE.MathUtils.clamp(shift, 0, 1) : 0

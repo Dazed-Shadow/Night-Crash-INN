@@ -16,6 +16,8 @@
 
 [NCI-23 · Charlotte Crypt 600](../docs/playtest/charlotte-crypt-600.md) adds 38 seating sections, six landmarks and lap lighting. The existing Midnight Shift progression drives scenery in both modes. The Charlotte ID, gate positions, six-patch goal, speed and Scrap bonuses, patch counts and radio slot stay the same.
 
+[NCI-24 · Talladega Tombstone](../docs/playtest/talladega-tombstone.md) adds 54 animated seating sections, a rebuilt water tower, a pine cemetery and six roadside landmarks. The wheel and grandstand lights use the existing best chain. The Talladega ID, four Brawl laps, three gates, two-takedown chain goal, wider wrecks and radio slot stay the same.
+
 Laps include the Midnight Brawl Showdown. A finish earns one star, meeting the skill goal earns two and winning earns three. The table uses the [speedway IDs and skill labels](../src/data/tracks.ts), [race checks](../src/race/race.ts) and [radio slots](../src/audio/manifest.ts).
 
 | ID | Speedway | Laps | Skill | Mechanic | Radio slot | Status | Source |

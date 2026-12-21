@@ -393,7 +393,7 @@ function render(alpha:number){
   }
   const pos=groups[c.id].position
   kit.focus(pos.x,pos.y,pos.z)
-  kit.setAtmosphere(w.mc.fog,Math.max(0,c.lap)/Math.max(1,w.track.def.laps-1),reduced?0:w.time)
+  kit.setAtmosphere(w.mc.fog,Math.max(0,c.lap)/Math.max(1,w.track.def.laps-1),reduced?0:w.time,m.bigOne)
   kit.render()
   hud.aim(race,groups,cam)
   frames++

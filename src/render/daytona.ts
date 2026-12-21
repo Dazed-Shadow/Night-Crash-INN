@@ -8,7 +8,7 @@ export const DEADLIGHT = {
   inn: { s:672, out:44, angle:52 },
 }
 type Anchor=typeof DEADLIGHT.stand
-export type DetailTile='marquee'|'vacancy'|'number17'|'venue'|'lobby'|'solid'|'casino'|'vegas'|'ace'|'suit'|'phantom'|'hotel'|'movie'|'crowd'|'lamp'|'gargoyle'
+export type DetailTile='marquee'|'vacancy'|'number17'|'venue'|'lobby'|'solid'|'casino'|'vegas'|'ace'|'suit'|'phantom'|'hotel'|'movie'|'crowd'|'lamp'|'gargoyle'|'lastStop'|'water'|'death'|'thirteen'|'rip'|'tree'
 export type Layer='grounds'|'stand'|'inn'|'sign'|'detail'
 export type SectionWriter={
   begin:(name:Layer)=>void

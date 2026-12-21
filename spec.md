@@ -2,6 +2,8 @@
 
 ## Generation II · NCI-23
 
+DEC-058 accepts Charlotte and opens [Talladega Tombstone](docs/playtest/talladega-tombstone.md) for review. A best chain of two or more lights the backstretch wheel and the grandstand lamps ember red for the rest of that race. Read the player's existing tally. Reduced motion holds the moving parts still and retains the chain cue. Preserve the three pickups, 33° banking and wider wrecks. Wait for Talladega review before another speedway.
+
 DEC-057 accepts Bristol and opens [Charlotte Crypt 600](docs/playtest/charlotte-crypt-600.md) for review. Midnight Shift sets the clock hand, illuminated crown stones, spread of the Queen’s wings and opening of the vault. Use the same lap fraction as the sky in both race modes. Reduced motion freezes the continuous performances and retains the lap cues. Keep the three gates, stat patches and race rules intact. Review Charlotte before starting another venue.
 
 DEC-056 accepts Vegas and opens [Bristol Blood Bowl](docs/playtest/bristol-blood-bowl.md) for review. Stepped seating follows the banks, with five monuments above it and a four-sided screen suspended over the infield. Keep moving scenery on the race clock and leave the wall, rivals and three gate approaches clear in Chase and Hood. The service road is scenery. Preserve the Bump-and-Run Coliseum rewards. Review Bristol before starting another speedway.

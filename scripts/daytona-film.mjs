@@ -5,12 +5,20 @@ import {pathToFileURL} from 'node:url'
 import {writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
-import {out as dir,vegas,bristol,charlotte,title} from './study-venue.mjs'
+import {out as dir,vegas,bristol,charlotte,talladega,title} from './study-venue.mjs'
 const path=dir+'/'+title
 const lap=process.argv.includes('--lap')
 const output=lap?dir+'/One lap.webm':path+'.webm'
 const width=1280,height=720,fps=24
-const shots=lap?[['Chase',charlotte?41:bristol?39:vegas?41:54,0,0,1]]:charlotte?[
+const shots=lap?[['Chase',talladega?49:charlotte?41:bristol?39:vegas?41:54,0,0,1]]:talladega?[
+  ['Finish',2,0,-.13,.09],['Tower',2,2,-.12,.16],['Pumps',3,3,-.12,.07],
+  ['Chase',2,5,0,0,699,877,-4],['Raven',3,1,-.12,.05],['Mill',3,.8,-.11,.07],
+  ['Hood',2,3,0,0,2018,2196,4],['Grip',2,2,-.11,0],
+  ['Grip',2,4,0,.065,0,0,0,2],['Barn',3,.7,-.14,.08,0,0,0,2],
+  ['Chase',2,6,0,0,3323,3501,-4,2],['Hound',4,1,-.09,.04,0,0,0,2],
+  ['Grandstand',2,3,-.13,.08,0,0,0,2],['Crowd',2,3,-.11,.11,0,0,0,2],
+  ['Chase',2,8,0,0,4156,4334,-4,2]
+]:charlotte?[
   // Start in the amber light of lap one. Three locked shots sample
   // successive laps, with all motion timed to the same scene clock.
   ['Finish',2,0,-.13,.09,0,0,0,0],['Grandstand',2,2,-.13,.1,0,0,0,0],

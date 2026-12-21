@@ -11,6 +11,7 @@ import { sections, addDaytonaLap, landmarks, landmarkSite } from '../src/render/
 import { updateCamera } from '../src/render/camera.ts'
 import { addVegas,strip,vegasSections,vegasSite } from '../src/render/vegas.ts'
 import { addBristol,bowl,bristolSections } from '../src/render/bristol.ts'
+import { addTalladega,pines,talladegaSections } from '../src/render/talladega.ts'
 import { addCharlotte,crypt,charlotteSections } from '../src/render/charlotte.ts'
 import { createWorld } from '../src/sim/world.ts'
 import { gates } from '../src/sim/patches.ts'
@@ -84,7 +85,7 @@ test('track batches have finite vertices and release nested geometry, textures a
     createRadialGradient: () => ({ addColorStop() {} }),
   }
   for (const method of [
-    'putImageData', 'fillRect', 'beginPath', 'moveTo', 'lineTo', 'bezierCurveTo', 'stroke',
+    'putImageData', 'clearRect', 'fillRect', 'beginPath', 'moveTo', 'lineTo', 'bezierCurveTo', 'stroke',
     'ellipse', 'fill', 'fillText', 'save', 'restore', 'translate', 'scale',
   ]) ctx[method] = () => {}
   globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
@@ -116,6 +117,23 @@ test('track batches have finite vertices and release nested geometry, textures a
     assert.equal(!!group.getObjectByName('Vegas spectators'),id==='vegas')
     assert.equal(!!group.getObjectByName('Bristol spectators'),id==='bristol')
     assert.equal(!!group.getObjectByName('Charlotte spectators'),id==='charlotte')
+    assert.equal(!!group.getObjectByName('Talladega spectators'),id==='talladega')
+    const county=group.children.find(m=>m.userData.talladega)
+    assert.equal(!!county,id==='talladega')
+    if(county){
+      const {stage,position}=county.geometry.attributes
+      assert.equal(stage.count,position.count)
+      for(const key of [1,2,3,4,5,6,7,10,24])assert.ok(stage.array.includes(key))
+      const shader={vertexShader:'#include <begin_vertex>',uniforms:{}}
+      county.material.onBeforeCompile(shader)
+      for(const bigOne of [0,1,2,3,4,0]){
+        scene.userData.atmosphere={time:0,bigOne,shift:1}
+        county.onBeforeRender(null,scene)
+        assert.equal(shader.uniforms.awakened.value,Number(bigOne>=2))
+        assert.equal(shader.uniforms.clock.value,0)
+      }
+      delete scene.userData.atmosphere
+    }
     const city=group.children.find(m=>m.userData.charlotte)
     assert.equal(!!city,id==='charlotte')
     if(city){
@@ -168,7 +186,8 @@ test('track batches have finite vertices and release nested geometry, textures a
 
 for(const [id,build,seats,sites,count] of [
   ['bristol',addBristol,bristolSections,bowl,56],
-  ['charlotte',addCharlotte,charlotteSections,crypt,38]
+  ['charlotte',addCharlotte,charlotteSections,crypt,38],
+  ['talladega',addTalladega,talladegaSections,pines,54]
 ]){
 test(id+' selects the nearest seating section and keeps the banking clear',()=>{
   const track=buildTrack(TRACKS.find(t=>t.id===id).track)
@@ -236,9 +255,10 @@ test(id+' landmarks and the three gate approaches project in both cameras and la
 
 }
 
-test('Charlotte keeps the crowd moving but reserves fine geometry for close views on smaller profiles',()=>{
-  const track=buildTrack(TRACKS.find(t=>t.id==='charlotte').track)
-  const layout=charlotteSections(track),mesh=buildCrowd(track,layout),p=site(track,layout[0].anchor)
+for(const [id,seats] of [['charlotte',charlotteSections],['talladega',talladegaSections]])
+test(id+' keeps the crowd moving but reserves fine geometry for close views on smaller profiles',()=>{
+  const track=buildTrack(TRACKS.find(t=>t.id===id).track)
+  const layout=seats(track),mesh=buildCrowd(track,layout),p=site(track,layout[0].anchor)
   const camera=new THREE.PerspectiveCamera(68,1.78,.3,1800),scene=new THREE.Scene()
   scene.userData.atmosphere={time:3.5}
   function count(quality,d){
