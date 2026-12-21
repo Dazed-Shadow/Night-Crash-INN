@@ -5,7 +5,9 @@ import { pathToFileURL } from 'node:url'
 import { setupPhantom } from './phantom-fixture.mjs'
 
 const url=pathToFileURL('reports/generation-ii/Night Crash Inn - Generation II.html').href+'?verify=1'
-const out='reports/generation-ii/lap'
+const vegas=process.argv.includes('--vegas')
+const stop=vegas?'vegas':'daytona'
+const out='reports/generation-ii/'+(vegas?'vegas':'lap')
 await mkdir(out,{recursive:true})
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
 try{
@@ -14,21 +16,25 @@ try{
     const errors=[]
     p.on('pageerror',e=>errors.push(e.message))
     p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
-    // One previous race selects the Circuit route opening at Daytona via startRun.
-    await setupPhantom(p,mode==='circuit'?1:0)
+    // Daytona starts a new route. Vegas resumes a heat-two test profile.
+    await setupPhantom(p,mode==='circuit'?1:0,stop)
     await p.context().setOffline(true)
     await p.goto(url)
     await p.waitForFunction(()=>window.__RACE_DEBUG__?.state().phase==='hub')
     await p.tap('[data-'+mode+']')
-    if(mode==='circuit')await p.tap('[data-launch]')
+    if(mode==='circuit'){
+      await p.waitForFunction(()=>document.querySelector('[data-launch]')||window.__RACE_DEBUG__.state().phase!=='hub')
+      if(await p.locator('[data-launch]').count())await p.tap('[data-launch]')
+    }
     await p.waitForFunction(()=>window.__RACE_DEBUG__.state().phase==='green')
     const state=()=>p.evaluate(()=>window.__RACE_DEBUG__.state())
     const initial=await state()
     assert.equal(initial.mode,mode)
-    assert.equal(initial.stop,'daytona')
+    assert.equal(initial.stop,stop)
+    if(vegas&&mode==='circuit')assert.equal(initial.run,2)
     assert.equal(initial.chassis,'phantom-coupe')
     assert.equal(initial.fieldSize,16)
-    const lapSamples=[240,500,550,600,1010,1500,2160,2550,3040,3530,3910]
+    const lapSamples=vegas?[118,370,674,928,1414,1730,2096,2415,2770,2920]:[240,500,550,600,1010,1500,2160,2550,3040,3530,3910]
     for(const [index,s] of lapSamples.entries()){
       const cam=(index+(mode==='circuit'?1:0))%2?'hood':'chase'
       if((await state()).camera!==cam)await p.tap('[data-camera]')
@@ -37,7 +43,7 @@ try{
         // The rear rows of the grid start just before the lap wraps to zero.
         for(let i=0;i<600;i++){
           const at=g.state().playerS
-          if(at>=s&&(at<3850||s>3850))break
+          if(at>=s&&at<s+120)break
           g.simulate(.04,false)
         }
       },s)

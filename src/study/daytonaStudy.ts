@@ -5,6 +5,11 @@ import { buildTrack } from '../track/track.ts'
 import { createScene } from '../render/scene.ts'
 import { DEADLIGHT, site } from '../render/daytona.ts'
 import { landmarkSite, landmarks } from '../render/daytonaLap.ts'
+import { vegasSite,type VegasView } from '../render/vegas.ts'
+import { createWorld } from '../sim/world.ts'
+import { newCar } from '../sim/car.ts'
+import { gates } from '../sim/patches.ts'
+import { createLoot } from '../render/loot.ts'
 import { buildTrackMesh } from '../render/trackMesh.ts'
 import { buildCar,placeCar } from '../render/carMesh.ts'
 import { updateCamera } from '../render/camera.ts'
@@ -16,10 +21,12 @@ import type { CarState } from '../sim/types.ts'
 const canvas=document.querySelector('canvas')!
 const kit=createScene(canvas)
 const {scene,camera,renderer}=kit
-const track=buildTrack(TRACKS.find(t=>t.id==='daytona')!.track)
+const vegas=canvas.dataset.stop==='vegas',stop=vegas?'vegas':'daytona'
+const track=buildTrack(TRACKS.find(t=>t.id===stop)!.track)
+kit.setVenue(stop)
 const course=buildTrackMesh(track)
 scene.add(course)
-const district=course.children.find(c=>c.userData.daytona) as T.Mesh
+const district=course.children.find(c=>c.userData[stop]) as T.Mesh
 const drivers=driverStage()
 const controls=new OrbitControls(camera,canvas)
 controls.maxPolarAngle=Math.PI*.5
@@ -27,16 +34,21 @@ controls.minDistance=3
 controls.maxDistance=200
 controls.enablePan=false
 const studio={...defaultStudio(),spoiler:'clean-deck',rims:'star-mags',glow:'off'}
-const phantom=buildCar({primary:'#ff2810',secondary:'#ff950e',label:'Phantom Coupe',chassisId:'phantom-coupe',number:13,sponsor:'Dead Heat',studio},true)
+const look={primary:vegas?'#db126d':'#ff2810',secondary:vegas?'#ffdf74':'#ff950e',label:'Phantom Coupe',chassisId:'phantom-coupe',number:13,sponsor:'Dead Heat',studio}
+const phantom=buildCar(look,true)
+const pilot=newCar(0,0,-4,look)
+const world=createWorld(track,[pilot])
+const loot=vegas?createLoot(scene):null
+if(vegas)gates(world)
 scene.add(phantom)
 
-// The gray study shares the game's actual indexed section, excluding the rest
-// of the oval, texture, luminous inserts and atmospheric sprites.
+// The gray study uses the game's indexed section without the rest of the
+// oval or atmospheric sprites. Keep Vegas lettering and cutouts in relief.
 const gray=new T.Scene()
 gray.background=new T.Color('#6d7178')
 gray.fog=new T.Fog('#8c9097',143,298)
 const geo=district.geometry.clone()
-const start=district.userData.daytona.lap
+const start=district.userData[stop].lap
 geo.setIndex(Array.from(geo.index!.array.slice(start)))
 geo.computeVertexNormals()
 const shades=geo.getAttribute('color')
@@ -45,6 +57,16 @@ for(let i=0;i<shades.count;i++){
   shades.setXYZ(i,value,value,value)
 }
 const model=new T.Mesh(geo,new T.MeshStandardMaterial({color:0xdadada,vertexColors:true,roughness:.78,side:T.DoubleSide}))
+if(vegas){
+  model.material.map=(district.material as T.MeshBasicMaterial).map
+  model.material.alphaTest=.42
+  model.material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+      #include <map_fragment>
+      diffuseColor.rgb=vec3(.14+.86*dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)));
+    `)
+  }
+}
 model.castShadow=model.receiveShadow=true
 gray.add(model)
 const pad=new T.Mesh(new T.PlaneGeometry(680,680),new T.MeshStandardMaterial({color:0x76787a}))
@@ -71,7 +93,22 @@ function vista(name:keyof typeof landmarks,range:number,h:number,shift=0){
   const [x,y,z]=at(shift,-range,h*1.27),[u,v,w]=at(0,0,h)
   return [x,z,y,u,w,v,39]
 }
-const views:Record<string,number[]>={
+function stripView(name:VegasView,range:number,h:number,shift:number){
+  const at=vegasSite(track,name)
+  const [x,y,z]=at(shift,-range,h*1.21),[u,v,w]=at(0,0,h)
+  return [x,z,y,u,w,v,38]
+}
+const views:Record<string,number[]>=vegas?{
+  Finish:[-68,-11,11,17,5,9,32],
+  Marquee:stripView('Marquee',100,26,-14),
+  Dice:stripView('Dice',92,23,17),
+  Palace:stripView('Palace',155,32,-24),
+  Roulette:stripView('Roulette',108,28,-26),
+  Fountains:stripView('Fountains',120,24,-29),
+  Aces:stripView('Aces',115,29,-6),
+  Grandstand:[35,-29,13,68,24,13,33],
+  Crowd:[59,8,6.4,64,22,6.6,34],
+}:{
   Finish:[-72,-12,14,14,8,9,32],
   Tower:vista('Tower',97,24,-28),
   Beacon:vista('Beacon',108,26,-23),
@@ -95,7 +132,7 @@ const output=document.querySelector('output')!
 const controlsPanel=document.querySelector('footer')!
 distance.min='0'
 distance.max=String(Math.floor(track.length))
-let view='Midway',night=true,lane=-4,playing=false,s=550,last=0
+let view=vegas?'Marquee':'Midway',night=true,lane=-4,playing=false,s=550,last=0
 let running=!matchMedia('(prefers-reduced-motion: reduce)').matches,time=0
 const race=()=>view==='Chase'||view==='Hood'
 
@@ -105,6 +142,15 @@ function draw(){
     renderer.render(drivers.scene,camera)
   }else if(night||race()){
     kit.setAtmosphere(false,0,time)
+    if(loot){
+      if(race()){
+        pilot.s=s
+        pilot.x=lane
+        pilot.lap=0
+        world.time=time
+        loot.update(world,[phantom],camera,kit.level)
+      }else loot.clear()
+    }
     kit.render()
   }
   else renderer.render(gray,camera)
@@ -139,6 +185,7 @@ function position(dolly=0){
     camera.fov=Math.min(87,fov*Math.max(1,1.55/camera.aspect))
     controls.target.set(u,h,v)
     controls.update()
+    if(vegas)pad.position.set(u,-.09,v)
     const r=view==='Overview'?122:view==='Reveal'?67:42
     key.target.position.set(u,h,v)
     key.position.set(u-47,h+102,v-69)
@@ -168,8 +215,15 @@ function button(id:string,label:string,action:()=>void){
 }
 const vistas=document.querySelector<HTMLSelectElement>('#vistas')!
 for(const name of Object.keys(views))if(name!=='Rooms'&&name!=='Crowd')vistas.add(new Option(name,name))
-vistas.onchange=()=>select(vistas.value)
-for(const name of ['Crowd','Rooms','Drivers','Chase','Hood'])button('views',name,()=>select(name)).dataset.view=''
+if(vegas)for(let i=0;i<2;i++)vistas.add(new Option('Gate '+(i+1),'gate'+i))
+vistas.onchange=()=>{
+  if(vistas.value.startsWith('gate')){
+    s=world.mc.pickups[Number(vistas.value.slice(-1))*2].s-40
+    playing=false
+    select(view==='Hood'?'Hood':'Chase')
+  }else select(vistas.value)
+}
+for(const name of ['Crowd',...(vegas?[]:['Rooms']),'Drivers','Chase','Hood'])button('views',name,()=>select(name)).dataset.view=''
 const light=button('light','Clay',()=>{night=!night;select(view)})
 const motion=button('light',running?'Freeze':'Animate',()=>{
   running=!running

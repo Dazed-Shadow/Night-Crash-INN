@@ -1,8 +1,10 @@
 # Night Crash Inn · Current game spec
 
-## Generation II · NCI-20
+## Generation II · NCI-21
 
-DEC-054 accepts [After Dark](docs/playtest/daytona-after-dark.md) and extends its treatment around [Daytona](docs/playtest/daytona-full-moon.md). Keep the approach to the Inn open beyond Section 17. The full lap alternates stands with a scoring tower, lighthouse, ghost ship, illuminated midway, chapel and lantern grove. Keep both stair aisles clear and scenery outside the road. Use the race clock for the crowd, wheel, beacon and rooms. Reduced motion holds the effects still. Inspect the complete lap and the revised shared driver models before work on another speedway.
+DEC-055 accepts the Daytona lap and driver lineup. [Vegas Phantom 400](docs/playtest/vegas-phantom-400.md) carries the animated stands into a neon desert setting. A winged marquee, dice, casino, roulette wheel, fountains and a fan of aces mark the lap. Keep both gate approaches open and the skyline low behind the cyan and crimson choices. The race clock controls venue motion. Review Vegas before moving to another speedway.
+
+DEC-054 accepts [After Dark](docs/playtest/daytona-after-dark.md) and extends its treatment around [Daytona](docs/playtest/daytona-full-moon.md). Keep the approach to the Inn open beyond Section 17. The full lap alternates stands with a scoring tower, lighthouse, ghost ship, illuminated midway, chapel and lantern grove. Keep both stair aisles clear and scenery outside the road. Use the race clock for the crowd, wheel, beacon and rooms. Reduced motion holds the effects still.
 
 [Stylized realism and adaptive quality](docs/generation-ii/README.md) guide new development under DEC-049 and DEC-050. DEC-052 approves the [Phantom Coupe](docs/playtest/phantom-coupe.md) and opens the [Daytona study](docs/playtest/daytona-deadlight.md). The outside fence leads past a stepped grandstand, a tilted sign and a two-story motor lodge. The covered drive stays outside the racing surface. DEC-051 reserves the cowl, fairing, two sills and two rear fenders for original earned cosmetics. The mounts are empty. Preserve the open cockpit, helmet, 16-car rules, saves, sound cues and both race modes across quality levels.
 

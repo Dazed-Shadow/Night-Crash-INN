@@ -36,8 +36,8 @@ export function sections(track:Track){
 
 // Repeat the Section 17 tread profile with a cheaper folded stair and
 // cantilever. The exposed end walls give the last row a visible underside.
-function pavilion({p,quad,face,beam,glow}:Kit,i:number,c:string){
-  const shore=c===sea,covered=i<=17||i>=118||i>=76&&i<=82
+export function pavilion({p,quad,face,beam,glow}:Kit,i:number,c:string,covered=i<=17||i>=118||i>=76&&i<=82){
+  const shore=c===sea
   const back=covered?16.8:14.6
   const w=15.98
   face(0,-9,-.54,w*2,11.32,'#07091c','solid','#26263d')

@@ -41,8 +41,8 @@ function performanceMesh(name:string,geometry:T.BufferGeometry,vertex:string,fra
 
 // Indexed rings for the seated figure. The first few strips alone are
 // enough for the far stands. Surface codes are paired with the shader below.
-export function buildCrowd(track:Track){
-  const at=site(track,DEADLIGHT.stand)
+export function buildCrowd(track:Track,layout=sections(track)){
+  const at=site(track,track.def.id==='daytona'?DEADLIGHT.stand:layout[0].anchor)
   let state=117
   function sample(){
     state=(Math.imul(state,1664525)+1013904223)>>>0
@@ -143,7 +143,7 @@ export function buildCrowd(track:Track){
   geo.setIndex(indices)
   geo.instanceCount=origins.length/3
   geo.boundingSphere=new T.Sphere(new T.Vector3(...at(0,6,8)),22)
-  const mesh=performanceMesh('Daytona spectators',geo,`
+  const mesh=performanceMesh(track.def.id==='vegas'?'Vegas spectators':'Daytona spectators',geo,`
     attribute float bay;
     uniform vec4 base[${limit}];
     uniform vec2 along[${limit}];
@@ -211,7 +211,7 @@ export function buildCrowd(track:Track){
   Object.assign(mesh.material.uniforms,{
     base:{value:bases},along:{value:axes},origin:{value:new T.Vector3(...at(0,0,0))}
   })
-  const stands=sections(track).map(({anchor,i})=>{
+  const stands=layout.map(({anchor,i})=>{
     const point=site(track,anchor),[x,y,z]=point(0,0,0)
     const [dx,,dz]=track.frame(anchor.s).tangent
     return {base:new T.Vector4(x,y,z,i-17),axis:new T.Vector2(dx,dz),

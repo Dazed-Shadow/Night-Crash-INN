@@ -10,6 +10,8 @@
 
 [NCI-20 · Daytona Full Moon](../docs/playtest/daytona-full-moon.md) extends Daytona to 57 seating sections, adding a timing tower, lighthouse, wreck, midway, chapel and lantern grove. The lagoon gains palm islands and the outer shore gains hotels. The other six venues retain their scenery.
 
+[NCI-21 · Vegas Phantom 400](../docs/playtest/vegas-phantom-400.md) adds 41 stepped sections, six roadside landmarks and animated lighting. Both Roulette Gate pairs retain their positions, colors and rules. The Vegas ID, skill goal, lap count and radio slot stay the same.
+
 Laps include the Midnight Brawl Showdown. A finish earns one star, meeting the skill goal earns two and winning earns three. The table uses the [speedway IDs and skill labels](../src/data/tracks.ts), [race checks](../src/race/race.ts) and [radio slots](../src/audio/manifest.ts).
 
 | ID | Speedway | Laps | Skill | Mechanic | Radio slot | Status | Source |

@@ -9,6 +9,7 @@ import { addDeadlight, DEADLIGHT, site } from '../src/render/daytona.ts'
 import { buildCrowd, buildHaunt } from '../src/render/daytonaLife.ts'
 import { sections, addDaytonaLap, landmarks, landmarkSite } from '../src/render/daytonaLap.ts'
 import { updateCamera } from '../src/render/camera.ts'
+import { addVegas,strip,vegasSections,vegasSite } from '../src/render/vegas.ts'
 
 const venues = [
   ['daytona', 'Daytona Deadlight', 'Phantom Slipstream', 31, 47, 50],
@@ -108,6 +109,14 @@ test('track batches have finite vertices and release nested geometry, textures a
     const district=group.children.find(m=>m.userData.daytona)
     assert.equal(!!district,id==='daytona')
     assert.equal(!!group.getObjectByName('Daytona spectators'),id==='daytona')
+    assert.equal(!!group.getObjectByName('Vegas spectators'),id==='vegas')
+    const casino=group.children.find(m=>m.userData.vegas)
+    assert.equal(!!casino,id==='vegas')
+    if(casino){
+      const {stage,position}=casino.geometry.attributes
+      assert.equal(stage.count,position.count)
+      for(const key of [1,2,4,60])assert.ok(stage.array.includes(key))
+    }
     assert.equal(!!group.getObjectByName('Inn window performances'),id==='daytona')
     if(district){
       const camera=new THREE.PerspectiveCamera()
@@ -125,6 +134,55 @@ test('track batches have finite vertices and release nested geometry, textures a
     assert.equal(scene.children.length, 0)
     assert.equal(group.children.length, 0)
     assert([...resources.values()].every(count => count === 1), id)
+  }
+})
+
+test('Vegas leaves the oval and both Roulette Gate approaches clear',()=>{
+  const track=buildTrack(TRACKS.find(t=>t.id==='vegas').track)
+  const layout=vegasSections(track)
+  assert.equal(layout.length,41)
+  const camera=new THREE.PerspectiveCamera(68,1.78,.3,1800)
+  const stands=buildCrowd(track,layout),scene=new THREE.Scene()
+  for(const {anchor,i} of layout){
+    const p=site(track,anchor)
+    camera.position.set(...p(0,-24,6))
+    camera.lookAt(...p(0,6,8))
+    camera.updateMatrixWorld()
+    stands.onBeforeRender(null,scene,camera)
+    assert.equal(stands.material.uniforms.base.value[0].w,i-17)
+  }
+  let quads=0
+  const writer={sprite(){},begin(){},quad(c,...points){
+    quads++
+    for(const [x,y,z] of points.slice(0,4)){
+      const offset=Math.hypot(Math.max(0,x-587,-96-x),z+264)-264
+      assert.ok(Number.isFinite(y)&&Math.abs(offset)>track.def.halfWidth+track.def.apronWidth+.45)
+    }
+  }}
+  for(const t of TRACKS.filter(t=>t.id!=='vegas'))addVegas(buildTrack(t.track),writer,()=>{})
+  assert.equal(quads,0)
+  addVegas(track,writer,()=>{})
+  assert.ok(quads>0)
+  for(const mode of ['chase','hood'])for(const x of [-4,4]){
+    const project=(s,v)=>{
+      updateCamera(camera,track,{s,x},mode,0)
+      camera.updateMatrixWorld()
+      return new THREE.Vector3(...v).project(camera)
+    }
+    for(const [name,a] of Object.entries(strip)){
+      const v=project(a.s-120,vegasSite(track,name)(0,0,26))
+      assert.ok(v.x>0&&v.x<1&&Math.abs(v.y)<1&&v.z>0&&v.z<1,name)
+    }
+    for(const f of [.24,.71]){
+      const s=track.length*f
+      const gates=[-3,4].map(lane=>{
+        const pos=track.frame(s,lane).pos
+        pos[1]+=2.22
+        return project(s-40,pos)
+      })
+      for(const v of gates)assert.ok(Math.abs(v.x)<1&&Math.abs(v.y)<1&&v.z<1)
+      assert.ok(gates[1].x-gates[0].x>.08)
+    }
   }
 })
 

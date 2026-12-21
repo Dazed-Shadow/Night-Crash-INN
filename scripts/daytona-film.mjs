@@ -5,11 +5,20 @@ import {pathToFileURL} from 'node:url'
 import {writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
-const path='reports/generation-ii/lap/Daytona Full Moon'
+const vegas=process.argv.includes('--vegas')
+const dir='reports/generation-ii/'+(vegas?'vegas':'lap')
+const path=dir+'/'+(vegas?'Vegas Phantom 400':'Daytona Full Moon')
 const lap=process.argv.includes('--lap')
-const output=lap?'reports/generation-ii/lap/One lap.webm':path+'.webm'
+const output=lap?dir+'/One lap.webm':path+'.webm'
 const width=1280,height=720,fps=24
-const shots=lap?[['Chase',54,0,0,1]]:[
+const shots=lap?[['Chase',vegas?41:54,0,0,1]]:vegas?[
+  ['Finish',2,0,-.14,.07],['Crowd',2,2,-.06,.13],
+  ['Marquee',3,.2,-.14,.037],['Dice',3,1.1,.08,-.11],
+  ['Chase',2,5,0,0,625,745,-3],['Palace',4,1.4,-.16,.13],
+  ['Roulette',4,2.9,-.1,.055],['Fountains',4,2,.06,-.12],
+  ['Hood',2,10,0,0,2048,2168,4],['Aces',3,3,-.145,.077],
+  ['Chase',2,14,0,0,2915,3051,-4]
+]:[
   // camera, seconds, scene time, start and end dolly fractions
   ['Finish',2,0,-.08,.09],['Tower',2,4,-.13,.03],
   ['Crowd',2,2,-.04,.1],['Reveal',2,5,.05,-.11],
@@ -44,10 +53,10 @@ try{
     })
     encoder.configure({codec:'vp8',width,height,framerate:fps,bitrate:5600000})
     let n=0
-    for(const [name,duration,start,a,b] of shots){
+    for(const [name,duration,start,a,b,from=0,to=window.study.length,lane=-4] of shots){
       for(let i=0;i<fps*duration;i++){
         const phase=i/(duration*fps-1)
-        window.study.frame(name,start+i/fps,a+(b-a)*phase,true,phase*window.study.length)
+        window.study.frame(name,start+i/fps,a+(b-a)*phase,true,(from+phase*(to-from))%window.study.length,lane)
         const frame=new VideoFrame(canvas,{timestamp:Math.round(n++*1e6/fps)})
         encoder.encode(frame,{keyFrame:i%fps===0})
         frame.close()
