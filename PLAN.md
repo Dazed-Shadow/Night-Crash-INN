@@ -1,6 +1,6 @@
 # Night Crash Inn · Project status
 
-December 20, 2026 · The Daytona lap and drivers are approved. Review [Vegas Phantom 400](docs/playtest/vegas-phantom-400.md), including both Roulette Gates, before starting the next speedway. G1 still needs a first drive on a physical phone. Record the first missed input and what the player tried instead. The [spec](spec.md) describes the game. The [backlog](_ledgers/backlog.md) keeps the remaining work in one place.
+December 21, 2026 · Vegas is approved. Review [Bristol Blood Bowl](docs/playtest/bristol-blood-bowl.md) from both race cameras before starting the next speedway. G1 still needs a first drive on a physical phone. Record the first missed input and what the player tried instead. The [spec](spec.md) describes the game. The [backlog](_ledgers/backlog.md) keeps the remaining work in one place.
 
 | ID | Phase | Status | Scope | Evidence | Next gate |
 |---|---|---|---|---|---|
@@ -24,7 +24,8 @@ December 20, 2026 · The Daytona lap and drivers are approved. Review [Vegas Pha
 | NCI-18 | Daytona Deadlight | Architecture approved | One grandstand, the vacancy sign and the Inn on the Daytona home straight | [Daytona study](docs/playtest/daytona-deadlight.md) | Review the animated section under NCI-19 |
 | NCI-19 | Daytona After Dark | Animated section approved | Section 17 spectators, deeper shadows and moving silhouettes inside the Inn | [After Dark study](docs/playtest/daytona-after-dark.md) | Review the complete Daytona lap under NCI-20 |
 | NCI-20 | Daytona Full Moon | Lap and drivers approved | Daytona full lap, six new landmarks, animated stands and eight revised driver models | [Full lap and drivers](docs/playtest/daytona-full-moon.md) | Review Vegas Phantom 400 under NCI-21 |
-| NCI-21 | Vegas Phantom 400 | Local study in review | Full Vegas lap, animated stands, six casino landmarks and two Roulette Gate approaches | [Vegas study](docs/playtest/vegas-phantom-400.md) | Review Vegas in motion before beginning the next speedway |
+| NCI-21 | Vegas Phantom 400 | Vegas approved | Full Vegas lap, animated stands, six casino landmarks and two Roulette Gate approaches | [Vegas study](docs/playtest/vegas-phantom-400.md) | Review Bristol Blood Bowl under NCI-22 |
+| NCI-22 | Bristol Blood Bowl | Local study in review | Full Bristol oval, 56 seating sections, five outer landmarks, suspended screen and infield pits | [Bristol study](docs/playtest/bristol-blood-bowl.md) | Review Bristol in motion before beginning the next speedway |
 
 ## How a change moves through the project
 

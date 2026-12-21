@@ -1,6 +1,8 @@
 # Night Crash Inn · Current game spec
 
-## Generation II · NCI-21
+## Generation II · NCI-22
+
+DEC-056 accepts Vegas and opens [Bristol Blood Bowl](docs/playtest/bristol-blood-bowl.md) for review. Stepped seating follows the banks, with five monuments above it and a four-sided screen suspended over the infield. Keep moving scenery on the race clock and leave the wall, rivals and three gate approaches clear in Chase and Hood. The service road is scenery. Preserve the Bump-and-Run Coliseum rewards. Review Bristol before starting another speedway.
 
 DEC-055 accepts the Daytona lap and driver lineup. [Vegas Phantom 400](docs/playtest/vegas-phantom-400.md) carries the animated stands into a neon desert setting. A winged marquee, dice, casino, roulette wheel, fountains and a fan of aces mark the lap. Keep both gate approaches open and the skyline low behind the cyan and crimson choices. The race clock controls venue motion. Review Vegas before moving to another speedway.
 

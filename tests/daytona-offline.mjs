@@ -6,8 +6,9 @@ import { setupPhantom } from './phantom-fixture.mjs'
 
 const url=pathToFileURL('reports/generation-ii/Night Crash Inn - Generation II.html').href+'?verify=1'
 const vegas=process.argv.includes('--vegas')
-const stop=vegas?'vegas':'daytona'
-const out='reports/generation-ii/'+(vegas?'vegas':'lap')
+const bristol=process.argv.includes('--bristol')
+const stop=bristol?'bristol':vegas?'vegas':'daytona'
+const out='reports/generation-ii/'+(bristol?'bristol':vegas?'vegas':'lap')
 await mkdir(out,{recursive:true})
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
 try{
@@ -16,7 +17,7 @@ try{
     const errors=[]
     p.on('pageerror',e=>errors.push(e.message))
     p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
-    // Daytona starts a new route. Vegas resumes a heat-two test profile.
+    // Daytona starts a new route. Vegas and Bristol resume heats two and three.
     await setupPhantom(p,mode==='circuit'?1:0,stop)
     await p.context().setOffline(true)
     await p.goto(url)
@@ -31,10 +32,10 @@ try{
     const initial=await state()
     assert.equal(initial.mode,mode)
     assert.equal(initial.stop,stop)
-    if(vegas&&mode==='circuit')assert.equal(initial.run,2)
+    if((vegas||bristol)&&mode==='circuit')assert.equal(initial.run,bristol?3:2)
     assert.equal(initial.chassis,'phantom-coupe')
     assert.equal(initial.fieldSize,16)
-    const lapSamples=vegas?[118,370,674,928,1414,1730,2096,2415,2770,2920]:[240,500,550,600,1010,1500,2160,2550,3040,3530,3910]
+    const lapSamples=bristol?[80,204,294,431,609,776,851,1035,1158,1389,1494,1718]:vegas?[118,370,674,928,1414,1730,2096,2415,2770,2920]:[240,500,550,600,1010,1500,2160,2550,3040,3530,3910]
     for(const [index,s] of lapSamples.entries()){
       const cam=(index+(mode==='circuit'?1:0))%2?'hood':'chase'
       if((await state()).camera!==cam)await p.tap('[data-camera]')

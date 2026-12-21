@@ -12,6 +12,8 @@
 
 [NCI-21 · Vegas Phantom 400](../docs/playtest/vegas-phantom-400.md) adds 41 stepped sections, six roadside landmarks and animated lighting. Both Roulette Gate pairs retain their positions, colors and rules. The Vegas ID, skill goal, lap count and radio slot stay the same.
 
+[NCI-22 · Bristol Blood Bowl](../docs/playtest/bristol-blood-bowl.md) adds 56 stepped sections, a suspended screen, five landmarks and an infield service road. The three gates, five Brawl laps, three-takedown goal, contact rewards and radio slot stay the same.
+
 Laps include the Midnight Brawl Showdown. A finish earns one star, meeting the skill goal earns two and winning earns three. The table uses the [speedway IDs and skill labels](../src/data/tracks.ts), [race checks](../src/race/race.ts) and [radio slots](../src/audio/manifest.ts).
 
 | ID | Speedway | Laps | Skill | Mechanic | Radio slot | Status | Source |

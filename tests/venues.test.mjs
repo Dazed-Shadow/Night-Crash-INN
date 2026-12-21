@@ -10,6 +10,9 @@ import { buildCrowd, buildHaunt } from '../src/render/daytonaLife.ts'
 import { sections, addDaytonaLap, landmarks, landmarkSite } from '../src/render/daytonaLap.ts'
 import { updateCamera } from '../src/render/camera.ts'
 import { addVegas,strip,vegasSections,vegasSite } from '../src/render/vegas.ts'
+import { addBristol,bowl,bristolSections } from '../src/render/bristol.ts'
+import { createWorld } from '../src/sim/world.ts'
+import { gates } from '../src/sim/patches.ts'
 
 const venues = [
   ['daytona', 'Daytona Deadlight', 'Phantom Slipstream', 31, 47, 50],
@@ -110,6 +113,14 @@ test('track batches have finite vertices and release nested geometry, textures a
     assert.equal(!!district,id==='daytona')
     assert.equal(!!group.getObjectByName('Daytona spectators'),id==='daytona')
     assert.equal(!!group.getObjectByName('Vegas spectators'),id==='vegas')
+    assert.equal(!!group.getObjectByName('Bristol spectators'),id==='bristol')
+    const arena=group.children.find(m=>m.userData.bristol)
+    assert.equal(!!arena,id==='bristol')
+    if(arena){
+      const {stage,position}=arena.geometry.attributes
+      assert.equal(stage.count,position.count)
+      for(const key of [1,2,3,4,6,10,20,40])assert.ok(stage.array.includes(key))
+    }
     const casino=group.children.find(m=>m.userData.vegas)
     assert.equal(!!casino,id==='vegas')
     if(casino){
@@ -134,6 +145,68 @@ test('track batches have finite vertices and release nested geometry, textures a
     assert.equal(scene.children.length, 0)
     assert.equal(group.children.length, 0)
     assert([...resources.values()].every(count => count === 1), id)
+  }
+})
+
+test('Bristol wraps both turns with seats and keeps the banking clear',()=>{
+  const track=buildTrack(TRACKS.find(t=>t.id==='bristol').track)
+  const layout=bristolSections(track)
+  assert.equal(layout.length,56)
+  const camera=new THREE.PerspectiveCamera(68,1.78,.3,1800)
+  const stands=buildCrowd(track,layout),scene=new THREE.Scene()
+  for(const {anchor,i} of layout){
+    const p=site(track,anchor)
+    camera.position.set(...p(0,-24,6))
+    camera.lookAt(...p(0,6,8))
+    camera.updateMatrixWorld()
+    stands.onBeforeRender(null,scene,camera)
+    assert.equal(stands.material.uniforms.base.value[0].w,i-17)
+  }
+  let quads=0,cables=0
+  const writer={sprite(){},begin(){},quad(c,...points){
+    quads++
+    const vertices=points.slice(0,4)
+    for(let j=0;j<4;j++){
+      const [x,y,z]=vertices[j],[a,b,d]=vertices[(j+1)%4]
+      // Sample the full length of overhead cables and infield edges.
+      const n=Math.ceil(Math.hypot(x-a,y-b,z-d)/4)+1
+      for(let u=0;u<n;u++){
+        const X=x+(a-x)*u/n,Z=z+(d-z)*u/n
+        const gap=Math.hypot(Math.max(0,X-250,-96-X),Z+176)-176
+        if(gap>8.45||gap< -12.45)continue
+        assert.ok(y+(b-y)*u/n>60,'Bristol clearance at '+[x,y,z])
+        cables++
+      }
+    }
+  }}
+  for(const t of TRACKS.filter(t=>t.id!=='bristol'))addBristol(buildTrack(t.track),writer,()=>{})
+  assert.equal(quads,0)
+  addBristol(track,writer,()=>{})
+  assert.ok(quads>0&&cables>0)
+})
+
+test('Bristol landmarks and the three gate approaches project in both cameras and lanes',()=>{
+  const track=buildTrack(TRACKS.find(t=>t.id==='bristol').track)
+  const world=createWorld(track,[])
+  gates(world)
+  assert.equal(world.mc.pickups.length,3)
+  for(const mode of ['chase','hood'])for(const x of [-4,4]){
+    const camera=new THREE.PerspectiveCamera(68,667/375,.3,1800)
+    const project=(s,v)=>{
+      updateCamera(camera,track,{s,x},mode,0)
+      camera.updateMatrixWorld()
+      return new THREE.Vector3(...v).project(camera)
+    }
+    for(const [name,a] of Object.entries(bowl)){
+      const v=project(a.s-158,site(track,a)(0,0,36))
+      assert.ok(Math.abs(v.x)<1&&Math.abs(v.y)<1&&v.z>0&&v.z<1,name+' '+mode+' '+v.toArray())
+    }
+    for(const gate of world.mc.pickups){
+      const p=track.frame(gate.s,gate.x).pos
+      p[1]+=2.22
+      const v=project(gate.s-40,p)
+      assert.ok(Math.abs(v.x)<1&&Math.abs(v.y)<1&&v.z>0&&v.z<1)
+    }
   }
 })
 

@@ -1,4 +1,4 @@
-// Run after study:daytona. Sample the actual viewer at fixed times, so a
+// Run after study:daytona, study:vegas or study:bristol. Sample the actual viewer at fixed times, so a
 // slower capture machine never changes the choreography or drops a pose.
 import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
@@ -6,12 +6,20 @@ import {writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
 const vegas=process.argv.includes('--vegas')
-const dir='reports/generation-ii/'+(vegas?'vegas':'lap')
-const path=dir+'/'+(vegas?'Vegas Phantom 400':'Daytona Full Moon')
+const bristol=process.argv.includes('--bristol')
+const dir='reports/generation-ii/'+(bristol?'bristol':vegas?'vegas':'lap')
+const path=dir+'/'+(bristol?'Bristol Blood Bowl':vegas?'Vegas Phantom 400':'Daytona Full Moon')
 const lap=process.argv.includes('--lap')
 const output=lap?dir+'/One lap.webm':path+'.webm'
 const width=1280,height=720,fps=24
-const shots=lap?[['Chase',vegas?41:54,0,0,1]]:vegas?[
+const shots=lap?[['Chase',bristol?39:vegas?41:54,0,0,1]]:bristol?[
+  ['Finish',2,0,-.15,.07],['Grandstand',2,2,-.18,.04],['Crowd',2,3,.04,-.14],
+  ['Foundry',3,.21,-.18,.1],['Chase',3,4,0,0,268,409,-3],
+  ['Bell',4,.6,-.1,.078],['Warden',4,2.6,-.19,.056],
+  ['Colossus',3,6,-.13,.14],['Sands',3,2,.1,-.12],
+  ['Hood',3,3,0,0,1317,1458,4],['Box',2,1.7,-.08,.11],
+  ['Chase',3,9,0,0,1688,1829,-4]
+]:vegas?[
   ['Finish',2,0,-.14,.07],['Crowd',2,2,-.06,.13],
   ['Marquee',3,.2,-.14,.037],['Dice',3,1.1,.08,-.11],
   ['Chase',2,5,0,0,625,745,-3],['Palace',4,1.4,-.16,.13],

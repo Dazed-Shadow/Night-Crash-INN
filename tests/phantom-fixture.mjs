@@ -8,11 +8,12 @@ export async function setupPhantom(p,totalRaces=0,stop='daytona'){
     entry.studio.spoiler='clean-deck'
   }
   save.settings.sound=false
-  if(stop==='vegas'){
-    save.stop=1
-    // A fresh browser context resumes heat two. No live save is read.
+  if(stop==='vegas'||stop==='bristol'){
+    const bristol=stop==='bristol'
+    save.stop=bristol?6:1
+    // A fresh browser context resumes a later heat. No live save is read.
     if(totalRaces)save.activeRun={
-      trackId:'vegas',heat:2,inPit:false,route:['daytona','vegas','bristol','charlotte','talladega'],
+      trackId:stop,heat:bristol?3:2,inPit:false,route:['daytona','vegas','bristol','charlotte','talladega'],
       driverId:save.loadout.driverId,chassisId:'phantom-coupe',bossId:'count-apex',seed:417,
       hull:1,patches:[0,0,0,0,0,0],perks:[],mods:[],pact:''
     }

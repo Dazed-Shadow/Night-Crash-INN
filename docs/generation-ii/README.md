@@ -1,6 +1,6 @@
 # Night Crash Inn · Generation II
 
-**20 December 2026 · NCI-18**
+**21 December 2026 · NCI-22**
 
 Stylized realism across desktop and mobile. One set of race rules, one driver identity, and visual detail that follows available frame time.
 
@@ -36,7 +36,8 @@ The [previous study](../playtest/body-prototypes.md) changed the outline of a bo
 2. **VIS-02 approved.** The [Phantom shell](../../src/render/phantom.ts) uses smooth sections in Three.js. DEC-051 keeps six sockets empty for future original horror-inspired rewards under VIS-03.
 3. **VIS-04 and VIS-05 approved.** The [Daytona architecture](../playtest/daytona-deadlight.md) and [animated section](../playtest/daytona-after-dark.md) establish the scale and motion for the lap.
 4. **VIS-06 and VIS-07 approved.** DEC-055 accepts the [full Daytona lap and driver lineup](../playtest/daytona-full-moon.md).
-5. **VIS-08 in review.** Inspect the [Vegas Phantom 400 lap](../playtest/vegas-phantom-400.md) in motion, including the two gate choices in traffic. Check input and threat recognition on a physical phone under G1. Wait for review before advancing to the next venue.
+5. **VIS-08 approved.** DEC-056 accepts the [Vegas Phantom 400 lap](../playtest/vegas-phantom-400.md).
+6. **VIS-09 in review.** Inspect [Bristol Blood Bowl](../playtest/bristol-blood-bowl.md) on both banks and through the pack. Check steering and threat recognition on a physical phone under G1. Wait for review before advancing to the next venue.
 
 ## Shared foundation and release boundaries
 

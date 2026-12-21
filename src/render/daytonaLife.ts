@@ -143,7 +143,7 @@ export function buildCrowd(track:Track,layout=sections(track)){
   geo.setIndex(indices)
   geo.instanceCount=origins.length/3
   geo.boundingSphere=new T.Sphere(new T.Vector3(...at(0,6,8)),22)
-  const mesh=performanceMesh(track.def.id==='vegas'?'Vegas spectators':'Daytona spectators',geo,`
+  const mesh=performanceMesh(track.def.id==='bristol'?'Bristol spectators':track.def.id==='vegas'?'Vegas spectators':'Daytona spectators',geo,`
     attribute float bay;
     uniform vec4 base[${limit}];
     uniform vec2 along[${limit}];

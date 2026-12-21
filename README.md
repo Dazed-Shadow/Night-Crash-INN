@@ -6,6 +6,8 @@ Run `npm run study:daytona` with Chrome installed to inspect [Daytona Full Moon]
 
 Run `npm run study:vegas` for the [Vegas Phantom 400 viewer](docs/playtest/vegas-phantom-400.md). Choose Gate 1 or Gate 2 in the landmark list to inspect both lanes. In the playable Generation II build, use Brawl Track to select Vegas Phantom 400.
 
+Run `npm run study:bristol` for the [Bristol Blood Bowl viewer](docs/playtest/bristol-blood-bowl.md). Orbit the Warden, follow the Phantom Coupe around the banks or jump to any of the three gates. Select Bristol Blood Bowl under Brawl Track to race in traffic.
+
 Run `npm ci` in a fresh checkout. Use `npm run dev` for this branch on port 5176 or `npm run study` for an isolated offline preview with synth audio. Run `npm run study:phantom` with Chrome installed to generate the [gray model, turntable and GLB](docs/playtest/phantom-coupe.md). The download below and the checked-in HTML files remain the NCI-14 release.
 
 A father and son wanted to challenge each other on the speedway between visits. Night Crash Inn grew from that idea into a stock-car racer with haunted ovals, a customizable garage and a five-heat run against a boss.

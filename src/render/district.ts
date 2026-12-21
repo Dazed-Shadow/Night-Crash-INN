@@ -4,6 +4,7 @@ import { TOUR } from '../track/tour.ts'
 import { addDeadlight } from './daytona.ts'
 import { buildCrowd, buildHaunt } from './daytonaLife.ts'
 import { addVegas, animateVegas, vegasSections, vegasStand, vegasVista } from './vegas.ts'
+import { addBristol,animateBristol,bristolSections } from './bristol.ts'
 import { addDaytonaLap, animateWheel, isPavilion, openVista } from './daytonaLap.ts'
 
 const TAU = Math.PI * 2
@@ -421,14 +422,6 @@ export function buildDistrict(track: Track): THREE.Mesh {
       block(x,-90,h-.4,h+.1,5.5,5.5,CYAN)
       for (let j=0; j<7; j++) sprite([x-2*j,h+j*2,-90],11+j,10+j,CYAN,1,.25-j*.024)
     }
-  } else if (id === 'bristol') {
-    const [x,,z] = track.frame(track.length/2).pos.map(n => n/2)
-    block(x,z,13,39,44,44,WHITE,'movie')
-    for (const y of [12,39]) block(x,z,y,y+1,46,46,RED)
-    for (const a of [-1,1]) for (const b of [-1,1]) {
-      quad(INK,[x,39,z],[x,39.6,z],[x+190*a,51.6,z+140*b],[x+190*a,51,z+140*b])
-    }
-    sprite([x,28,z],100,88,RED,0,.35)
   }
 
   // Track-relative placement keeps the stands, lights and trees behind the
@@ -458,9 +451,9 @@ export function buildDistrict(track: Track): THREE.Mesh {
     const daytona=id==='daytona'
     const vegas=id==='vegas'
     const stands = vegas?vegasStand(i):daytona ? isPavilion(i) : id === 'bristol' || (!clear && (i<8 || i>=count-3 || i%13<5))
-    const gap=vegas?vegasVista(i):daytona&&openVista(i)
-    if (stands&&!daytona&&!vegas) {
-      const h = id === 'bristol' ? clear ? 8 : 27 : 13
+    const gap=vegas?vegasVista(i):id==='bristol'||daytona&&openVista(i)
+    if (stands&&!daytona&&!vegas&&id!=='bristol') {
+      const h = 13
       const w = span*.5*(1+f.curvature*36)+.3
       panel(w,8,-12,13,INK)
       panel(w,8,1,h,WHITE,'crowd',14)
@@ -468,7 +461,6 @@ export function buildDistrict(track: Track): THREE.Mesh {
       panel(w,22,h+1,4,WHITE,['race','venue','city','ad'][i%4] as Tile)
       panel(w,22,h+5,1.8,'#2d2442','solid',-8)
       panel(w,14,h+6.5,.45,accent)
-      if (id === 'bristol' && !clear) panel(w,13.5,12,.45,RED)
     } else if (!clear&&!stands) {
       // Consume the same scenery samples through the opening so trees and
       // buildings beyond it retain their original seeded positions.
@@ -566,7 +558,7 @@ export function buildDistrict(track: Track): THREE.Mesh {
   }
   const width = right-left, mid = (left+right)*.5
   block(0,mid,7.6,11,1.1,width,INK)
-  board(id==='vegas'?-1.28:-.6,mid,7.7,width-.6,3.2,Math.PI,'venue')
+  board(id==='vegas'||id==='bristol'?-1.28:-.6,mid,7.7,width-.6,3.2,Math.PI,'venue')
   for (const h of [7.45,11]) block(0,mid,h,h+.25,1.4,width,accent)
   if(id==='vegas'){
     for(const y of [7.48,11.14])for(let j=0;j<33;j++){
@@ -578,14 +570,24 @@ export function buildDistrict(track: Track): THREE.Mesh {
       quad(j%2?accent:'#ffca66',[-1, h,mid],[-1,h+.73,tip],[-1,h+1.07,tip],[-1,h+.27,mid])
     }
     board(-1.18,mid,11.27,4.65,3.99,Math.PI,'gargoyle')
+  }else if(id==='bristol'){
+    for(const sign of [-1,1])for(let j=0;j<5;j++){
+      const z=mid+sign*(3.6+j*1.34)
+      const top=11.9+Math.abs(j-2)*1.35
+      spire(0,z,10.94,1.48,top-10.94)
+      block(-.91,z,10.82,top-.5,.33,.17,j%2?RED:'#ffad55')
+      sprite([-1,top-.4,z],3,5,RED,0,.42)
+    }
+    board(-1.35,mid,11.06,8.4,7,Math.PI,'gargoyle')
   }else board(-.8,mid,10.6,6.4,5.3,Math.PI,'gargoyle')
 
   const layers:Record<string,number>={}
   const weights:number[]=[]
-  if(id==='vegas'){
+  if(id==='vegas'||id==='bristol'){
     layers.lap=archStart
     let effect=0
-    addVegas(track,{begin:()=>{},quad,sprite},next=>{
+    const buildVenue=id==='vegas'?addVegas:addBristol
+    buildVenue(track,{begin:()=>{},quad,sprite},next=>{
       while(weights.length<pos.length/3)weights.push(effect)
       effect=next
     })
@@ -609,10 +611,11 @@ export function buildDistrict(track: Track): THREE.Mesh {
     side: THREE.DoubleSide, map: atlas(stop,rand), vertexColors: true, alphaTest: .42,
   }))
   district.add(build())
-  if(id==='vegas'){
-    district.userData.vegas=layers
-    district.add(buildCrowd(track,vegasSections(track)))
-    const move=animateVegas(track,geo,district.material,weights)
+  if(id==='vegas'||id==='bristol'){
+    district.userData[id]=layers
+    district.add(buildCrowd(track,id==='vegas'?vegasSections(track):bristolSections(track)))
+    const animate=id==='vegas'?animateVegas:animateBristol
+    const move=animate(track,geo,district.material,weights)
     district.onBeforeRender=(_renderer,scene)=>move(scene.userData.atmosphere?.time??0)
   }
   if(id==='daytona'){

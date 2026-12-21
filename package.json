@@ -9,6 +9,7 @@
     "dev": "vite --host 127.0.0.1 --port 5176 --strictPort",
     "study": "tsc --noEmit && node build.mjs --study",
     "study:phantom": "tsc --noEmit && node scripts/phantom.mjs",
+    "study:bristol": "tsc --noEmit && node scripts/daytona.mjs --bristol",
     "study:vegas": "tsc --noEmit && node scripts/daytona.mjs --vegas",
     "study:daytona": "tsc --noEmit && node scripts/daytona.mjs",
     "build": "tsc --noEmit && node build.mjs",
