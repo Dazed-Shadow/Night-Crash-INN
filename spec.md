@@ -2,6 +2,10 @@
 
 ## Generation II · NCI-23
 
+DEC-060 opens [the Arsenal](docs/playtest/arsenal.md) for review. The first pocket item appears on the rear deck in Chase. Hide it during spins, active shifts and Hood view. Nearby bombs and spike strips use the live trajectory and footprint. Seven pairs of shells deploy from the car and retract as charge runs out. Keep current controls, costs, targeting, timing, variant rules and unlocks.
+
+DEC-059 accepts Talladega and completes the local tour with [Brickyard Banshee](docs/playtest/brickyard-banshee.md) and [Darlington Dread](docs/playtest/darlington-dread.md). Review each separately. Light the pagoda and stands on a successful brick crossing. Light one stripe marker for each whole second earned in Darlington turns, up to five. Keep those progress cues when motion is reduced.
+
 DEC-058 accepts Charlotte and opens [Talladega Tombstone](docs/playtest/talladega-tombstone.md) for review. A best chain of two or more lights the backstretch wheel and the grandstand lamps ember red for the rest of that race. Read the player's existing tally. Reduced motion holds the moving parts still and retains the chain cue. Preserve the three pickups, 33° banking and wider wrecks. Wait for Talladega review before another speedway.
 
 DEC-057 accepts Bristol and opens [Charlotte Crypt 600](docs/playtest/charlotte-crypt-600.md) for review. Midnight Shift sets the clock hand, illuminated crown stones, spread of the Queen’s wings and opening of the vault. Use the same lap fraction as the sky in both race modes. Reduced motion freezes the continuous performances and retains the lap cues. Keep the three gates, stat patches and race rules intact. Review Charlotte before starting another venue.

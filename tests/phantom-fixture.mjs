@@ -9,7 +9,8 @@ export async function setupPhantom(p,totalRaces=0,stop='daytona'){
   }
   save.settings.sound=false
   const route=['daytona','vegas','bristol','charlotte','talladega']
-  const selection={vegas:1,bristol:6,charlotte:3,talladega:2}
+  if(stop==='indy'||stop==='darlington')route[3]=stop
+  const selection={vegas:1,bristol:6,charlotte:3,talladega:2,indy:4,darlington:5}
   if(Object.hasOwn(selection,stop)){
     save.stop=selection[stop]
     // A fresh browser context resumes a later heat. No live save is read.

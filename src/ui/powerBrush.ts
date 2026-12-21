@@ -18,18 +18,33 @@ export function createBrush(g: CanvasRenderingContext2D) {
     const pen = c.getContext('2d')!
     pen.translate(56, 56)
     pen.beginPath()
-    pen.arc(0, 0, 37, 0, tau)
+    // Group close-range threats, ranged attacks and defensive powers
+    // by outline, in addition to each power's existing glyph and colour.
+    const sides=id==='spikes'||id==='bomb'||id==='oil'?3:
+      id==='hook'||id==='pulse'||id==='thunder'||id==='scythe'?4:8
+    const radius=sides===3?46:sides===4?43:38
+    for(let j=0;j<sides;j++){
+      const a=j*tau/sides-Math.PI*.5
+      pen.lineTo(radius*Math.cos(a),radius*Math.sin(a)+(sides===3?5:0))
+    }
+    pen.closePath()
+    pen.lineJoin='round'
     pen.shadowBlur = 15
     pen.strokeStyle = pen.shadowColor = colors[id]
     pen.lineWidth = 7
     pen.stroke()
     pen.shadowBlur = 0
-    pen.fillStyle = ink
+    const shell=pen.createLinearGradient(0,-32,0,32)
+    shell.addColorStop(0,'#303954')
+    shell.addColorStop(.62,ink)
+    shell.addColorStop(1,'#050815')
+    pen.fillStyle=shell
     pen.fill()
     pen.lineWidth = 2
     pen.strokeStyle = white
     pen.stroke()
-    paintGlyph(pen, id, 51)
+    if(sides===3)pen.translate(0,4)
+    paintGlyph(pen,id,sides===3?35:sides===4?42:51)
     stamps.set(id, c)
     return c
   }

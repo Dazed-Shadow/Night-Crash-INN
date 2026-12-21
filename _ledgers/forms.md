@@ -1,5 +1,7 @@
 # Night Crash Inn · Transformations
 
+[NCI-28 · Generation II](../docs/playtest/arsenal.md) adds deployment hinges, illuminated inlays and an inspection timeline for all seven pairs. The timing strip follows the remaining charge. The model viewer exposes locked designs for review without writing to a save.
+
 Choose a row lane and collect four chips. Each pair scores one point for each matching chip and one more for every pair. Held stacks break ties, then guide order. A variant requires both stats in the car and three combined stacks. Banked chips survive a spill. Held stats can drop, changing the variant before activation.
 
 A shift lasts ten seconds. Collecting during the shift grows stats while charging pauses. Starting bonuses and Pit Road patches do not fill the bank. One cup means one five-heat Cursed Circuit clear. Human and CPU racers share the same recipes.

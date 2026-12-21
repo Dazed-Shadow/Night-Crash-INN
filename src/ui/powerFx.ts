@@ -5,6 +5,7 @@ import type { Race } from '../race/race.ts'
 import type { PowerCue, PowerPoint, SimEvent } from '../sim/types.ts'
 import { clamp, createBrush, type Point } from './powerBrush.ts'
 
+type CueRace=Pick<Race,'world'|'playerId'>
 type Effect = {
   cue: PowerCue; a: number; b?: number; start: number; end: number
   origin?: Point; pocket?: Point; slot?: number
@@ -26,7 +27,7 @@ export function createPowerFx(root: HTMLElement, item: HTMLElement, swap: HTMLEl
   const active: Effect[] = []
   const v = new Vector3()
   let width = 0, height = 0, unit = 0, dirty = false
-  let race: Race, groups: Group[], camera: PerspectiveCamera, reduced = false, hood = false
+  let race: CueRace, groups: Group[], camera: PerspectiveCamera, reduced = false, hood = false
   const pockets = [item.querySelector('.pocket')!, swap.querySelector('.pocket')!]
   let receiving = 0
   function lightPocket(mask: number) {
@@ -51,7 +52,7 @@ export function createPowerFx(root: HTMLElement, item: HTMLElement, swap: HTMLEl
     for (const fx of active) fx.origin = fx.pocket = undefined
   }
 
-  function feedback(e: SimEvent, r: Race, cue: PowerCue) {
+  function feedback(e: SimEvent, r: CueRace, cue: PowerCue) {
     const { a, b } = e
     const now = r.world.time
     const me = r.playerId
@@ -295,7 +296,7 @@ export function createPowerFx(root: HTMLElement, item: HTMLElement, swap: HTMLEl
     }
   }
 
-  function update(r: Race, poses: Group[], cam: PerspectiveCamera) {
+  function update(r: CueRace, poses: Group[], cam: PerspectiveCamera) {
     if (!active.length && !dirty) return
     if (width !== innerWidth || height !== innerHeight) resize()
     g.clearRect(0, 0, width, height)

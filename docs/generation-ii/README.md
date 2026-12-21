@@ -39,7 +39,9 @@ The [previous study](../playtest/body-prototypes.md) changed the outline of a bo
 5. **VIS-08 approved.** DEC-056 accepts the [Vegas Phantom 400 lap](../playtest/vegas-phantom-400.md).
 6. **VIS-09 approved.** DEC-057 accepts [Bristol Blood Bowl](../playtest/bristol-blood-bowl.md).
 7. **VIS-10 approved.** DEC-058 accepts [Charlotte Crypt 600](../playtest/charlotte-crypt-600.md).
-8. **VIS-11 in review.** Inspect [Talladega Tombstone](../playtest/talladega-tombstone.md) in traffic from Chase and Hood. Compare the wheel and roof lights before and after a two-takedown chain. Check steering and threat recognition on a physical phone under G1. Wait for review before advancing to the next venue.
+8. **VIS-11 approved.** DEC-059 accepts [Talladega Tombstone](../playtest/talladega-tombstone.md).
+9. **VIS-12 and VIS-13 in review.** Compare [Brickyard](../playtest/brickyard-banshee.md) and [Darlington](../playtest/darlington-dread.md) individually. Check the track goals, pickup markers and low-detail views.
+10. **VIS-14 and VIS-15 in review.** Test [the Arsenal](../playtest/arsenal.md) with the Phantom Coupe. Check launch direction, the result of a Pulse, all seven form pairs and the moment of retraction. Keep FX-01, FORM-01 and the physical phone review open.
 
 ## Shared foundation and release boundaries
 

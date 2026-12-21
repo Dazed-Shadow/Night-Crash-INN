@@ -5,12 +5,27 @@ import {pathToFileURL} from 'node:url'
 import {writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
-import {out as dir,vegas,bristol,charlotte,talladega,title} from './study-venue.mjs'
-const path=dir+'/'+title
+import {out as dir,indy,darlington,vegas,bristol,charlotte,talladega,title} from './study-venue.mjs'
+const arsenal=process.argv.includes('--arsenal')
+const path=arsenal?'reports/generation-ii/arsenal/The Arsenal':dir+'/'+title
 const lap=process.argv.includes('--lap')
 const output=lap?dir+'/One lap.webm':path+'.webm'
 const width=1280,height=720,fps=24
-const shots=lap?[['Chase',talladega?49:charlotte?41:bristol?39:vegas?41:54,0,0,1]]:talladega?[
+// Show each power for 1.5 seconds, then each base and variant for two
+// seconds including the real opening interval. No in-game timing changes.
+const shots=arsenal?Array.from({length:24},(_,i)=>[i,i<10?1.5:2,0,0,0]):lap?[['Chase',indy?52:darlington?39:talladega?49:charlotte?41:bristol?39:vegas?41:54,0,0,1]]:indy?[
+  ['Finish',2,0,-.1,.1],['Pagoda',3,.1,-.13,.07],['Wings',3,1,-.13,.11],
+  ['Chase',2,2,0,0,656,810,-4],['Banshee',5,1,-.1,.085],['Airship',3,3,-.09,.08],
+  ['Hood',2,5,0,0,1890,2044,4],['Engine',3,1,-.1,.05],['Cup',3,2,-.13,.09],
+  ['Chimes',3,1,-.11,.04],['Chase',3,7,0,0,3800,4031,-4],
+  ['Grandstand',2,1,-.12,.09,0,0,0,5],['Banshee',3,1.4,-.07,.12,0,0,0,5]
+]:darlington?[
+  ['Mill',2,0,-.14,.07],['Loom',3,1,-.11,.06],['Hood',2,2,0,0,366,488,4],
+  ['Jaws',4,2,-.12,.06],['House',3,1,-.1,.09],['Chase',2,4,0,0,1087,1209,-4],
+  ['Queen',4,1,-.06,.065],['Crane',3,2,-.12,.06],['Chase',3,4,0,0,1740,1923,4],
+  ['Harvest',6,1,-.12,.04,0,0,0,'shift'],['Grandstand',2,2,-.13,.06,0,0,0,5],
+  ['Finish',2,2,-.1,.09,0,0,0,5]
+]:talladega?[
   ['Finish',2,0,-.13,.09],['Tower',2,2,-.12,.16],['Pumps',3,3,-.12,.07],
   ['Chase',2,5,0,0,699,877,-4],['Raven',3,1,-.12,.05],['Mill',3,.8,-.11,.07],
   ['Hood',2,3,0,0,2018,2196,4],['Grip',2,2,-.11,0],
@@ -63,6 +78,25 @@ try{
   await p.goto(pathToFileURL(path+'.html').href)
   await p.evaluate(async({width,height,fps,shots})=>{
     const canvas=document.querySelector('canvas')
+    const plate=document.createElement('canvas')
+    plate.width=width;plate.height=height
+    const g=plate.getContext('2d')
+    function inspect(index,t,phase){
+      window.bench.frame(index,t,'model',false,(index<10?.94:.56)*(.5-phase))
+      g.drawImage(canvas,0,0)
+      g.fillStyle='#080e1cdf'
+      g.fillRect(0,621,1280,99)
+      g.fillStyle=document.body.style.getPropertyValue('--accent')
+      g.font='bold 17px "Segoe UI"'
+      g.fillText('NIGHT CRASH INN    /    GENERATION II    /    '+document.querySelector('#type').textContent.toUpperCase(),39,655)
+      g.fillStyle='#fff'
+      g.font='bold 37px "Segoe UI"'
+      g.fillText(window.bench.names[index],37,700)
+      g.font='21px "Segoe UI"'
+      g.textAlign='right'
+      g.fillText(document.querySelector('#detail').textContent,1241,696,790)
+      g.textAlign='left'
+    }
     const sent=[]
     let failure
     const encoder=new VideoEncoder({
@@ -77,11 +111,12 @@ try{
     })
     encoder.configure({codec:'vp8',width,height,framerate:fps,bitrate:5600000})
     let n=0
-    for(const [name,duration,start,a,b,from=0,to=window.study.length,lane=-4,stage] of shots){
+    for(const [name,duration,start,a,b,from=0,to=window.study?.length??0,lane=-4,stage] of shots){
       for(let i=0;i<fps*duration;i++){
         const phase=i/(duration*fps-1)
-        window.study.frame(name,start+i/fps,a+(b-a)*phase,true,(from+phase*(to-from))%window.study.length,lane,stage==='shift'?Math.floor(i/fps):stage)
-        const frame=new VideoFrame(canvas,{timestamp:Math.round(n++*1e6/fps)})
+        if(window.bench)inspect(name,i/fps,phase)
+        else window.study.frame(name,start+i/fps,a+(b-a)*phase,true,(from+phase*(to-from))%window.study.length,lane,stage==='shift'?Math.floor(i/fps):stage)
+        const frame=new VideoFrame(window.bench?plate:canvas,{timestamp:Math.round(n++*1e6/fps)})
         encoder.encode(frame,{keyFrame:i%fps===0})
         frame.close()
         if(encoder.encodeQueueSize>6)await new Promise(resolve=>encoder.addEventListener('dequeue',resolve,{once:true}))

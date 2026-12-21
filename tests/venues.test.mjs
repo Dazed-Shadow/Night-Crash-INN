@@ -11,6 +11,8 @@ import { sections, addDaytonaLap, landmarks, landmarkSite } from '../src/render/
 import { updateCamera } from '../src/render/camera.ts'
 import { addVegas,strip,vegasSections,vegasSite } from '../src/render/vegas.ts'
 import { addBristol,bowl,bristolSections } from '../src/render/bristol.ts'
+import { addIndy,speedway,indySections } from '../src/render/indy.ts'
+import { addDarlington,marsh,darlingtonSections } from '../src/render/darlington.ts'
 import { addTalladega,pines,talladegaSections } from '../src/render/talladega.ts'
 import { addCharlotte,crypt,charlotteSections } from '../src/render/charlotte.ts'
 import { createWorld } from '../src/sim/world.ts'
@@ -118,6 +120,23 @@ test('track batches have finite vertices and release nested geometry, textures a
     assert.equal(!!group.getObjectByName('Bristol spectators'),id==='bristol')
     assert.equal(!!group.getObjectByName('Charlotte spectators'),id==='charlotte')
     assert.equal(!!group.getObjectByName('Talladega spectators'),id==='talladega')
+    for(const name of ['indy','darlington']){
+      const area=group.children.find(m=>m.userData[name])
+      assert.equal(!!area,id===name)
+      if(!area)continue
+      const {stage,position}=area.geometry.attributes
+      assert.equal(stage.count,position.count)
+      for(const key of [1,2,3,4,5,6,7,20,21,22,23,24])assert.ok(stage.array.includes(key))
+      const shader={vertexShader:'#include <begin_vertex>',uniforms:{}}
+      area.material.onBeforeCompile(shader)
+      for(const progress of [0,2.5,5,0]){
+        scene.userData.atmosphere={time:0,progress,shift:.75}
+        area.onBeforeRender(null,scene)
+        assert.equal(shader.uniforms.goal.value,progress)
+        assert.equal(shader.uniforms.clock.value,0)
+      }
+      delete scene.userData.atmosphere
+    }
     const county=group.children.find(m=>m.userData.talladega)
     assert.equal(!!county,id==='talladega')
     if(county){
@@ -127,7 +146,7 @@ test('track batches have finite vertices and release nested geometry, textures a
       const shader={vertexShader:'#include <begin_vertex>',uniforms:{}}
       county.material.onBeforeCompile(shader)
       for(const bigOne of [0,1,2,3,4,0]){
-        scene.userData.atmosphere={time:0,bigOne,shift:1}
+        scene.userData.atmosphere={time:0,progress:bigOne,shift:1}
         county.onBeforeRender(null,scene)
         assert.equal(shader.uniforms.awakened.value,Number(bigOne>=2))
         assert.equal(shader.uniforms.clock.value,0)
@@ -187,7 +206,9 @@ test('track batches have finite vertices and release nested geometry, textures a
 for(const [id,build,seats,sites,count] of [
   ['bristol',addBristol,bristolSections,bowl,56],
   ['charlotte',addCharlotte,charlotteSections,crypt,38],
-  ['talladega',addTalladega,talladegaSections,pines,54]
+  ['talladega',addTalladega,talladegaSections,pines,54],
+  ['indy',addIndy,indySections,speedway,54],
+  ['darlington',addDarlington,darlingtonSections,marsh,27]
 ]){
 test(id+' selects the nearest seating section and keeps the banking clear',()=>{
   const track=buildTrack(TRACKS.find(t=>t.id===id).track)
@@ -204,6 +225,19 @@ test(id+' selects the nearest seating section and keeps the banking clear',()=>{
     stands.onBeforeRender(null,scene,camera)
     assert.equal(stands.material.uniforms.base.value[0].w,i-17)
   }
+  // Spatial buckets of closely sampled centreline points cover all four
+  // rectangular bends and the two unequal ends on Darlington.
+  const buckets=new Map()
+  const special=id==='indy'||id==='darlington'
+  const key=(x,z)=>Math.floor(x/24)*1000+Math.floor(z/24)
+  if(special)for(let s=0;s<track.length;s+=.75){
+    const [x,,z]=track.frame(s).pos
+    for(const a of [-24,0,24])for(const b of [-24,0,24]){
+      const i=key(x+a,z+b)
+      if(!buckets.has(i))buckets.set(i,[])
+      buckets.get(i).push([x,z])
+    }
+  }
   let quads=0,cables=0
   const writer={sprite(){},begin(){},quad(c,...points){
     quads++
@@ -214,6 +248,14 @@ test(id+' selects the nearest seating section and keeps the banking clear',()=>{
       const n=Math.ceil(Math.hypot(x-a,y-b,z-d)/4)+1
       for(let u=0;u<n;u++){
         const X=x+(a-x)*u/n,Z=z+(d-z)*u/n
+        if(special){
+          const distance=track.def.halfWidth+track.def.apronWidth+.45
+          const samples=buckets.get(key(X,Z))
+          if(samples)for(const [x,z] of samples){
+            if((X-x)**2+(Z-z)**2<distance**2)assert.fail(id+' clearance at '+[X,Z])
+          }
+          continue
+        }
         const gap=Math.hypot(Math.max(0,X-straight.length,-96-X),Z+turn.radius)-turn.radius
         if(gap>track.def.halfWidth+.45||gap< -track.def.halfWidth-track.def.apronWidth-.45)continue
         assert.ok(id==='bristol'&&y+(b-y)*u/n>60,id+' clearance at '+[x,y,z])
@@ -255,7 +297,7 @@ test(id+' landmarks and the three gate approaches project in both cameras and la
 
 }
 
-for(const [id,seats] of [['charlotte',charlotteSections],['talladega',talladegaSections]])
+for(const [id,seats] of [['charlotte',charlotteSections],['talladega',talladegaSections],['indy',indySections],['darlington',darlingtonSections]])
 test(id+' keeps the crowd moving but reserves fine geometry for close views on smaller profiles',()=>{
   const track=buildTrack(TRACKS.find(t=>t.id===id).track)
   const layout=seats(track),mesh=buildCrowd(track,layout),p=site(track,layout[0].anchor)

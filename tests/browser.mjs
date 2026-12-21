@@ -2,7 +2,7 @@ import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 
-const url=new URL('../Night Crash Inn.html?verify=1',import.meta.url).href
+const url=process.env.GAME_URL??new URL('../Night Crash Inn.html?verify=1',import.meta.url).href
 
 export async function offline(width,height,run){
   await mkdir('reports',{recursive:true})

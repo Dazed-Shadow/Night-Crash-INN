@@ -119,9 +119,7 @@ function comet(k:Kit){
 
 function bastion(k:Kit){
   const {body,light,paint,shade,alt}=k
-  // Counterweighted front bumper and slab-sided armored wheel guards.
-  body.plate(carbon,2.41,.51,.54,.32,.52,1.08)
-  body.plate(paint,2.54,.59,.54,.14,.12,1.08)
+  // Slab-sided armored wheel guards.
   body.plate(shade,1.55,.92,1.05,1.13,.44,.46,.12)
   body.plate(paint,1.55,1.12,1.05,1.16,.088,.484,.1)
   body.plate(carbon,1.55,.907,1.28,.838,.21,.031)
@@ -342,6 +340,30 @@ function eclipse(k:Kit){
   }
 }
 
+// Give the two banks a physical hinge, with a different moving part for
+// each recipe. These pieces stay on the shell side of the cockpit cutout.
+function hinge(k:Kit,id:string){
+  const {body,light,paint,shade,hot,alt}=k
+  const hub:Pt=[-1.58,1.04,1.14]
+  body.rod(carbon,[-1.58,1.04,.84],hub,.173,10)
+  body.rod(steel,hub,[-1.58,1.04,1.24],.14,10)
+  light.rod(paint,[-1.58,1.04,1.24],[-1.58,1.04,1.26],.096,10)
+  for(let i=0;i<4;i++){
+    const x=-.63+i*.304
+    body.plate(shade,x,.31,1.12,.265,.188,.12,.034)
+    light.plate(i===3?hot:paint,x,.34,1.19,.18,.077,.036)
+  }
+  const tip:Record<string,Pt>={
+    comet:[-2.2,1.23,1.15],bastion:[-2.09,1.48,1.2],specter:[-2.06,1.2,1.34],
+    oracle:[-2.32,1.28,1.05],tempest:[-1.78,1.21,1.11],warden:[-2.09,1.23,1.22],
+    eclipse:[-2.42,1.21,1.19]
+  }
+  const end=tip[id]
+  body.rod(steel,hub,end,.074,8)
+  body.rod(shade,hub,[(hub[0]+end[0])*.5,(hub[1]+end[1])*.5,(hub[2]+end[2])*.5],.098,8)
+  if(alt)light.rod(hot,[-1.62,1.06,1.27],[end[0],end[1],end[2]+.095],.024)
+}
+
 const designs:Record<string,(k:Kit)=>void>={comet,bastion,specter,oracle,tempest,warden,eclipse}
 
 export function formGeometry({def,variant}:FormChoice){
@@ -349,6 +371,14 @@ export function formGeometry({def,variant}:FormChoice){
   const tint=(c:string,t:number)=>'#'+new THREE.Color(paint).lerp(new THREE.Color(c),t).getHexString()
   const flank:Kit={body:new Batch(),light:new Batch(),paint,shade:tint(ink,.77),hot:tint(ice,.58),alt:variant}
   coachwork(flank)
+  // The two bumper halves meet at the centreline. Mount them to the
+  // fixed chassis so the guard hinges cannot split them during deployment.
+  if(def.id==='bastion'){
+    flank.body.plate(carbon,2.41,.51,.54,.32,.52,1.08)
+    flank.body.plate(paint,2.54,.59,.54,.14,.12,1.08)
+  }
+  hinge(flank,def.id)
+  const panel=flank.body.pos.length/3,inlay=flank.light.pos.length/3
   designs[def.id](flank)
   const all={...flank,body:new Batch(),light:new Batch()}
   for(const s of [-1,1]){
@@ -369,5 +399,15 @@ export function formGeometry({def,variant}:FormChoice){
   surface.fill(1,lamps,strip)
   surface.fill(2,strip)
   geo.setAttribute('surface',new THREE.BufferAttribute(surface,1))
+  // Preserve the moving groups when the flanks and emissive layers merge.
+  const joint=new Float32Array(surface.length)
+  const hingeAngles:Record<string,number>={comet:.76,bastion:.49,specter:1.26,oracle:.86,tempest:1.08,warden:.65,eclipse:1.18}
+  for(const [base,part,start] of [[0,flank.body,panel],[lamps,flank.light,inlay]] as const){
+    const count=part.pos.length/3
+    for(const side of [0,1]){
+      joint.fill((side?1:-1)*hingeAngles[def.id],base+side*count+start,base+(side+1)*count)
+    }
+  }
+  geo.setAttribute('joint',new THREE.BufferAttribute(joint,1))
   return {geometry:geo,lens:flank.lens,color:new THREE.Color(paint)}
 }

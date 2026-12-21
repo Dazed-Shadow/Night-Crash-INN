@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Night Crash Inn · The Arsenal</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{background:#0a1021;color:#eff9ff;font:15px "Segoe UI",system-ui,sans-serif;overflow:hidden;margin:0}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none}
+.power-fx{position:fixed;inset:0;pointer-events:none}
+header,footer{position:fixed;display:flex;align-items:center;gap:8px;left:0;width:100%;padding:20px 3vw;pointer-events:none}
+header{top:0;background:linear-gradient(#09101efc,transparent);flex-wrap:wrap}
+footer{bottom:0;justify-content:space-between;background:linear-gradient(transparent,#080d1dfc);align-items:end}
+b{margin-right:auto;letter-spacing:.18em;font-size:12px}
+b em{color:#77e3dd;font-style:normal}
+nav,button,select,input{pointer-events:auto}
+button,select{background:#0c1328eb;color:inherit;font-family:inherit;font-size:14px;font-weight:600;border:1px solid #52617b;border-radius:6px;padding:9px 14px}
+button:hover,select:hover{border-color:var(--accent)}
+[aria-pressed=true],#fire{background:var(--accent);color:#080f1b;border-color:transparent}
+h1{margin:1px 0;font-size:clamp(26px,3.3vw,56px);letter-spacing:-.04em}
+#type,#result{color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+#detail{color:#d5deee;max-width:42vw;text-shadow:0 1px 2px #080f1b}
+#result{text-shadow:0 2px 3px #080f1b;margin-top:6px}
+nav{display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:end}
+#timeline{display:flex;align-items:center;gap:9px;justify-content:end;margin-top:10px}
+input{width:20vw;accent-color:var(--accent)}
+output{font-variant-numeric:tabular-nums;width:55px}
+#slot{position:fixed;right:8vw;bottom:25vh;color:var(--accent);font-size:40px}
+[hidden]{display:none!important}
+@media(max-width:980px){b{display:none}header,footer{padding:8px 2vw}button,select{padding:6px 9px;font-size:12px}
+#type,#result{font-size:10px}#detail{font-size:12px}#timeline{margin-top:4px}h1{font-size:23px}header{justify-content:center}}
+@media(max-width:640px){footer{flex-direction:column;align-items:center;text-align:center}nav,#timeline{justify-content:center}#detail{max-width:94vw}select{max-width:44vw}input{width:31vw}}
+</style><body><canvas id="studio" aria-label="3D model, drag to orbit and scroll to zoom"></canvas>
+<div id="feedback"></div><div id="slot" hidden><span class="pocket">∞</span></div>
+<header><b>NIGHT CRASH INN &nbsp; / &nbsp; <em>THE ARSENAL</em></b>
+<button id="weapons">Powers</button><button id="forms">Forms</button>
+<select id="design" aria-label="Design"></select><button id="mode"></button><button id="reset">Reset view</button></header>
+<footer><section><div id="type"></div><h1 id="title"></h1><div id="detail"></div><div id="result" role="status"></div></section>
+<section><nav><select id="target" aria-label="Pulse target" hidden><option value="hold">Hold lane</option><option value="guard">Shield</option><option value="steer">Dodge</option></select><button id="camera">Chase</button><button id="fire"></button><button id="alt"></button></nav>
+<div id="timeline"><button id="replay">Replay</button><button id="play">Play</button><input id="time" type="range" min="0" max="10" step=".01" aria-label="Elapsed seconds"><output id="readout"></output></div></section></footer>
+<script>/*bundle*/</script></body></html>

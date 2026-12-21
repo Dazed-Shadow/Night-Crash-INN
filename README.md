@@ -8,6 +8,8 @@ Run `npm run study:vegas` for the [Vegas Phantom 400 viewer](docs/playtest/vegas
 
 Run `npm run study:bristol` for the [Bristol Blood Bowl viewer](docs/playtest/bristol-blood-bowl.md). Orbit the Warden, follow the Phantom Coupe around the banks or jump to any of the three gates. Select Bristol Blood Bowl under Brawl Track to race in traffic.
 
+For the last two speedways, run `npm run study:indy` for [Brickyard Banshee](docs/playtest/brickyard-banshee.md) or `npm run study:darlington` for [Darlington Dread](docs/playtest/darlington-dread.md). Run `npm run study:arsenal` to [inspect all ten powers and fourteen forms](docs/playtest/arsenal.md) and try each fire mode in a controlled three-car run.
+
 Run `npm run study:talladega` for the [Talladega Tombstone viewer](docs/playtest/talladega-tombstone.md). Choose **The Big One ×2** at Grip to preview the chain lights. In the offline game, select Talladega Tombstone under Brawl Track.
 
 Run `npm run study:charlotte` for the [Charlotte Crypt 600 viewer](docs/playtest/charlotte-crypt-600.md). Use Midnight Shift to compare the clock, Queen and vault on each lap. In the offline game, select Charlotte Crypt 600 under Brawl Track.

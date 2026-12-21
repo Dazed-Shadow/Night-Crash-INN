@@ -21,6 +21,7 @@ import { blocksChase, resetCamera, updateCamera } from './render/camera.ts'
 import { lerp, lerpWrap } from './render/interp.ts'
 import { createFx } from './render/fx.ts'
 import { createCrewFx } from './render/crewFx.ts'
+import { createPocketDisplay } from './render/relics.ts'
 import { createLoot } from './render/loot.ts'
 import { createAudio } from './audio/audio.ts'
 import { createQualityGovernor, QUALITY_PROFILES } from './render/quality.ts'
@@ -66,6 +67,7 @@ let scenery:THREE.Group|undefined
 const fx=createFx(kit.scene,track)
 const crew=createCrewFx(kit.scene)
 const loot=createLoot(kit.scene)
+const pocketDisplay=createPocketDisplay(kit.scene)
 let race:Race
 let mode:Mode='brawl',phase:Phase='hub',seed=0,radioOpen=false
 let lastDraw=0,frames=0,punch=0,level=-1
@@ -189,6 +191,7 @@ function clearScreen(){
   hero=undefined;heroKey=''
   crew.clear()
   loot.clear()
+  pocketDisplay.clear()
   fx.reset(track)
   events.length=0
   lastDraw=0
@@ -379,6 +382,7 @@ function render(alpha:number){
   applyCarLod(groups,cam.position,level,canvas.height * cam.projectionMatrix.elements[5] * .5)
   crew.update(w.cars,groups,reduced?0:w.time,w.mc.fog,level,w.mc.bounty)
   loot.update(w,groups,cam,level)
+  pocketDisplay.update(c,groups[c.id],hood)
   fx.onEvents(events,w.cars,c.id)
   audio.onEvents(events,c.id,w.cars,track)
   if(frames%6===0)hud.update(race)
@@ -393,7 +397,9 @@ function render(alpha:number){
   }
   const pos=groups[c.id].position
   kit.focus(pos.x,pos.y,pos.z)
-  kit.setAtmosphere(w.mc.fog,Math.max(0,c.lap)/Math.max(1,w.track.def.laps-1),reduced?0:w.time,m.bigOne)
+  const id=w.track.def.id
+  const progress=id==='indy'?(m.bricks>0?5:0):id==='darlington'?Math.min(5,m.stripe):id==='talladega'?m.bigOne:0
+  kit.setAtmosphere(w.mc.fog,Math.max(0,c.lap)/Math.max(1,w.track.def.laps-1),reduced?0:w.time,progress)
   kit.render()
   hud.aim(race,groups,cam)
   frames++

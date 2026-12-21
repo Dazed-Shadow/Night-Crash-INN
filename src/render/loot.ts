@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { World } from '../sim/world.ts'
 import { PATCHES } from '../data/patches.ts'
 import { PATCH_LANES, PATCH_ROWS, rowPatch } from '../sim/forms.ts'
+import {relicGeometry} from './relics.ts'
 import { colors, infinityPath, paintGlyph, pocketSendTime } from './powerArt.ts'
 
 // Atlas slots 0–5 are patches. The rest are gates, dropped parts, hazards and rival markers.
@@ -83,6 +84,21 @@ function atlas(){
 
 export function createLoot(scene:THREE.Scene){
  const prefersReduced=matchMedia('(prefers-reduced-motion: reduce)')
+ // Let close traps occupy the banked road. Keep the footprint and distant
+ // glyphs in the atlas so lower quality never changes the warning distance.
+ const hardware=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.18,side:THREE.DoubleSide})
+ function batch(id:'bomb'|'spikes',count:number){
+   const model=new THREE.InstancedMesh(relicGeometry(id),hardware,count)
+   model.name='Road / '+id
+   model.frustumCulled=false
+   model.visible=false
+   model.count=0
+   model.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+   scene.add(model)
+   return model
+ }
+ const pumpkin=batch('bomb',4),teeth=batch('spikes',9)
+ const basis=new THREE.Matrix4(),normal=new THREE.Vector3(),scale=new THREE.Vector3()
  const max=240
  const geometry=new THREE.BufferGeometry()
  const pos=new THREE.BufferAttribute(new Float32Array(max*12),3).setUsage(THREE.DynamicDrawUsage)
@@ -108,12 +124,13 @@ export function createLoot(scene:THREE.Scene){
  }
  const fr={pos:[0,0,0],up:[0,0,0],right:[0,0,0],tangent:[0,0,0],curvature:0,bank:0} as import('../track/track.ts').TrackFrame
  return {
-   clear(){mesh.visible=false},
-   update(w:World,groups:THREE.Group[],camera:THREE.Camera,level:number){
+   clear(){mesh.visible=pumpkin.visible=teeth.visible=false},
+   update(w:World,groups:THREE.Group[],camera:THREE.Camera,level:number,rearReach=11){
      const m=w.mc,p=w.cars[m.player],t=w.track
      const reduced=prefersReduced.matches||document.body.classList.contains('reduce')
      const clock=reduced?0:w.time
      n=0
+     pumpkin.count=teeth.count=0
      right.set(1,0,0).applyQuaternion(camera.quaternion)
      up.set(0,1,0).applyQuaternion(camera.quaternion)
      for(let row=0;row<PATCH_ROWS.length;row++){
@@ -127,7 +144,7 @@ export function createLoot(scene:THREE.Scene){
        }
      }
      for(const item of m.pickups){
-       const d=t.wrap(item.s-p.s+11)-11
+       const d=t.wrap(item.s-p.s+rearReach)-rearReach
        if(d>(level>=2?160:240)||item.lap!==undefined&&item.lap>p.lap)continue
        const k=item.kind
        if(k==='gate'&&p.mc.gateVisits[item.index]===p.lap&&d<=0)continue
@@ -154,13 +171,29 @@ export function createLoot(scene:THREE.Scene){
            const u=(age-transit)/(item.fuse!-transit)
            const lag=transit?22*(age/item.fuse!-u):0
            t.frameInto(fr,t.wrap(item.s-(item.age-age)*item.vs!-lag),item.x)
-           draw(20,fr.pos[0],fr.pos[1]+1+3.6*Math.sin(Math.PI*u),fr.pos[2],1.8-j/count*1.45)
+           draw(20,fr.pos[0],fr.pos[1]+.13+3.6*Math.sin(Math.PI*u),fr.pos[2],.81-j/count*.54)
          }
        }
        const bounce=reduced?0:shell?3.6*Math.sin(Math.PI*flight):
          k!=='bomb'&&item.vs!==undefined&&item.age<.4?Math.sin(Math.PI*item.age/.4)*1.8:0
        const h=(i===11||i===13?.64:size*.57)+(reduced||shell?0:Math.sin(clock*5+i)*.115)+bounce
        t.frameInto(fr,t.wrap(item.s-travel),item.x)
+       if((k==='bomb'||k==='spikes')&&d<(level<=1?42:24)){
+         const model=k==='bomb'?pumpkin:teeth
+         if(model.count<model.instanceMatrix.count){
+           // Local +Z faces the approaching car. Follow the track normal and
+           // use the very same arc and fuse delay as the incoming marker.
+           across.set(...fr.right)
+           normal.set(...fr.up)
+           along.set(...fr.tangent).negate()
+           const r=k==='bomb'?.87:.8
+           basis.makeBasis(across,normal,along).scale(scale.setScalar(r))
+           v.set(...fr.pos).addScaledVector(normal,(k==='bomb'?.82:.65)+bounce)
+           basis.setPosition(v)
+           model.setMatrixAt(model.count++,basis)
+           continue
+         }
+       }
        draw(i,fr.pos[0],fr.pos[1]+h,fr.pos[2],size*(i===8?1+.15*Math.sin(clock*7):1))
      }
      for(const c of w.cars){
@@ -169,6 +202,10 @@ export function createLoot(scene:THREE.Scene){
        if(j<0)continue
        const {x,y,z}=groups[c.id].position
        draw(j,x,y+2.97,z,1.28+.17*Math.sin(clock*8))
+     }
+     for(const model of [pumpkin,teeth]){
+       model.visible=model.count>0
+       if(model.visible)model.instanceMatrix.needsUpdate=true
      }
      mesh.visible=n>0
      if(n){pos.needsUpdate=uv.needsUpdate=true;geometry.setDrawRange(0,n*1.5)}

@@ -4,6 +4,8 @@ import { TOUR } from '../track/tour.ts'
 import { addDeadlight } from './daytona.ts'
 import { buildCrowd, buildHaunt } from './daytonaLife.ts'
 import { addVegas, animateVegas, vegasSections, vegasStand, vegasVista } from './vegas.ts'
+import { addIndy,animateIndy,indySections,indyStand } from './indy.ts'
+import { addDarlington,animateDarlington,darlingtonSections,darlingtonStand } from './darlington.ts'
 import { addTalladega,animateTalladega,talladegaSections,talladegaStand } from './talladega.ts'
 import { addCharlotte,animateCharlotte,charlotteSections,charlotteStand } from './charlotte.ts'
 import { addBristol,animateBristol,bristolSections } from './bristol.ts'
@@ -21,6 +23,8 @@ const tiles = {
   gargoyle: [771,611,1021,861],
   marquee:[517,389,818,515], vacancy:[517,524,818,602],
   number17:[828,388,1019,540], lobby:[828,551,1019,602],
+  seal:[408,94,507,185],
+  bricks:[4,3,506,80],timing:[6,90,190,185],mill:[3,3,401,91],river:[3,98,401,188],
   lastStop:[3,3,299,90],water:[3,98,299,189],death:[306,2,403,94],thirteen:[406,3,509,100],rip:[305,102,509,188],
   vegas:[3,3,300,104],phantom:[3,110,300,186],ace:[310,4,399,94],suit:[406,4,506,94],hotel:[309,100,507,186],
 }
@@ -85,6 +89,16 @@ function atlas(stop: typeof TOUR[number], rand: () => number) {
     }
   }
   rect(512,0,512,192,'#17132c')
+  if(id==='indy'){
+    rect(0,0,512,192,INK)
+    type('CURSED BRICKS',255,46,475,63,'#caff52')
+    type('13   •   13',100,143,172,71,CYAN)
+  }
+  if(id==='darlington'){
+    rect(0,0,512,192,INK)
+    type('DREAD MILL',206,55,370,72,'#ffb461')
+    type('BLACK WATER',206,150,370,65,'#fff1cc')
+  }
   if(id==='talladega'){
     rect(0,0,512,192,INK)
     g.clearRect(303,0,209,192)
@@ -107,6 +121,10 @@ function atlas(stop: typeof TOUR[number], rand: () => number) {
     rect(306,0,206,96,'#fff1d3')
     type('A',354,51,70,92,'#231129')
     type('A',455,51,70,92,'#b72349')
+  }
+  if(id==='indy'||id==='darlington'){
+    g.clearRect(406,91,106,101)
+    type('13',458,146,90,85,WHITE)
   }
   for (let y=6; y<192; y+=18) for (let x=518; x<1022; x+=28) {
     rect(x,y,15,8,rand()<.78 ? '#2d2048' : rand()<.65 ? '#ffc58f' : accent)
@@ -319,6 +337,8 @@ function atmosphereBatch() {
 const districts={
   vegas:{build:addVegas,seats:vegasSections,animate:animateVegas},
   bristol:{build:addBristol,seats:bristolSections,animate:animateBristol},
+  indy:{build:addIndy,seats:indySections,animate:animateIndy},
+  darlington:{build:addDarlington,seats:darlingtonSections,animate:animateDarlington},
   talladega:{build:addTalladega,seats:talladegaSections,animate:animateTalladega},
   charlotte:{build:addCharlotte,seats:charlotteSections,animate:animateCharlotte}
 }
@@ -401,28 +421,7 @@ export function buildDistrict(track: Track): THREE.Mesh {
       tree(x,z,-5,11+rand()*5,.82)
       sprite([x,-.2,z+1],14,7,CYAN,0,.43)
     }
-  } else if (id === 'indy') {
-    for (let i=0; i<7; i++) {
-      const w = 35 - i*3
-      const y = i*4.2 - 11
-      block(-72,-96,y,y+4.2,w,w,INK)
-      block(-72,-96,y+1,y+3,w+.5,w+.5,'#638b8f','windows')
-      block(-72,-96,y+3.4,y+4.1,w+4,w+4,i%2 ? BONE : accent)
-    }
-    block(-72,-96,18,27,.6,.6,BONE)
-    block(-72,-96,27,28,1.2,1.2,RED)
-    block(87,-36,-14,21,5,5,INK)
-    for (let i=0; i<8; i++) block(87,-36,i*2+4,i*2+4.64,5.3,5.3,accent)
-    sprite([-72,10,-96],70,35,accent,0,.22)
-  } else if (id === 'darlington') {
-    block(-74,-90,-14,6,49,22,'#ffd098','windows')
-    for (let i=0; i<4; i++) {
-      const x = -96+i*13, h = i%2 ? 17 : 24
-      block(x,-90,5,h,5,5,'#552338')
-      block(x,-90,h-3,h-2,5.5,5.5,'#ff9336')
-      block(x,-90,h-.4,h+.1,5.5,5.5,CYAN)
-      for (let j=0; j<7; j++) sprite([x-2*j,h+j*2,-90],11+j,10+j,CYAN,1,.25-j*.024)
-    }
+
   }
 
   // Track-relative placement keeps the stands, lights and trees behind the
@@ -451,7 +450,7 @@ export function buildDistrict(track: Track): THREE.Mesh {
     const clear = belowMoon(ox,oz)
     const daytona=id==='daytona'
     const vegas=id==='vegas'
-    const stands = id==='talladega'?talladegaStand(i):id==='charlotte'?charlotteStand(i):vegas?vegasStand(i):daytona ? isPavilion(i) : id === 'bristol' || (!clear && (i<8 || i>=count-3 || i%13<5))
+    const stands = id==='indy'?indyStand(i):id==='darlington'?darlingtonStand(i):id==='talladega'?talladegaStand(i):id==='charlotte'?charlotteStand(i):vegas?vegasStand(i):daytona ? isPavilion(i) : id === 'bristol' || (!clear && (i<8 || i>=count-3 || i%13<5))
     const gap=vegas?vegasVista(i):!!custom||daytona&&openVista(i)
     if (stands&&!daytona&&!custom) {
       const h = 13
@@ -462,11 +461,11 @@ export function buildDistrict(track: Track): THREE.Mesh {
       panel(w,22,h+1,4,WHITE,['race','venue','city','ad'][i%4] as Tile)
       panel(w,22,h+5,1.8,'#2d2442','solid',-8)
       panel(w,14,h+6.5,.45,accent)
-    } else if (!clear&&!stands&&id!=='charlotte'&&id!=='talladega') {
+    } else if (!clear&&!stands&&(daytona||vegas)) {
       // Consume the same scenery samples through the opening so trees and
       // buildings beyond it retain their original seeded positions.
       const [x,,z] = p(0,63+rand()*75,0)
-      if (id === 'indy' || id === 'daytona') {
+      if (id === 'daytona') {
         const skyline = 12 + rand() ** 2 * (id === 'daytona' ? 36 : 76)
         // Step down the three towers directly behind the butterfly roof.
         const h=id==='daytona'&&i>=23&&i<=25?skyline*.34:skyline
@@ -476,7 +475,7 @@ export function buildDistrict(track: Track): THREE.Mesh {
           if (i%3 === 0) block(x,z,h,h+9,11,10,INK)
         }
       }
-      if (id !== 'vegas' && id !== 'indy') {
+      if (id === 'daytona') {
         for (let j=0; j<3; j++) {
           const [a,b,c] = p(rand()*29-14,rand()*16+9,-7)
           const h=15+rand()*12
@@ -488,7 +487,7 @@ export function buildDistrict(track: Track): THREE.Mesh {
 
     // Catchfence uprights follow the banking independently of the seats.
     // Slim rails give a sense of speed without a transparent chain-link pass.
-    if (stands || id === 'charlotte' || id === 'talladega') {
+    if (stands || id === 'charlotte' || id === 'talladega' || id === 'indy' || id === 'darlington') {
       const post = (s: number, y: number, offset = 0): Vec3 => {
         const frame = track.frame(s, hw+.86)
         return [frame.pos[0]+offset*frame.tangent[0], frame.pos[1]+y, frame.pos[2]+offset*frame.tangent[2]]
@@ -512,7 +511,6 @@ export function buildDistrict(track: Track): THREE.Mesh {
     }
     const [a,,b] = p(0,-hw-48,0)
     if (i>4 && i<count-6 && !belowMoon(a,b)) {
-      if (id === 'darlington')tree(a,b,-10,19+rand()*13,facing+Math.PI)
       if (i%3 === 0) {
         const hue = id === 'vegas' || id === 'bristol' ? '#bc76ff' : CYAN
         for (let j=0; j<3; j++) sprite([a+rand()*24,-1+rand()*4,b],55+rand()*45,7+rand()*6,hue,1,.19)
@@ -563,6 +561,22 @@ export function buildDistrict(track: Track): THREE.Mesh {
       sprite([-1,top-.4,z],3,5,RED,0,.42)
     }
     board(-1.35,mid,11.06,8.4,7,Math.PI,'gargoyle')
+  }else if(id==='indy'){
+    for(let i=-4;i<=4;i++){
+      const z=mid+i*2,h=20-1.68*Math.abs(i)
+      block(0,z,11.24,h,1.66,1.88,'#264868')
+      block(-1,z,11.27,h-.7,.21,.49,accent)
+      block(0,z,h-.4,h,1.77,1.98,BONE)
+    }
+    board(-1.36,mid,11.53,14.6,2.6,Math.PI,'bricks')
+  }else if(id==='darlington'){
+    for(const d of [-1,1])for(let j=0;j<3;j++){
+      const z=mid+d*(3.6+j*2.36),h=15+j
+      block(0,z,11.24,h,1.44,1.61,'#76303b')
+      block(0,z,h-.4,h,1.58,1.81,accent)
+      sprite([0,h,z],7,9,ORANGE,0,.44)
+    }
+    board(-1.31,mid,11.34,6.5,5.12,Math.PI,'gargoyle')
   }else if(id==='talladega'){
     for(let j=-2;j<=2;j++){
       const z=mid+4.2*j,h=18.3-Math.abs(j)*1.66
@@ -617,7 +631,7 @@ export function buildDistrict(track: Track): THREE.Mesh {
     const move=custom.animate(track,geo,district.material,weights)
     district.onBeforeRender=(_renderer,scene)=>{
       const sky=scene.userData.atmosphere
-      move(sky?.time??0,id==='talladega'?sky?.bigOne??0:sky?.shift??0)
+      move(sky?.time??0,id==='charlotte'?sky?.shift??0:sky?.progress??0)
     }
   }
   if(id==='daytona'){

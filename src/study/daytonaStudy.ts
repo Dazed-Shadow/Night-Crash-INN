@@ -5,6 +5,8 @@ import { buildTrack } from '../track/track.ts'
 import { createScene } from '../render/scene.ts'
 import { DEADLIGHT, site } from '../render/daytona.ts'
 import { landmarkSite, landmarks } from '../render/daytonaLap.ts'
+import { speedway } from '../render/indy.ts'
+import { marsh } from '../render/darlington.ts'
 import { pines } from '../render/talladega.ts'
 import { crypt,type CryptView } from '../render/charlotte.ts'
 import { bowl,type BowlView } from '../render/bristol.ts'
@@ -26,7 +28,8 @@ const kit=createScene(canvas)
 const {scene,camera,renderer}=kit
 const stop=canvas.dataset.stop??'daytona'
 const vegas=stop==='vegas',bristol=stop==='bristol',charlotte=stop==='charlotte',talladega=stop==='talladega'
-const hasGates=vegas||bristol||charlotte||talladega
+const indy=stop==='indy',darlington=stop==='darlington',tour=indy||darlington
+const hasGates=stop!=='daytona'
 const track=buildTrack(TRACKS.find(t=>t.id===stop)!.track)
 kit.setVenue(stop)
 const course=buildTrackMesh(track)
@@ -116,7 +119,31 @@ function monument(anchor:Parameters<typeof site>[1],range:number,h:number,shift:
   const [x,y,z]=at(shift,-range,h+6),[u,v,w]=at(0,0,h)
   return [x,z,y,u,w,v,41]
 }
-const views:Record<string,number[]>=talladega?{
+const home={
+  Finish:[-67,-9,12,14,4,10,35],
+  Grandstand:[42,-42,15,88,24,15,35],
+  Crowd:[57,6,6.4,64,21,6.6,34]
+}
+const views:Record<string,number[]>=indy?{
+  ...home,
+  Pagoda:[-136,1,36,-72,-96,31,41],
+  Pylon:[28,4,25,87,-36,25,43],
+  Wings:monument(speedway.Wings,102,29,19),
+  Banshee:monument(speedway.Banshee,125,40,12),
+  Airship:monument(speedway.Airship,96,31,15),
+  Engine:monument(speedway.Engine,112,30,22),
+  Cup:monument(speedway.Cup,111,32,16),
+  Chimes:monument(speedway.Chimes,122,36,-19)
+}:darlington?{
+  ...home,
+  Mill:[-151,-3,35,-74,-90,26,38],
+  Loom:monument(marsh.Loom,89,24,23),
+  Jaws:monument(marsh.Jaws,93,27,11),
+  House:monument(marsh.House,87,21,-22),
+  Queen:monument(marsh.Queen,98,25,24),
+  Crane:monument(marsh.Crane,103,26,-19),
+  Harvest:monument(marsh.Harvest,116,35,16)
+}:talladega?{
   Finish:[-65,-12,12,14,5,10,34],
   Tower:[-157,-44,35,-84,-106,23,37],
   Pumps:monument(pines.Pumps,84,21,23),
@@ -190,15 +217,24 @@ if(charlotte){
   lapSelect.value=String(lap)
   lapSelect.onchange=()=>{lap=Number(lapSelect.value);draw()}
 }
-let bigOne=0
+let progress=0
 if(talladega){
   lapSelect.hidden=false
   lapSelect.setAttribute('aria-label','Best chain')
   lapSelect.add(new Option('No chain','0'))
   lapSelect.add(new Option('The Big One ×2','2'))
-  lapSelect.onchange=()=>{bigOne=Number(lapSelect.value);draw()}
+  lapSelect.onchange=()=>{progress=Number(lapSelect.value);draw()}
 }
-let view=talladega?'Grip':charlotte?'Queen':bristol?'Warden':vegas?'Marquee':'Midway',night=true,lane=-4,playing=false,s=550,last=0
+if(tour){
+  lapSelect.hidden=false
+  lapSelect.setAttribute('aria-label','Track goal')
+  if(indy){
+    lapSelect.add(new Option('Before bricks','0'))
+    lapSelect.add(new Option('Bricks earned','5'))
+  }else for(let i=0;i<=5;i++)lapSelect.add(new Option('Stripe · '+i+' s',String(i)))
+  lapSelect.onchange=()=>{progress=Number(lapSelect.value);draw()}
+}
+let view=indy?'Banshee':darlington?'Harvest':talladega?'Grip':charlotte?'Queen':bristol?'Warden':vegas?'Marquee':'Midway',night=true,lane=-4,playing=false,s=550,last=0
 let running=!matchMedia('(prefers-reduced-motion: reduce)').matches,time=0
 const race=()=>view==='Chase'||view==='Hood'
 
@@ -207,7 +243,7 @@ function draw(){
     drivers.pose(lineup.selectedIndex,time)
     renderer.render(drivers.scene,camera)
   }else if(night||race()){
-    kit.setAtmosphere(false,lap/(track.def.laps-1),time,bigOne)
+    kit.setAtmosphere(false,lap/(track.def.laps-1),time,progress)
     if(loot){
       if(race()){
         pilot.s=s
@@ -306,7 +342,7 @@ function tick(t:number){
   last=t
   if(running)time+=dt
   if(playing){
-    const next=s+dt*(charlotte||talladega?track.def.topSpeed:bristol?47:76)
+    const next=s+dt*(charlotte||talladega||tour?track.def.topSpeed:bristol?47:76)
     if(charlotte&&next>=track.length){
       lap=(lap+1)%track.def.laps
       lapSelect.value=String(lap)
@@ -330,9 +366,9 @@ controls.addEventListener('change',()=>{if(controls.enabled)draw()})
 window.addEventListener('resize',()=>{kit.resize();position()})
 select(view)
 requestAnimationFrame(tick)
-function frame(name:string,t:number,dolly=0,lit=true,station=550,x=-4,stage=talladega?bigOne:lap){
+function frame(name:string,t:number,dolly=0,lit=true,station=550,x=-4,stage=talladega||tour?progress:lap){
   if(charlotte)lap=stage
-  if(talladega)bigOne=stage
+  if(talladega||tour)progress=stage
   running=playing=false
   time=t
   night=lit
@@ -348,7 +384,7 @@ Object.assign(window,{study:{
   frame,
   length:track.length,
   drivers:DRIVERS.map(d=>[String(d.number).padStart(2,'0'),d.name]),
-  render(name:string,lit:boolean,station=550,x=-4,t=1.1,stage=talladega?bigOne:lap){
+  render(name:string,lit:boolean,station=550,x=-4,t=1.1,stage=talladega||tour?progress:lap){
     frame(name,t,0,lit,station,x,stage)
     return canvas.toDataURL()
   },

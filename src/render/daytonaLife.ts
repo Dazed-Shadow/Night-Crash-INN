@@ -220,8 +220,8 @@ export function buildCrowd(track:Track,layout=sections(track)){
   })
   const visible:typeof stands=[],frustum=new T.Frustum(),matrix=new T.Matrix4()
   // Reserve small accessories and facial features for close views on
-  // Charlotte and Talladega's lower profiles. The coarse figure still cheers and turns.
-  const detailMetres=id==='charlotte'||id==='talladega'?[44,23,17,14]:null
+  // the lower profiles of these circuits. The coarse figure still cheers and turns.
+  const detailMetres=['charlotte','talladega','indy','darlington'].includes(id)?[44,23,17,14]:null
   mesh.frustumCulled=false
   mesh.onBeforeRender=(_renderer,scene,camera)=>{
     mesh.material.uniforms.clock.value=scene.userData.atmosphere?.time??0

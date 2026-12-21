@@ -1,6 +1,6 @@
 # Night Crash Inn · Project status
 
-December 21, 2026 · Charlotte is approved. Review [Talladega Tombstone](docs/playtest/talladega-tombstone.md) in traffic and compare the lighting before and after a two-takedown chain before starting the next speedway. G1 still needs a first drive on a physical phone. Record the first missed input and what the player tried instead. The [spec](spec.md) describes the game. The [backlog](_ledgers/backlog.md) keeps the remaining work in one place.
+December 21, 2026 · Talladega is approved. All seven Generation II circuits have local builds. Review [Brickyard](docs/playtest/brickyard-banshee.md), [Darlington](docs/playtest/darlington-dread.md), [powers and forms](docs/playtest/arsenal.md) independently. G1 still needs a first drive on a physical phone. Record the first missed input and what the player tried instead. The [spec](spec.md) describes the game. The [backlog](_ledgers/backlog.md) keeps the remaining work in one place.
 
 | ID | Phase | Status | Scope | Evidence | Next gate |
 |---|---|---|---|---|---|
@@ -27,7 +27,11 @@ December 21, 2026 · Charlotte is approved. Review [Talladega Tombstone](docs/pl
 | NCI-21 | Vegas Phantom 400 | Vegas approved | Full Vegas lap, animated stands, six casino landmarks and two Roulette Gate approaches | [Vegas study](docs/playtest/vegas-phantom-400.md) | Review Bristol Blood Bowl under NCI-22 |
 | NCI-22 | Bristol Blood Bowl | Bristol approved | Full Bristol oval, 56 seating sections, five outer landmarks, suspended screen and infield pits | [Bristol study](docs/playtest/bristol-blood-bowl.md) | Review Charlotte Crypt 600 under NCI-23 |
 | NCI-23 | Charlotte Crypt 600 | Charlotte approved | Full Charlotte lap, 38 seating sections, six landmarks and a Midnight Shift viewer | [Charlotte study](docs/playtest/charlotte-crypt-600.md) | Review Talladega Tombstone under NCI-24 |
-| NCI-24 | Talladega Tombstone | Local study in review | Full Talladega lap, 54 seating sections, six roadside landmarks, water tower and chain lighting | [Talladega study](docs/playtest/talladega-tombstone.md) | Review Talladega in motion before beginning the next speedway |
+| NCI-24 | Talladega Tombstone | Talladega approved | Full Talladega lap, 54 seating sections, six roadside landmarks, water tower and chain lighting | [Talladega study](docs/playtest/talladega-tombstone.md) | Review Brickyard and Darlington under NCI-25 and NCI-26 |
+| NCI-25 | Brickyard Banshee | Local study in review | Full rectangular circuit, pagoda, pylon, 54 seating sections and six landmarks | [Brickyard study](docs/playtest/brickyard-banshee.md) | Review the Cursed Bricks lights and the middle gate in traffic |
+| NCI-26 | Darlington Dread | Local study in review | Both ends of the egg-shaped oval, 27 seating sections, Dread Mill and six landmarks | [Darlington study](docs/playtest/darlington-dread.md) | Review all five stripe lights and visibility along the wall |
+| NCI-27 | Pocket powers | Local study in review | Ten 3D power models, close traps, fourteen firing actions and a three-car practice scene | [Arsenal study](docs/playtest/arsenal.md) | Check attacker and outcome recognition with a player under FX-01 |
+| NCI-28 | Transformation visuals | Local study in review | Seven base forms and seven variants with articulated parts and a shared timing viewer | [Arsenal study](docs/playtest/arsenal.md) | Check deliberate selection and timing with a player under FORM-01 |
 
 ## How a change moves through the project
 

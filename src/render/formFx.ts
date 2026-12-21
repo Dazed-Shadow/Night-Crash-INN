@@ -15,6 +15,7 @@ function formMaterial(){
     vertexShader:`
       #include <fog_pars_vertex>
       attribute float surface;
+      attribute float joint;
       attribute vec4 chassis;
       attribute vec3 phase;
       varying vec3 paint;
@@ -27,10 +28,15 @@ function formMaterial(){
           return;
         }
         // Extend from the sills to the outer tips, then fold in on expiry.
-        float lag = clamp(.14 * (abs(position.z) - .65) + .08 * (position.y - .6), 0., .29);
-        float open = smoothstep(lag, lag + .71, phase.x);
+        float open = smoothstep(.18, 1., phase.x);
+        float shell = smoothstep(.2, .66, phase.x);
+        float angle = joint * (1. - smoothstep(.36, .99, phase.x));
+        mat2 hinge = mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
         vec3 p = position;
-        p = mix(vec3(clamp(p.x, -2.22, 2.1), .62, clamp(p.z, -.83, .83)), p, open);
+        vec2 hub = vec2(1.04,sign(joint)*1.14);
+        p.yz = hub + hinge * (p.yz - hub);
+        float extended = joint==0. ? shell : open;
+        p = mix(vec3(clamp(p.x, -2.22, 2.1), .62, clamp(p.z, -.83, .83)), p, extended);
         p.x *= p.x < 0. ? chassis.x : chassis.y;
         p.z += clamp(p.z, -1., 1.) * chassis.z;
         p.y += chassis.w;
@@ -40,13 +46,18 @@ function formMaterial(){
         #include <fog_vertex>
 
         // A camera-relative soft box keeps the facets legible on dark tracks.
-        vec3 n = mat3(pose) * normal;
+        vec3 localN = normal;
+        localN.yz = hinge * localN.yz;
+        vec3 n = mat3(pose) * localN;
         n *= sign(n.z);
         float light = max(0., dot(n, vec3(-.44, .56, .70)));
         float edge = 1. - min(1., abs(n.z));
         paint = color * (.32 + .81 * light + .23 * max(0., n.y)) +
           vec3(.66,.79,1.) * (.34 * pow(light, 18.) + .059 * edge * edge);
-        if(surface > .5) paint = color * phase.z;
+        if(surface > .5){
+          float ignition = smoothstep(.12,.65,open+.13*position.x);
+          paint = color * phase.z * (.32+.92*ignition);
+        }
         if(surface > 1.5){
           float remaining = smoothstep(-.08, .08, phase.y * .88 - abs(position.z));
           paint = color * mix(.055, 1.35, remaining);

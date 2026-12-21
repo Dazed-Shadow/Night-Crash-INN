@@ -18,6 +18,10 @@
 
 [NCI-24 · Talladega Tombstone](../docs/playtest/talladega-tombstone.md) adds 54 animated seating sections, a rebuilt water tower, a pine cemetery and six roadside landmarks. The wheel and grandstand lights use the existing best chain. The Talladega ID, four Brawl laps, three gates, two-takedown chain goal, wider wrecks and radio slot stay the same.
 
+[NCI-25 · Brickyard Banshee](../docs/playtest/brickyard-banshee.md) adds 54 grandstand sections, six landmarks, the pagoda and pylon. The first successful crossing lights all five panels. [NCI-26 · Darlington Dread](../docs/playtest/darlington-dread.md) adds 27 sections, six landmarks and Dread Mill. Five lamps count completed seconds on the stripe. Both preserve the existing layouts, skill rules, gate positions and radio slots.
+
+[NCI-27 · Pocket powers](../docs/playtest/arsenal.md) adds a model for the first item in the queue, close-range bomb and spike models and distinct outlines for flight and outcome cues. The ten IDs, ammunition rules, alternate actions and outcome events are unchanged. NCI-28 covers the [transformation shells](forms.md).
+
 Laps include the Midnight Brawl Showdown. A finish earns one star, meeting the skill goal earns two and winning earns three. The table uses the [speedway IDs and skill labels](../src/data/tracks.ts), [race checks](../src/race/race.ts) and [radio slots](../src/audio/manifest.ts).
 
 | ID | Speedway | Laps | Skill | Mechanic | Radio slot | Status | Source |

@@ -4,7 +4,7 @@ import { mkdir,writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 
-import {bristol,charlotte,talladega,daytona,vegas,stop,title,out} from './study-venue.mjs'
+import {indy,darlington,tour,stations,bristol,charlotte,talladega,daytona,vegas,stop,title,out} from './study-venue.mjs'
 await mkdir(out,{recursive:true})
 const bundle=await build({configFile:false,logLevel:'error',build:{write:false,lib:{
   entry:'src/study/daytonaStudy.ts',formats:['iife'],name:'DaytonaStudy'
@@ -47,9 +47,23 @@ try{
   assert.equal(await p.title(),title+' · Night Crash Inn')
   await p.waitForFunction(()=>window.study!==undefined,null,{timeout:15000})
   console.log(await p.evaluate(()=>window.study.triangles),'section triangles')
-  await p.getByLabel('Landmark').selectOption(talladega?'Raven':charlotte?'Clock':bristol?'Bell':vegas?'Palace':'Wreck')
-  await p.getByLabel('Landmark').selectOption(talladega?'Grip':charlotte?'Queen':bristol?'Warden':vegas?'Marquee':'Midway')
+  await p.getByLabel('Landmark').selectOption(indy?'Wings':darlington?'House':talladega?'Raven':charlotte?'Clock':bristol?'Bell':vegas?'Palace':'Wreck')
+  await p.getByLabel('Landmark').selectOption(indy?'Banshee':darlington?'Harvest':talladega?'Grip':charlotte?'Queen':bristol?'Warden':vegas?'Marquee':'Midway')
   await p.screenshot({path:out+'/viewer.png'})
+  if(tour){
+    const goal=p.getByLabel('Track goal')
+    await p.getByRole('button',{name:'Freeze'}).click()
+    const frames=new Set()
+    for(const i of indy?[0,5]:[0,1,2,3,4,5]){
+      await goal.selectOption(String(i))
+      const data=await p.evaluate(()=>window.study.render('Grandstand',true,550,-4,1.1))
+      frames.add(data)
+      await writeFile(out+'/progress-'+i+'.png',Buffer.from(data.split(',')[1],'base64'))
+    }
+    assert.equal(frames.size,indy?2:6)
+    await p.reload()
+    await p.getByRole('button',{name:'Freeze'}).waitFor()
+  }
   if(talladega){
     const chain=p.getByLabel('Best chain')
     await p.getByRole('button',{name:'Freeze'}).click()
@@ -81,7 +95,7 @@ try{
   await p.getByLabel('Driver',{exact:true}).selectOption('3')
   await p.getByRole('button',{name:'Crowd'}).click()
   await p.getByRole('button',{name:'Freeze'}).click()
-  if(!daytona)await p.getByLabel('Landmark').selectOption(talladega?'Hound':charlotte?'Vault':bristol?'Bell':'Roulette')
+  if(!daytona)await p.getByLabel('Landmark').selectOption(indy?'Chimes':darlington?'Loom':talladega?'Hound':charlotte?'Vault':bristol?'Bell':'Roulette')
   else await p.getByRole('button',{name:'Rooms'}).click()
   await p.getByRole('button',{name:'Animate'}).click()
   await p.getByRole('button',{name:'Night'}).click()
@@ -94,7 +108,7 @@ try{
   await p.getByRole('button',{name:'Hood'}).click()
   await p.getByRole('button',{name:'Outside'}).click()
   if(!daytona){
-    for(const [i,target] of talladega?[[0,777],[1,2111],[2,3402]]:charlotte?[[0,569],[1,1562],[2,2523]]:bristol?[[0,302],[1,859],[2,1398]]:[[0,686],[1,2108]]){
+    for(const [i,target] of tour?[[0,stations[2]],[1,stations[6]],[2,stations[9]]]:talladega?[[0,777],[1,2111],[2,3402]]:charlotte?[[0,569],[1,1562],[2,2523]]:bristol?[[0,302],[1,859],[2,1398]]:[[0,686],[1,2108]]){
       await p.getByLabel('Landmark').selectOption('gate'+i)
       const s=Number(await p.locator('#distance').inputValue())
       assert.ok(Math.abs(s-target)<2,'Gate approach '+s)
@@ -103,17 +117,19 @@ try{
   await p.emulateMedia({reducedMotion:'reduce'})
   await p.reload()
   await p.getByRole('button',{name:'Animate'}).waitFor()
-  if(!daytona)await p.getByLabel('Landmark').selectOption(talladega?'Hound':charlotte?'Vault':bristol?'Bell':'Roulette')
+  if(!daytona)await p.getByLabel('Landmark').selectOption(indy?'Chimes':darlington?'Loom':talladega?'Hound':charlotte?'Vault':bristol?'Bell':'Roulette')
   else await p.getByRole('button',{name:'Rooms'}).click()
   await p.getByRole('button',{name:'Animate'}).click()
   await p.getByRole('button',{name:'Freeze'}).click()
-  for(const view of talladega?['Crowd','Pumps','Raven','Mill','Grip','Barn','Hound','Tower']:charlotte?['Crowd','Clock','Cathedral','Rail','Queen','Orrery','Vault']:bristol?['Crowd','Warden','Bell','Foundry','Sands','Colossus']:vegas?['Crowd','Marquee','Roulette','Fountains']:['Crowd','Rooms','Midway','Driver-2']){
+  const featured=indy?['Banshee','Wings','Airship','Engine','Cup','Chimes','Pagoda']:['Harvest','Jaws','Loom','House','Queen','Crane']
+  for(const view of tour?[...featured,'Crowd']:talladega?['Crowd','Pumps','Raven','Mill','Grip','Barn','Hound','Tower']:charlotte?['Crowd','Clock','Cathedral','Rail','Queen','Orrery','Vault']:bristol?['Crowd','Warden','Bell','Foundry','Sands','Colossus']:vegas?['Crowd','Marquee','Roulette','Fountains']:['Crowd','Rooms','Midway','Driver-2']){
     const [stable,moving]=await p.evaluate(view=>{
       const at=t=>window.study.render(view,true,550,-4,t)
       const still=at(1.1)
       return [still===at(1.1),still!==at(4.65)]
     },view)
-    assert.ok(stable&&moving,view+' must be stable at rest and change with race time')
+    assert.ok(stable,view+' must be stable at rest')
+    assert.ok(moving,view+' must change with race time')
   }
   async function capture(file,...args){
     const data=await p.evaluate(a=>window.study.render(...a),args)
@@ -122,7 +138,7 @@ try{
   if(charlotte)for(const name of ['Clock','Queen','Vault'])for(const lap of [1,3,5]){
     await capture(name+'-lap-'+lap,name,true,550,-4,1.1,lap-1)
   }
-  const landmarks=talladega?['Finish','Grandstand','Pumps','Raven','Mill','Grip','Barn','Hound','Tower','Crowd']:charlotte?['Finish','Grandstand','Clock','Cathedral','Rail','Queen','Orrery','Vault','Crowd']:bristol?['Finish','Grandstand','Warden','Foundry','Bell','Sands','Box','Colossus','Overview','Crowd']:vegas?['Finish','Marquee','Dice','Palace','Roulette','Fountains','Aces','Grandstand','Crowd']:['Finish','Tower','Beacon','Wreck','Midway','Chapel','Hollow']
+  const landmarks=tour?[...featured,indy?'Pylon':'Mill','Finish','Grandstand','Crowd']:talladega?['Finish','Grandstand','Pumps','Raven','Mill','Grip','Barn','Hound','Tower','Crowd']:charlotte?['Finish','Grandstand','Clock','Cathedral','Rail','Queen','Orrery','Vault','Crowd']:bristol?['Finish','Grandstand','Warden','Foundry','Bell','Sands','Box','Colossus','Overview','Crowd']:vegas?['Finish','Marquee','Dice','Palace','Roulette','Fountains','Aces','Grandstand','Crowd']:['Finish','Tower','Beacon','Wreck','Midway','Chapel','Hollow']
   if(daytona)for(let i=0;i<8;i++)await capture('driver-'+i,'Driver-'+i,true)
   for(const lit of [true,false])for(const view of !daytona?landmarks:[...landmarks,'Crowd','Rooms','Grandstand','Inn','Sign','Reveal','Overview']){
     if(!lit&&quick)continue
@@ -135,7 +151,7 @@ try{
       const canvas=document.querySelector('canvas')
       return canvas.width===w&&canvas.height===h
     },[width,height])
-    for(const camera of ['Chase','Hood'])for(const x of [-4,4])for(const s of talladega?[193,536,777,912,1491,1810,2111,2312,2800,3402,3561,4215]:charlotte?[169,424,569,720,1104,1395,1562,1707,2155,2523,2680,3131]:bristol?[85,220,303,436,680,822,859,1050,1160,1398,1460,1730]:vegas?[120,378,640,692,945,1424,1740,2070,2114,2416,2970]:[240,500,550,600,1010,1500,2160,3040,3530,3990]){
+    for(const camera of ['Chase','Hood'])for(const x of [-4,4])for(const s of tour?stations:talladega?[193,536,777,912,1491,1810,2111,2312,2800,3402,3561,4215]:charlotte?[169,424,569,720,1104,1395,1562,1707,2155,2523,2680,3131]:bristol?[85,220,303,436,680,822,859,1050,1160,1398,1460,1730]:vegas?[120,378,640,692,945,1424,1740,2070,2114,2416,2970]:[240,500,550,600,1010,1500,2160,3040,3530,3990]){
       await capture([camera,width,x,s].join('_'),camera,true,s,x)
     }
   }
@@ -146,7 +162,11 @@ try{
     await panels.context().setOffline(true)
     await panels.goto(pathToFileURL(html).href)
     const board=async(drivers)=>{
-      const rows=drivers?roster.map(([n,name],i)=>['driver-'+i,'#'+n,name]):talladega?[
+      const rows=drivers?roster.map(([n,name],i)=>['driver-'+i,'#'+n,name]):tour?[...featured, ...(!indy?['Mill']:[]),'Finish'].map((v,i)=>[
+        v.toLowerCase()+'-night',String(i+1).padStart(2,'0'),
+        (indy?['The Banshee','Wings of speed','The airship','Piston alley','The victory cup','The three bells','Pagoda','Brickyard Banshee']:
+          ['The harvest watcher','Millpond jaws','The haunted loom','Stilt house','Black Water','The salvage yard','Dread Mill','Darlington Dread'])[i]
+      ]):talladega?[
         ['grip-night','01','Death grip'],['hound-night','02','The black hound'],
         ['pumps-night','03','Last Stop'],['raven-night','04','The raven'],
         ['mill-night','05','The old gristmill'],['barn-night','06','Windmill farm'],
