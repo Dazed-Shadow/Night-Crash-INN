@@ -1,6 +1,8 @@
 # Night Crash Inn · Current game spec
 
-## Generation II · NCI-22
+## Generation II · NCI-23
+
+DEC-057 accepts Bristol and opens [Charlotte Crypt 600](docs/playtest/charlotte-crypt-600.md) for review. Midnight Shift sets the clock hand, illuminated crown stones, spread of the Queen’s wings and opening of the vault. Use the same lap fraction as the sky in both race modes. Reduced motion freezes the continuous performances and retains the lap cues. Keep the three gates, stat patches and race rules intact. Review Charlotte before starting another venue.
 
 DEC-056 accepts Vegas and opens [Bristol Blood Bowl](docs/playtest/bristol-blood-bowl.md) for review. Stepped seating follows the banks, with five monuments above it and a four-sided screen suspended over the infield. Keep moving scenery on the race clock and leave the wall, rivals and three gate approaches clear in Chase and Hood. The service road is scenery. Preserve the Bump-and-Run Coliseum rewards. Review Bristol before starting another speedway.
 

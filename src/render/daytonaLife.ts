@@ -143,7 +143,8 @@ export function buildCrowd(track:Track,layout=sections(track)){
   geo.setIndex(indices)
   geo.instanceCount=origins.length/3
   geo.boundingSphere=new T.Sphere(new T.Vector3(...at(0,6,8)),22)
-  const mesh=performanceMesh(track.def.id==='bristol'?'Bristol spectators':track.def.id==='vegas'?'Vegas spectators':'Daytona spectators',geo,`
+  const id=track.def.id
+  const mesh=performanceMesh(id[0].toUpperCase()+id.slice(1)+' spectators',geo,`
     attribute float bay;
     uniform vec4 base[${limit}];
     uniform vec2 along[${limit}];
@@ -218,6 +219,9 @@ export function buildCrowd(track:Track,layout=sections(track)){
       sphere:new T.Sphere(new T.Vector3(...point(0,6,8)),21),distance:0}
   })
   const visible:typeof stands=[],frustum=new T.Frustum(),matrix=new T.Matrix4()
+  // Reserve small accessories and facial features for close views on
+  // Charlotte's lower profiles. The coarse figure still cheers and turns.
+  const detailMetres=id==='charlotte'?[44,23,17,14]:null
   mesh.frustumCulled=false
   mesh.onBeforeRender=(_renderer,scene,camera)=>{
     mesh.material.uniforms.clock.value=scene.userData.atmosphere?.time??0
@@ -236,7 +240,8 @@ export function buildCrowd(track:Track,layout=sections(track)){
       axes[i].copy(visible[i].axis)
     }
     const offset=(limit-n)*perBay
-    geo.setDrawRange(offset,visible[0].distance>44/(1+.18*quality)?coarse-offset:Infinity)
+    const reach=detailMetres?.[quality]??44/(1+.18*quality)
+    geo.setDrawRange(offset,visible[0].distance>reach?coarse-offset:Infinity)
   }
   return mesh
 }

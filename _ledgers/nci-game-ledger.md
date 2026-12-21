@@ -14,6 +14,8 @@
 
 [NCI-22 · Bristol Blood Bowl](../docs/playtest/bristol-blood-bowl.md) adds 56 stepped sections, a suspended screen, five landmarks and an infield service road. The three gates, five Brawl laps, three-takedown goal, contact rewards and radio slot stay the same.
 
+[NCI-23 · Charlotte Crypt 600](../docs/playtest/charlotte-crypt-600.md) adds 38 seating sections, six landmarks and lap lighting. The existing Midnight Shift progression drives scenery in both modes. The Charlotte ID, gate positions, six-patch goal, speed and Scrap bonuses, patch counts and radio slot stay the same.
+
 Laps include the Midnight Brawl Showdown. A finish earns one star, meeting the skill goal earns two and winning earns three. The table uses the [speedway IDs and skill labels](../src/data/tracks.ts), [race checks](../src/race/race.ts) and [radio slots](../src/audio/manifest.ts).
 
 | ID | Speedway | Laps | Skill | Mechanic | Radio slot | Status | Source |

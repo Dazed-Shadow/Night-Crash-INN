@@ -1,6 +1,6 @@
 # Night Crash Inn · Project status
 
-December 21, 2026 · Vegas is approved. Review [Bristol Blood Bowl](docs/playtest/bristol-blood-bowl.md) from both race cameras before starting the next speedway. G1 still needs a first drive on a physical phone. Record the first missed input and what the player tried instead. The [spec](spec.md) describes the game. The [backlog](_ledgers/backlog.md) keeps the remaining work in one place.
+December 21, 2026 · Bristol is approved. Review [Charlotte Crypt 600](docs/playtest/charlotte-crypt-600.md) from sunset through the final lap before starting the next speedway. G1 still needs a first drive on a physical phone. Record the first missed input and what the player tried instead. The [spec](spec.md) describes the game. The [backlog](_ledgers/backlog.md) keeps the remaining work in one place.
 
 | ID | Phase | Status | Scope | Evidence | Next gate |
 |---|---|---|---|---|---|
@@ -25,7 +25,8 @@ December 21, 2026 · Vegas is approved. Review [Bristol Blood Bowl](docs/playtes
 | NCI-19 | Daytona After Dark | Animated section approved | Section 17 spectators, deeper shadows and moving silhouettes inside the Inn | [After Dark study](docs/playtest/daytona-after-dark.md) | Review the complete Daytona lap under NCI-20 |
 | NCI-20 | Daytona Full Moon | Lap and drivers approved | Daytona full lap, six new landmarks, animated stands and eight revised driver models | [Full lap and drivers](docs/playtest/daytona-full-moon.md) | Review Vegas Phantom 400 under NCI-21 |
 | NCI-21 | Vegas Phantom 400 | Vegas approved | Full Vegas lap, animated stands, six casino landmarks and two Roulette Gate approaches | [Vegas study](docs/playtest/vegas-phantom-400.md) | Review Bristol Blood Bowl under NCI-22 |
-| NCI-22 | Bristol Blood Bowl | Local study in review | Full Bristol oval, 56 seating sections, five outer landmarks, suspended screen and infield pits | [Bristol study](docs/playtest/bristol-blood-bowl.md) | Review Bristol in motion before beginning the next speedway |
+| NCI-22 | Bristol Blood Bowl | Bristol approved | Full Bristol oval, 56 seating sections, five outer landmarks, suspended screen and infield pits | [Bristol study](docs/playtest/bristol-blood-bowl.md) | Review Charlotte Crypt 600 under NCI-23 |
+| NCI-23 | Charlotte Crypt 600 | Local study in review | Full Charlotte lap, 38 seating sections, six landmarks and a Midnight Shift viewer | [Charlotte study](docs/playtest/charlotte-crypt-600.md) | Review Charlotte in motion before beginning the next speedway |
 
 ## How a change moves through the project
 

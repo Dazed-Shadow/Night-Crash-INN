@@ -5,6 +5,7 @@ import { buildTrack } from '../track/track.ts'
 import { createScene } from '../render/scene.ts'
 import { DEADLIGHT, site } from '../render/daytona.ts'
 import { landmarkSite, landmarks } from '../render/daytonaLap.ts'
+import { crypt,type CryptView } from '../render/charlotte.ts'
 import { bowl,type BowlView } from '../render/bristol.ts'
 import { vegasSite,type VegasView } from '../render/vegas.ts'
 import { createWorld } from '../sim/world.ts'
@@ -23,7 +24,8 @@ const canvas=document.querySelector('canvas')!
 const kit=createScene(canvas)
 const {scene,camera,renderer}=kit
 const stop=canvas.dataset.stop??'daytona'
-const vegas=stop==='vegas',bristol=stop==='bristol',hasGates=vegas||bristol
+const vegas=stop==='vegas',bristol=stop==='bristol',charlotte=stop==='charlotte'
+const hasGates=vegas||bristol||charlotte
 const track=buildTrack(TRACKS.find(t=>t.id===stop)!.track)
 kit.setVenue(stop)
 const course=buildTrackMesh(track)
@@ -105,7 +107,22 @@ function bowlView(name:BowlView,range:number,h:number,shift:number){
   const [x,y,z]=at(shift,-range,h+7),[u,v,w]=at(0,0,h)
   return [x,z,y,u,w,v,41]
 }
-const views:Record<string,number[]>=bristol?{
+function cryptView(name:CryptView,range:number,h:number,shift:number){
+  const at=site(track,crypt[name])
+  const [x,y,z]=at(shift,-range,h+6),[u,v,w]=at(0,0,h)
+  return [x,z,y,u,w,v,41]
+}
+const views:Record<string,number[]>=charlotte?{
+  Finish:[-62,-10,12,14,5,10,34],
+  Clock:cryptView('Clock',130,39,17),
+  Cathedral:cryptView('Cathedral',124,39,-22),
+  Rail:cryptView('Rail',113,32,37),
+  Queen:cryptView('Queen',124,37,-15),
+  Orrery:cryptView('Orrery',112,32,14),
+  Vault:cryptView('Vault',101,26,17),
+  Grandstand:[40,-43,16,90,26,14,34],
+  Crowd:[58,8,6.4,64,22,6.6,34],
+}:bristol?{
   Finish:[-64,-9,12,15,6,9,33],
   Foundry:bowlView('Foundry',113,36,-29),
   Bell:bowlView('Bell',110,42,18),
@@ -150,7 +167,15 @@ const output=document.querySelector('output')!
 const controlsPanel=document.querySelector('footer')!
 distance.min='0'
 distance.max=String(Math.floor(track.length))
-let view=bristol?'Warden':vegas?'Marquee':'Midway',night=true,lane=-4,playing=false,s=550,last=0
+const lapSelect=document.querySelector<HTMLSelectElement>('#shift')!
+let lap=charlotte?track.def.laps-1:0
+if(charlotte){
+  lapSelect.hidden=false
+  for(let i=0;i<track.def.laps;i++)lapSelect.add(new Option('Lap '+(i+1)+' · '+(8+i)+':00',String(i)))
+  lapSelect.value=String(lap)
+  lapSelect.onchange=()=>{lap=Number(lapSelect.value);draw()}
+}
+let view=charlotte?'Queen':bristol?'Warden':vegas?'Marquee':'Midway',night=true,lane=-4,playing=false,s=550,last=0
 let running=!matchMedia('(prefers-reduced-motion: reduce)').matches,time=0
 const race=()=>view==='Chase'||view==='Hood'
 
@@ -159,12 +184,12 @@ function draw(){
     drivers.pose(lineup.selectedIndex,time)
     renderer.render(drivers.scene,camera)
   }else if(night||race()){
-    kit.setAtmosphere(false,0,time)
+    kit.setAtmosphere(false,lap/(track.def.laps-1),time)
     if(loot){
       if(race()){
         pilot.s=s
         pilot.x=lane
-        pilot.lap=0
+        pilot.lap=lap
         world.time=time
         loot.update(world,[phantom],camera,kit.level)
       }else loot.clear()
@@ -221,6 +246,7 @@ function select(name:string){
   light.disabled=race()||view==='Drivers'
   light.textContent=light.disabled||night?'Night':'Clay'
   motion.disabled=!night&&!light.disabled
+  lapSelect.disabled=motion.disabled||view==='Drivers'
   play.textContent=playing?'Pause':'Drive'
   position()
 }
@@ -257,7 +283,12 @@ function tick(t:number){
   last=t
   if(running)time+=dt
   if(playing){
-    s=track.wrap(s+dt*(bristol?47:76))
+    const next=s+dt*(charlotte?track.def.topSpeed:bristol?47:76)
+    if(charlotte&&next>=track.length){
+      lap=(lap+1)%track.def.laps
+      lapSelect.value=String(lap)
+    }
+    s=track.wrap(next)
     position()
   }else if(running&&(night||light.disabled))draw()
   requestAnimationFrame(tick)
@@ -276,7 +307,8 @@ controls.addEventListener('change',()=>{if(controls.enabled)draw()})
 window.addEventListener('resize',()=>{kit.resize();position()})
 select(view)
 requestAnimationFrame(tick)
-function frame(name:string,t:number,dolly=0,lit=true,station=550,x=-4){
+function frame(name:string,t:number,dolly=0,lit=true,station=550,x=-4,stage=lap){
+  if(charlotte)lap=stage
   running=playing=false
   time=t
   night=lit
@@ -292,8 +324,8 @@ Object.assign(window,{study:{
   frame,
   length:track.length,
   drivers:DRIVERS.map(d=>[String(d.number).padStart(2,'0'),d.name]),
-  render(name:string,lit:boolean,station=550,x=-4,t=1.1){
-    frame(name,t,0,lit,station,x)
+  render(name:string,lit:boolean,station=550,x=-4,t=1.1,stage=lap){
+    frame(name,t,0,lit,station,x,stage)
     return canvas.toDataURL()
   },
   triangles:geo.index!.count/3

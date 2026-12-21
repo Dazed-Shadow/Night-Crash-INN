@@ -11,6 +11,7 @@ import { sections, addDaytonaLap, landmarks, landmarkSite } from '../src/render/
 import { updateCamera } from '../src/render/camera.ts'
 import { addVegas,strip,vegasSections,vegasSite } from '../src/render/vegas.ts'
 import { addBristol,bowl,bristolSections } from '../src/render/bristol.ts'
+import { addCharlotte,crypt,charlotteSections } from '../src/render/charlotte.ts'
 import { createWorld } from '../src/sim/world.ts'
 import { gates } from '../src/sim/patches.ts'
 
@@ -114,6 +115,23 @@ test('track batches have finite vertices and release nested geometry, textures a
     assert.equal(!!group.getObjectByName('Daytona spectators'),id==='daytona')
     assert.equal(!!group.getObjectByName('Vegas spectators'),id==='vegas')
     assert.equal(!!group.getObjectByName('Bristol spectators'),id==='bristol')
+    assert.equal(!!group.getObjectByName('Charlotte spectators'),id==='charlotte')
+    const city=group.children.find(m=>m.userData.charlotte)
+    assert.equal(!!city,id==='charlotte')
+    if(city){
+      const {stage,position}=city.geometry.attributes
+      assert.equal(stage.count,position.count)
+      for(const key of [1,2,3,4,5,6,7,8,10,20,21,22,23,24,25,26,30,36,38,60])assert.ok(stage.array.includes(key))
+      const shader={vertexShader:'#include <begin_vertex>',uniforms:{}}
+      city.material.onBeforeCompile(shader)
+      for(const shift of [0,.25,.5,.75,1]){
+        scene.userData.atmosphere={time:0,shift}
+        city.onBeforeRender(null,scene)
+        assert.equal(shader.uniforms.phase.value,shift)
+        assert.equal(shader.uniforms.clock.value,0)
+      }
+      delete scene.userData.atmosphere
+    }
     const arena=group.children.find(m=>m.userData.bristol)
     assert.equal(!!arena,id==='bristol')
     if(arena){
@@ -148,10 +166,15 @@ test('track batches have finite vertices and release nested geometry, textures a
   }
 })
 
-test('Bristol wraps both turns with seats and keeps the banking clear',()=>{
-  const track=buildTrack(TRACKS.find(t=>t.id==='bristol').track)
-  const layout=bristolSections(track)
-  assert.equal(layout.length,56)
+for(const [id,build,seats,sites,count] of [
+  ['bristol',addBristol,bristolSections,bowl,56],
+  ['charlotte',addCharlotte,charlotteSections,crypt,38]
+]){
+test(id+' selects the nearest seating section and keeps the banking clear',()=>{
+  const track=buildTrack(TRACKS.find(t=>t.id===id).track)
+  const layout=seats(track)
+  const [straight,turn]=track.def.segments
+  assert.equal(layout.length,count)
   const camera=new THREE.PerspectiveCamera(68,1.78,.3,1800)
   const stands=buildCrowd(track,layout),scene=new THREE.Scene()
   for(const {anchor,i} of layout){
@@ -172,21 +195,22 @@ test('Bristol wraps both turns with seats and keeps the banking clear',()=>{
       const n=Math.ceil(Math.hypot(x-a,y-b,z-d)/4)+1
       for(let u=0;u<n;u++){
         const X=x+(a-x)*u/n,Z=z+(d-z)*u/n
-        const gap=Math.hypot(Math.max(0,X-250,-96-X),Z+176)-176
-        if(gap>8.45||gap< -12.45)continue
-        assert.ok(y+(b-y)*u/n>60,'Bristol clearance at '+[x,y,z])
+        const gap=Math.hypot(Math.max(0,X-straight.length,-96-X),Z+turn.radius)-turn.radius
+        if(gap>track.def.halfWidth+.45||gap< -track.def.halfWidth-track.def.apronWidth-.45)continue
+        assert.ok(id==='bristol'&&y+(b-y)*u/n>60,id+' clearance at '+[x,y,z])
         cables++
       }
     }
   }}
-  for(const t of TRACKS.filter(t=>t.id!=='bristol'))addBristol(buildTrack(t.track),writer,()=>{})
+  for(const t of TRACKS.filter(t=>t.id!==id))build(buildTrack(t.track),writer,()=>{})
   assert.equal(quads,0)
-  addBristol(track,writer,()=>{})
-  assert.ok(quads>0&&cables>0)
+  build(track,writer,()=>{})
+  assert.ok(quads>0)
+  assert.equal(cables>0,id==='bristol')
 })
 
-test('Bristol landmarks and the three gate approaches project in both cameras and lanes',()=>{
-  const track=buildTrack(TRACKS.find(t=>t.id==='bristol').track)
+test(id+' landmarks and the three gate approaches project in both cameras and lanes',()=>{
+  const track=buildTrack(TRACKS.find(t=>t.id===id).track)
   const world=createWorld(track,[])
   gates(world)
   assert.equal(world.mc.pickups.length,3)
@@ -197,7 +221,7 @@ test('Bristol landmarks and the three gate approaches project in both cameras an
       camera.updateMatrixWorld()
       return new THREE.Vector3(...v).project(camera)
     }
-    for(const [name,a] of Object.entries(bowl)){
+    for(const [name,a] of Object.entries(sites)){
       const v=project(a.s-158,site(track,a)(0,0,36))
       assert.ok(Math.abs(v.x)<1&&Math.abs(v.y)<1&&v.z>0&&v.z<1,name+' '+mode+' '+v.toArray())
     }
@@ -207,6 +231,29 @@ test('Bristol landmarks and the three gate approaches project in both cameras an
       const v=project(gate.s-40,p)
       assert.ok(Math.abs(v.x)<1&&Math.abs(v.y)<1&&v.z>0&&v.z<1)
     }
+  }
+})
+
+}
+
+test('Charlotte keeps the crowd moving but reserves fine geometry for close views on smaller profiles',()=>{
+  const track=buildTrack(TRACKS.find(t=>t.id==='charlotte').track)
+  const layout=charlotteSections(track),mesh=buildCrowd(track,layout),p=site(track,layout[0].anchor)
+  const camera=new THREE.PerspectiveCamera(68,1.78,.3,1800),scene=new THREE.Scene()
+  scene.userData.atmosphere={time:3.5}
+  function count(quality,d){
+    scene.userData.quality=quality
+    camera.position.set(...p(0,6-d,8))
+    camera.lookAt(...p(0,6,8))
+    camera.updateMatrixWorld()
+    mesh.onBeforeRender(null,scene,camera)
+    assert.equal(mesh.material.uniforms.clock.value,3.5)
+    return mesh.geometry.drawRange.count
+  }
+  for(const [level,reach] of [44,23,17,14].entries()){
+    assert.equal(count(level,reach-1),Infinity)
+    const coarse=count(level,reach+1)
+    assert.ok(coarse>0&&Number.isFinite(coarse))
   }
 })
 

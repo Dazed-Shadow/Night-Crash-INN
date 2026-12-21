@@ -4,10 +4,7 @@ import { mkdir,writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 
-const vegas=process.argv.includes('--vegas'),bristol=process.argv.includes('--bristol')
-const daytona=!vegas&&!bristol
-const title=bristol?'Bristol Blood Bowl':vegas?'Vegas Phantom 400':'Daytona Full Moon'
-const out='reports/generation-ii/'+(bristol?'bristol':vegas?'vegas':'lap')
+import {bristol,charlotte,daytona,vegas,stop,title,out} from './study-venue.mjs'
 await mkdir(out,{recursive:true})
 const bundle=await build({configFile:false,logLevel:'error',build:{write:false,lib:{
   entry:'src/study/daytonaStudy.ts',formats:['iife'],name:'DaytonaStudy'
@@ -30,12 +27,12 @@ button:disabled{opacity:.5;pointer-events:none}input{width:42vw;pointer-events:a
 @media(max-width:1150px),(max-height:520px){header{gap:5px;padding:6px 1vw 18px;flex-wrap:wrap}small{display:none}button{font-size:11px;padding:6px 7px}h1{font-size:15px}footer{padding-bottom:9px}}
 @media(max-width:675px){#views{order:3;margin:0}#light{margin-left:auto}}
 #lineup{position:absolute;bottom:4vh;left:50%;transform:translateX(-50%);background:#101528;color:#a3fff2;border:1px solid #5ca197;border-radius:8px;font:600 15px system-ui;padding:10px 22px}
-#vistas{background:#081728;color:#a3fff2;font:inherit;border:1px solid #57b6af;border-radius:5px;padding:0 9px}
+#shift,#vistas{background:#081728;color:#a3fff2;font:inherit;border:1px solid #57b6af;border-radius:5px;padding:0 9px}
 #lineup{left:3vw;transform:none;pointer-events:auto}
-@media(max-width:990px){header div{display:none}header,#views{justify-content:center}#views,#light{margin:0}#lineup{padding:5px 12px;font-size:12px}#vistas{font-size:12px}}
-@media(max-width:590px){header{gap:8px}#views{order:0}#lineup{left:50%;transform:translateX(-50%)}#vistas{height:29px}}
-</style><body><canvas data-stop="${bristol?'bristol':vegas?'vegas':'daytona'}"></canvas><select id="lineup" aria-label="Driver" hidden></select><header><div><small>NIGHT CRASH INN &nbsp; / &nbsp; GENERATION II</small><h1>${title}</h1></div>
-<nav id="views"><select id="vistas" aria-label="Landmark"><option value="" disabled>Landmarks</option></select></nav><nav id="light" title="Switch between clay and night lighting"></nav></header><footer hidden><nav id="transport"></nav>
+@media(max-width:990px){header div{display:none}header,#views{justify-content:center}#views,#light{margin:0}#lineup{padding:5px 12px;font-size:12px}#shift,#vistas{font-size:12px}}
+@media(max-width:590px){header{gap:8px}#views{order:0}#lineup{left:50%;transform:translateX(-50%)}#shift,#vistas{height:29px}}
+</style><body><canvas data-stop="${stop}"></canvas><select id="lineup" aria-label="Driver" hidden></select><header><div><small>NIGHT CRASH INN &nbsp; / &nbsp; GENERATION II</small><h1>${title}</h1></div>
+<nav id="views"><select id="vistas" aria-label="Landmark"><option value="" disabled>Landmarks</option></select></nav><nav id="light" title="Lap lighting and motion"><select id="shift" aria-label="Midnight Shift" hidden></select></nav></header><footer hidden><nav id="transport"></nav>
 <input aria-label="Distance from start" type="range" id="distance" min="450" max="675" value="550"><output>550 m</output></footer>
 <script>${bundle[0].output[0].code.replaceAll('</script','<\\/script')}</script></body></html>`)
 const quick=process.argv.includes('--quick')
@@ -50,15 +47,27 @@ try{
   assert.equal(await p.title(),title+' · Night Crash Inn')
   await p.waitForFunction(()=>window.study!==undefined,null,{timeout:15000})
   console.log(await p.evaluate(()=>window.study.triangles),'section triangles')
-  await p.getByLabel('Landmark').selectOption(bristol?'Bell':vegas?'Palace':'Wreck')
-  await p.getByLabel('Landmark').selectOption(bristol?'Warden':vegas?'Marquee':'Midway')
+  await p.getByLabel('Landmark').selectOption(charlotte?'Clock':bristol?'Bell':vegas?'Palace':'Wreck')
+  await p.getByLabel('Landmark').selectOption(charlotte?'Queen':bristol?'Warden':vegas?'Marquee':'Midway')
   await p.screenshot({path:out+'/viewer.png'})
+  if(charlotte){
+    const lap=p.getByLabel('Midnight Shift')
+    await p.getByRole('button',{name:'Freeze'}).click()
+    const stages=new Set()
+    for(let j=0;j<5;j++){
+      await lap.selectOption(String(j))
+      stages.add(await p.evaluate(()=>window.study.render('Queen',true,550,-4,1.1)))
+    }
+    assert.equal(stages.size,5)
+    await p.reload()
+    await p.getByRole('button',{name:'Freeze'}).waitFor()
+  }
   await p.getByRole('button',{name:'Crowd'}).click()
   await p.getByRole('button',{name:'Drivers'}).click()
   await p.getByLabel('Driver',{exact:true}).selectOption('3')
   await p.getByRole('button',{name:'Crowd'}).click()
   await p.getByRole('button',{name:'Freeze'}).click()
-  if(!daytona)await p.getByLabel('Landmark').selectOption(bristol?'Bell':'Roulette')
+  if(!daytona)await p.getByLabel('Landmark').selectOption(charlotte?'Vault':bristol?'Bell':'Roulette')
   else await p.getByRole('button',{name:'Rooms'}).click()
   await p.getByRole('button',{name:'Animate'}).click()
   await p.getByRole('button',{name:'Night'}).click()
@@ -71,7 +80,7 @@ try{
   await p.getByRole('button',{name:'Hood'}).click()
   await p.getByRole('button',{name:'Outside'}).click()
   if(!daytona){
-    for(const [i,target] of bristol?[[0,302],[1,859],[2,1398]]:[[0,686],[1,2108]]){
+    for(const [i,target] of charlotte?[[0,569],[1,1562],[2,2523]]:bristol?[[0,302],[1,859],[2,1398]]:[[0,686],[1,2108]]){
       await p.getByLabel('Landmark').selectOption('gate'+i)
       const s=Number(await p.locator('#distance').inputValue())
       assert.ok(Math.abs(s-target)<2,'Gate approach '+s)
@@ -80,11 +89,11 @@ try{
   await p.emulateMedia({reducedMotion:'reduce'})
   await p.reload()
   await p.getByRole('button',{name:'Animate'}).waitFor()
-  if(!daytona)await p.getByLabel('Landmark').selectOption(bristol?'Bell':'Roulette')
+  if(!daytona)await p.getByLabel('Landmark').selectOption(charlotte?'Vault':bristol?'Bell':'Roulette')
   else await p.getByRole('button',{name:'Rooms'}).click()
   await p.getByRole('button',{name:'Animate'}).click()
   await p.getByRole('button',{name:'Freeze'}).click()
-  for(const view of bristol?['Crowd','Warden','Bell','Foundry','Sands','Colossus']:vegas?['Crowd','Marquee','Roulette','Fountains']:['Crowd','Rooms','Midway','Driver-2']){
+  for(const view of charlotte?['Crowd','Clock','Cathedral','Rail','Queen','Orrery','Vault']:bristol?['Crowd','Warden','Bell','Foundry','Sands','Colossus']:vegas?['Crowd','Marquee','Roulette','Fountains']:['Crowd','Rooms','Midway','Driver-2']){
     const [stable,moving]=await p.evaluate(view=>{
       const at=t=>window.study.render(view,true,550,-4,t)
       const still=at(1.1)
@@ -96,7 +105,10 @@ try{
     const data=await p.evaluate(a=>window.study.render(...a),args)
     await writeFile(out+'/'+file+'.png',Buffer.from(data.split(',')[1],'base64'))
   }
-  const landmarks=bristol?['Finish','Grandstand','Warden','Foundry','Bell','Sands','Box','Colossus','Overview','Crowd']:vegas?['Finish','Marquee','Dice','Palace','Roulette','Fountains','Aces','Grandstand','Crowd']:['Finish','Tower','Beacon','Wreck','Midway','Chapel','Hollow']
+  if(charlotte)for(const name of ['Clock','Queen','Vault'])for(const lap of [1,3,5]){
+    await capture(name+'-lap-'+lap,name,true,550,-4,1.1,lap-1)
+  }
+  const landmarks=charlotte?['Finish','Grandstand','Clock','Cathedral','Rail','Queen','Orrery','Vault','Crowd']:bristol?['Finish','Grandstand','Warden','Foundry','Bell','Sands','Box','Colossus','Overview','Crowd']:vegas?['Finish','Marquee','Dice','Palace','Roulette','Fountains','Aces','Grandstand','Crowd']:['Finish','Tower','Beacon','Wreck','Midway','Chapel','Hollow']
   if(daytona)for(let i=0;i<8;i++)await capture('driver-'+i,'Driver-'+i,true)
   for(const lit of [true,false])for(const view of !daytona?landmarks:[...landmarks,'Crowd','Rooms','Grandstand','Inn','Sign','Reveal','Overview']){
     if(!lit&&quick)continue
@@ -109,7 +121,7 @@ try{
       const canvas=document.querySelector('canvas')
       return canvas.width===w&&canvas.height===h
     },[width,height])
-    for(const camera of ['Chase','Hood'])for(const x of [-4,4])for(const s of bristol?[85,220,303,436,680,822,859,1050,1160,1398,1460,1730]:vegas?[120,378,640,692,945,1424,1740,2070,2114,2416,2970]:[240,500,550,600,1010,1500,2160,3040,3530,3990]){
+    for(const camera of ['Chase','Hood'])for(const x of [-4,4])for(const s of charlotte?[169,424,569,720,1104,1395,1562,1707,2155,2523,2680,3131]:bristol?[85,220,303,436,680,822,859,1050,1160,1398,1460,1730]:vegas?[120,378,640,692,945,1424,1740,2070,2114,2416,2970]:[240,500,550,600,1010,1500,2160,3040,3530,3990]){
       await capture([camera,width,x,s].join('_'),camera,true,s,x)
     }
   }
@@ -120,7 +132,12 @@ try{
     await panels.context().setOffline(true)
     await panels.goto(pathToFileURL(html).href)
     const board=async(drivers)=>{
-      const rows=drivers?roster.map(([n,name],i)=>['driver-'+i,'#'+n,name]):bristol?[
+      const rows=drivers?roster.map(([n,name],i)=>['driver-'+i,'#'+n,name]):charlotte?[
+        ['queen-night','01','Queen of the Crypt'],['clock-night','02','The midnight clock'],
+        ['cathedral-night','03','Rose cathedral'],['rail-night','04','The ghost train'],
+        ['orrery-night','05','The orrery'],['vault-night','06','The unsealed vault'],
+        ['grandstand-night','07','Crown gallery'],['finish-night','08','Charlotte Crypt 600']
+      ]:bristol?[
         ['warden-night','01','The Warden'],['grandstand-night','02','The upper gallery'],
         ['foundry-night','03','The foundry'],['bell-night','04','The tolling bell'],
         ['colossus-night','05','The suspended screen'],['sands-night','06','The last grains'],
@@ -149,10 +166,23 @@ try{
       </style><header><h1>${drivers?'Driver lineup':daytona?'Daytona Deadlight':title}</h1><strong>Night Crash Inn &nbsp; / &nbsp; Generation II</strong></header>
       <main>${rows.map(([f,n,t])=>'<section><img src="'+f+'.png"><h2><span>'+n+'</span>'+t+'</h2></section>').join('')}</main>`)
       await panels.evaluate(()=>Promise.all(Array.from(document.images,i=>i.decode())))
-      await panels.screenshot({path:out+(drivers?'/lineup.png':bristol?'/bristol.png':vegas?'/vegas.png':'/daytona.png'),fullPage:true})
+      await panels.screenshot({path:out+(drivers?'/lineup.png':'/'+stop+'.png'),fullPage:true})
     }
     if(daytona)await board(true)
     await board(false)
+    if(charlotte){
+      await panels.setViewportSize({width:2020,height:1340})
+      await panels.setContent(`<!doctype html><meta charset="utf-8"><style>
+        *{margin:0;box-sizing:border-box}body{padding:44px 48px;background:#100d20;color:#faf7ff;font-family:"Segoe UI",sans-serif}
+        h1{font-size:54px;letter-spacing:-1.6px;font-weight:650}header{display:flex;align-items:baseline;justify-content:space-between}
+        strong{color:#bca5ff;letter-spacing:5px;font-size:20px}main{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:27px}
+        h2{font-size:28px;font-weight:500;color:#f9e4b8}img{width:100%;display:block}
+        </style><header><h1>Charlotte Crypt 600 &nbsp; / &nbsp; Midnight Shift</h1><strong>NIGHT CRASH INN &nbsp; / &nbsp; GENERATION II</strong></header>
+        <main><h2>Lap 1 &nbsp; · &nbsp; 8 PM</h2><h2>Lap 3 &nbsp; · &nbsp; 10 PM</h2><h2>Lap 5 &nbsp; · &nbsp; Midnight</h2>
+        ${['Clock','Queen','Vault'].flatMap(name=>[1,3,5].map(lap=>'<img src="'+name+'-lap-'+lap+'.png">')).join('')}</main>`)
+      await panels.evaluate(()=>Promise.all(Array.from(document.images,i=>i.decode())))
+      await panels.screenshot({path:out+'/shift.png',fullPage:true})
+    }
     await panels.close()
   }
 }finally{await browser.close()}

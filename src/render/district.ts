@@ -4,6 +4,7 @@ import { TOUR } from '../track/tour.ts'
 import { addDeadlight } from './daytona.ts'
 import { buildCrowd, buildHaunt } from './daytonaLife.ts'
 import { addVegas, animateVegas, vegasSections, vegasStand, vegasVista } from './vegas.ts'
+import { addCharlotte,animateCharlotte,charlotteSections,charlotteStand } from './charlotte.ts'
 import { addBristol,animateBristol,bristolSections } from './bristol.ts'
 import { addDaytonaLap, animateWheel, isPavilion, openVista } from './daytonaLap.ts'
 
@@ -303,8 +304,15 @@ function atmosphereBatch() {
   return { sprite, build }
 }
 
+const districts={
+  vegas:{build:addVegas,seats:vegasSections,animate:animateVegas},
+  bristol:{build:addBristol,seats:bristolSections,animate:animateBristol},
+  charlotte:{build:addCharlotte,seats:charlotteSections,animate:animateCharlotte}
+}
+
 export function buildDistrict(track: Track): THREE.Mesh {
   const { id, halfWidth: hw } = track.def
+  const custom=Object.hasOwn(districts,id)?districts[id as keyof typeof districts]:null
   const index = TOUR.findIndex(s => s.id === id)
   const stop = TOUR[index] ?? TOUR[0]
   const { accent } = stop
@@ -405,14 +413,6 @@ export function buildDistrict(track: Track): THREE.Mesh {
     block(87,-36,-14,21,5,5,INK)
     for (let i=0; i<8; i++) block(87,-36,i*2+4,i*2+4.64,5.3,5.3,accent)
     sprite([-72,10,-96],70,35,accent,0,.22)
-  } else if (id === 'charlotte') {
-    for (let j=-3; j<=3; j++) {
-      const x = -89+j*11, z = -117-j*8, h = [9,2,11,16,11,3,7][j+3]
-      block(x,z,-14,h,13,11,WHITE,'windows')
-      block(x,z,h-.5,h,14,12,accent)
-      spire(x,z,h,11,8+rand()*9)
-      if (j===0) board(x+5,z+7,h-10,13,12,.64,'gargoyle')
-    }
   } else if (id === 'darlington') {
     block(-74,-90,-14,6,49,22,'#ffd098','windows')
     for (let i=0; i<4; i++) {
@@ -450,9 +450,9 @@ export function buildDistrict(track: Track): THREE.Mesh {
     const clear = belowMoon(ox,oz)
     const daytona=id==='daytona'
     const vegas=id==='vegas'
-    const stands = vegas?vegasStand(i):daytona ? isPavilion(i) : id === 'bristol' || (!clear && (i<8 || i>=count-3 || i%13<5))
-    const gap=vegas?vegasVista(i):id==='bristol'||daytona&&openVista(i)
-    if (stands&&!daytona&&!vegas&&id!=='bristol') {
+    const stands = id==='charlotte'?charlotteStand(i):vegas?vegasStand(i):daytona ? isPavilion(i) : id === 'bristol' || (!clear && (i<8 || i>=count-3 || i%13<5))
+    const gap=vegas?vegasVista(i):!!custom||daytona&&openVista(i)
+    if (stands&&!daytona&&!custom) {
       const h = 13
       const w = span*.5*(1+f.curvature*36)+.3
       panel(w,8,-12,13,INK)
@@ -461,19 +461,18 @@ export function buildDistrict(track: Track): THREE.Mesh {
       panel(w,22,h+1,4,WHITE,['race','venue','city','ad'][i%4] as Tile)
       panel(w,22,h+5,1.8,'#2d2442','solid',-8)
       panel(w,14,h+6.5,.45,accent)
-    } else if (!clear&&!stands) {
+    } else if (!clear&&!stands&&id!=='charlotte') {
       // Consume the same scenery samples through the opening so trees and
       // buildings beyond it retain their original seeded positions.
       const [x,,z] = p(0,63+rand()*75,0)
-      if (id === 'indy' || id === 'charlotte' || id === 'daytona') {
+      if (id === 'indy' || id === 'daytona') {
         const skyline = 12 + rand() ** 2 * (id === 'daytona' ? 36 : 76)
         // Step down the three towers directly behind the butterfly roof.
         const h=id==='daytona'&&i>=23&&i<=25?skyline*.34:skyline
         if(!gap){
           block(x,z,-14,h,21,17,WHITE,'windows')
           block(x,z,h,h+.9,22,18,accent)
-          if (id === 'charlotte') spire(x,z,h,18,26)
-          else if (i%3 === 0) block(x,z,h,h+9,11,10,INK)
+          if (i%3 === 0) block(x,z,h,h+9,11,10,INK)
         }
       }
       if (id !== 'vegas' && id !== 'indy') {
@@ -510,13 +509,6 @@ export function buildDistrict(track: Track): THREE.Mesh {
       sprite(p(0,3,24.5),23,14,amber ? ORANGE : '#c9bcff',amber ? 2 : 0,.58)
       sprite(p(0,2,24.5),34,3,amber ? '#ffb861' : '#b2ecff',0,.55)
     }
-    if (id === 'charlotte' && !clear && i%3 === 1) {
-      panel(2,1,-6,15,INK)
-      panel(2.7,1,8.5,.6,accent)
-      const [x,y,z] = p(0,3.9,8.5)
-      board(x,z,y,14,12,facing-.88,'gargoyle')
-      sprite(p(0,.6,14),12,7,accent,0,.32)
-    }
     const [a,,b] = p(0,-hw-48,0)
     if (i>4 && i<count-6 && !belowMoon(a,b)) {
       if (id === 'talladega' || id === 'darlington' || id === 'daytona') {
@@ -533,7 +525,7 @@ export function buildDistrict(track: Track): THREE.Mesh {
         const hue = id === 'vegas' || id === 'bristol' ? '#bc76ff' : CYAN
         for (let j=0; j<3; j++) sprite([a+rand()*24,-1+rand()*4,b],55+rand()*45,7+rand()*6,hue,1,.19)
       }
-      if (i%11 === 0 && id !== 'bristol' && !daytona&&!vegas) {
+      if (i%11 === 0 && !custom && !daytona) {
         const [x,,z] = p(0,-hw-62,0)
         const top = 19+rand()*12
         board(x,z,-14,.15,top+14,facing,'solid',INK)
@@ -558,7 +550,7 @@ export function buildDistrict(track: Track): THREE.Mesh {
   }
   const width = right-left, mid = (left+right)*.5
   block(0,mid,7.6,11,1.1,width,INK)
-  board(id==='vegas'||id==='bristol'?-1.28:-.6,mid,7.7,width-.6,3.2,Math.PI,'venue')
+  board(custom?-1.28:-.6,mid,7.7,width-.6,3.2,Math.PI,'venue')
   for (const h of [7.45,11]) block(0,mid,h,h+.25,1.4,width,accent)
   if(id==='vegas'){
     for(const y of [7.48,11.14])for(let j=0;j<33;j++){
@@ -579,15 +571,22 @@ export function buildDistrict(track: Track): THREE.Mesh {
       sprite([-1,top-.4,z],3,5,RED,0,.42)
     }
     board(-1.35,mid,11.06,8.4,7,Math.PI,'gargoyle')
+  }else if(id==='charlotte'){
+    for(let j=-2;j<=2;j++){
+      const z=mid+j*3.7,h=19.4-Math.abs(j)*1.91
+      quad('#b56f48',[-1,11.23,z-2.44],[-1,h,z],[-1,h,z],[-1,11.23,z+2.44],'solid','#ffdd94')
+      quad('#8151b7',[-1.1,11.24,z-1.98],[-1.1,h-1.48,z],[-1.1,h-1.48,z],[-1.1,11.24,z+1.98])
+      sprite([-1.3,h,z],4,4,'#ffe3ab',0,.6)
+    }
+    board(-1.24,mid,11.4,6.55,5.7,Math.PI,'gargoyle')
   }else board(-.8,mid,10.6,6.4,5.3,Math.PI,'gargoyle')
 
   const layers:Record<string,number>={}
   const weights:number[]=[]
-  if(id==='vegas'||id==='bristol'){
+  if(custom){
     layers.lap=archStart
     let effect=0
-    const buildVenue=id==='vegas'?addVegas:addBristol
-    buildVenue(track,{begin:()=>{},quad,sprite},next=>{
+    custom.build(track,{begin:()=>{},quad,sprite},next=>{
       while(weights.length<pos.length/3)weights.push(effect)
       effect=next
     })
@@ -611,12 +610,14 @@ export function buildDistrict(track: Track): THREE.Mesh {
     side: THREE.DoubleSide, map: atlas(stop,rand), vertexColors: true, alphaTest: .42,
   }))
   district.add(build())
-  if(id==='vegas'||id==='bristol'){
+  if(custom){
     district.userData[id]=layers
-    district.add(buildCrowd(track,id==='vegas'?vegasSections(track):bristolSections(track)))
-    const animate=id==='vegas'?animateVegas:animateBristol
-    const move=animate(track,geo,district.material,weights)
-    district.onBeforeRender=(_renderer,scene)=>move(scene.userData.atmosphere?.time??0)
+    district.add(buildCrowd(track,custom.seats(track)))
+    const move=custom.animate(track,geo,district.material,weights)
+    district.onBeforeRender=(_renderer,scene)=>{
+      const sky=scene.userData.atmosphere
+      move(sky?.time??0,sky?.shift??0)
+    }
   }
   if(id==='daytona'){
     while(weights.length<pos.length/3)weights.push(0)

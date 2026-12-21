@@ -1,18 +1,26 @@
-// Run after study:daytona, study:vegas or study:bristol. Sample the actual viewer at fixed times, so a
+// Run after the corresponding study command. Sample the actual viewer at fixed times, so a
 // slower capture machine never changes the choreography or drops a pose.
 import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
 import {writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
-const vegas=process.argv.includes('--vegas')
-const bristol=process.argv.includes('--bristol')
-const dir='reports/generation-ii/'+(bristol?'bristol':vegas?'vegas':'lap')
-const path=dir+'/'+(bristol?'Bristol Blood Bowl':vegas?'Vegas Phantom 400':'Daytona Full Moon')
+import {out as dir,vegas,bristol,charlotte,title} from './study-venue.mjs'
+const path=dir+'/'+title
 const lap=process.argv.includes('--lap')
 const output=lap?dir+'/One lap.webm':path+'.webm'
 const width=1280,height=720,fps=24
-const shots=lap?[['Chase',bristol?39:vegas?41:54,0,0,1]]:bristol?[
+const shots=lap?[['Chase',charlotte?41:bristol?39:vegas?41:54,0,0,1]]:charlotte?[
+  // Start in the amber light of lap one. Three locked shots sample
+  // successive laps, with all motion timed to the same scene clock.
+  ['Finish',2,0,-.13,.09,0,0,0,0],['Grandstand',2,2,-.13,.1,0,0,0,0],
+  ['Clock',5,1,-.09,.04,0,0,0,'shift'],
+  ['Chase',2,7,0,0,483,639,-4,1],['Cathedral',3,1,-.15,.09,0,0,0,1],
+  ['Rail',4,2,.06,-.15,0,0,0,2],['Queen',5,2,-.14,.035,0,0,0,'shift'],
+  ['Orrery',3,2.6,-.13,.08,0,0,0,3],['Hood',2,6,0,0,2430,2586,4,3],
+  ['Vault',5,.4,-.1,.07,0,0,0,'shift'],['Crowd',2,2,-.11,.16],
+  ['Chase',2,9,0,0,3075,3231,-4]
+]:bristol?[
   ['Finish',2,0,-.15,.07],['Grandstand',2,2,-.18,.04],['Crowd',2,3,.04,-.14],
   ['Foundry',3,.21,-.18,.1],['Chase',3,4,0,0,268,409,-3],
   ['Bell',4,.6,-.1,.078],['Warden',4,2.6,-.19,.056],
@@ -61,10 +69,10 @@ try{
     })
     encoder.configure({codec:'vp8',width,height,framerate:fps,bitrate:5600000})
     let n=0
-    for(const [name,duration,start,a,b,from=0,to=window.study.length,lane=-4] of shots){
+    for(const [name,duration,start,a,b,from=0,to=window.study.length,lane=-4,stage] of shots){
       for(let i=0;i<fps*duration;i++){
         const phase=i/(duration*fps-1)
-        window.study.frame(name,start+i/fps,a+(b-a)*phase,true,(from+phase*(to-from))%window.study.length,lane)
+        window.study.frame(name,start+i/fps,a+(b-a)*phase,true,(from+phase*(to-from))%window.study.length,lane,stage==='shift'?Math.floor(i/fps):stage)
         const frame=new VideoFrame(canvas,{timestamp:Math.round(n++*1e6/fps)})
         encoder.encode(frame,{keyFrame:i%fps===0})
         frame.close()
