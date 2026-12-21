@@ -2,7 +2,7 @@ import { ITEMS, ITEM_MODES } from '../data/items.ts'
 import { makeRng } from '../core/rng.ts'
 import { fwd } from './draft.ts'
 import { itemTarget, targetAhead } from './targeting.ts'
-import { active, addPatch, agePickup, collect, distance, fill, gapTo, has, signature, spill, vulnerable } from './patches.ts'
+import { GATE_REACH, active, addPatch, agePickup, collect, distance, fill, gapTo, has, signature, spill, vulnerable } from './patches.ts'
 import { blocked, hit, impulse, slow, stopBoost, tag, wreck } from './takedown.ts'
 import type { CarState, InputState, Pickup, PowerCue, PowerId } from './types.ts'
 import type { World } from './world.ts'
@@ -49,7 +49,7 @@ export function drawItem(c: CarState, position: number, rng: () => number): stri
 function gate(w: World, p: Pickup): void {
   for (const c of w.cars) {
     const m = c.mc
-    if (!active(c) || c.lap < 0 || m.gateVisits[p.index] === c.lap || Math.abs(c.x - p.x) > 2.1) continue
+    if (!active(c) || c.lap < 0 || m.gateVisits[p.index] === c.lap || Math.abs(c.x - p.x) > GATE_REACH) continue
     if (c.s < p.s || w.prevDistance[c.id] >= c.lap * w.track.length + p.s) continue
     m.gateVisits[p.index] = c.lap
     m.gates++

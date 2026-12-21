@@ -1,5 +1,5 @@
 import { defaultSave } from '../src/core/storage.ts'
-export async function setupPhantom(p,totalRaces=0,stop='daytona'){
+export async function setupPhantom(p,totalRaces=0,stop='daytona',reducedMotion=false){
   const save=defaultSave()
   save.records.totalRaces=totalRaces
   save.unlocks.chassis.push('phantom-coupe')
@@ -8,6 +8,7 @@ export async function setupPhantom(p,totalRaces=0,stop='daytona'){
     entry.studio.spoiler='clean-deck'
   }
   save.settings.sound=false
+  save.settings.reducedMotion=reducedMotion
   const route=['daytona','vegas','bristol','charlotte','talladega']
   if(stop==='indy'||stop==='darlington')route[3]=stop
   const selection={vegas:1,bristol:6,charlotte:3,talladega:2,indy:4,darlington:5}

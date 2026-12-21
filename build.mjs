@@ -92,8 +92,10 @@ export async function buildGame(root = process.cwd(), { study = false } = {}) {
   // Review the current source offline without rewriting any release edition.
   if (study) {
     const file = join(dirname(directory), 'Night Crash Inn - Generation II.html')
-    const bytes = leanBytes(bundled)
-    await writeFile(file + '.tmp', bundled)
+    const notes = await readFile(join(root, 'src/study/playtest.html'), 'utf8')
+    const preview = bundled.replace('</body>', () => notes + '</body>')
+    const bytes = leanBytes(preview)
+    await writeFile(file + '.tmp', preview)
     await rename(file + '.tmp', file)
     console.log('Generation II study · ' + bytes + ' bytes')
     return

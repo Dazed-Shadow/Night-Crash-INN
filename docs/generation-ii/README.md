@@ -40,8 +40,9 @@ The [previous study](../playtest/body-prototypes.md) changed the outline of a bo
 6. **VIS-09 approved.** DEC-057 accepts [Bristol Blood Bowl](../playtest/bristol-blood-bowl.md).
 7. **VIS-10 approved.** DEC-058 accepts [Charlotte Crypt 600](../playtest/charlotte-crypt-600.md).
 8. **VIS-11 approved.** DEC-059 accepts [Talladega Tombstone](../playtest/talladega-tombstone.md).
-9. **VIS-12 and VIS-13 in review.** Compare [Brickyard](../playtest/brickyard-banshee.md) and [Darlington](../playtest/darlington-dread.md) individually. Check the track goals, pickup markers and low-detail views.
-10. **VIS-14 and VIS-15 in review.** Test [the Arsenal](../playtest/arsenal.md) with the Phantom Coupe. Check launch direction, the result of a Pulse, all seven form pairs and the moment of retraction. Keep FX-01, FORM-01 and the physical phone review open.
+9. **VIS-12 and VIS-13 approved.** DEC-061 accepts [Brickyard](../docs/playtest/brickyard-banshee.md) and [Darlington](../docs/playtest/darlington-dread.md).
+10. **VIS-14 and VIS-15 approved.** DEC-061 accepts [the Arsenal](../docs/playtest/arsenal.md). FX-01 and FORM-01 still need player observations.
+11. **G3 and PLAY-01 in playtest.** [Review the gate approaches](../docs/playtest/pickup-visibility.md) during ordinary driving. Keep new section design paused.
 
 ## Shared foundation and release boundaries
 

@@ -73,6 +73,7 @@ export function spill(w: World, c: CarState, count: number, wreck = false): void
   refreshStats(c, w.track)
 }
 
+export const GATE_REACH = 2.1
 export function gates(w: World, drag = false): void {
   const { length, def } = w.track
   const vegas = def.id === 'vegas'

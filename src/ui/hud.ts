@@ -13,6 +13,7 @@ import { gearAt } from '../sim/handling.ts'
 import { DRIVERS } from '../data/drivers.ts'
 import { icon } from './art.ts'
 import { CUTOFFS } from '../meta/run.ts'
+import {laneArrow,nextGate,showApproach} from './gateCue.ts'
 
 // Wrecks can still be steered. Flag a feasible intercept even when the rival
 // is behind the chase camera. Never recommend an immune car.
@@ -53,7 +54,10 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
       <button data-camera aria-label="Camera">${icon('camera')}</button>
       <button data-pause aria-label="Pause">${icon('pause')}</button>
     </div>
-    <div class="r-status"><span></span><div class="meter"><i></i></div></div>
+    <div class="race-signs">
+      <div class="r-status"><span></span><div class="meter"><i></i></div></div>
+      <div class="gate-cue" hidden><strong></strong><b></b><em></em></div>
+    </div>
     <div class="r-banner"></div><div class="r-alert"></div>
     <div class="intel"><b></b><b></b><b></b></div>
     <div class="dash">
@@ -75,10 +79,27 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
   for(const button of [item,swap])button.insertAdjacentHTML('afterbegin',pocket)
   const emblem=item.querySelector('.pocket span')!,reserve=swap.querySelector('.pocket span')!
   const powers=createPowerFx(root,item,swap)
+  const cue=el('.gate-cue'),safe=el('.gate-cue strong'),metres=el('.gate-cue b'),risk=el('.gate-cue em')
+  const pocketHint=item.lastElementChild as HTMLElement
+  function guide(r:Race){
+    const c=r.world.cars[r.playerId],next=nextGate(r.world,c)
+    const visible=!!next&&showApproach(c,next.distance)
+    if(cue.hidden===visible)cue.hidden=!visible
+    if(next&&visible){
+      put(safe,laneArrow(c.x,next.gate)+(next.risk?' Safe':' Gate'))
+      put(metres,Math.ceil(next.distance)+' m')
+      if(risk.hidden===!!next.risk)risk.hidden=!next.risk
+      if(next.risk)put(risk,laneArrow(c.x,next.risk)+' Risk')
+    }
+    if(!c.mc.queue.length){
+      put(pocketHint,!next||visible?'Empty':laneArrow(c.x,next.gate)+' ? '+Math.ceil(next.distance)+'m')
+    }
+  }
   let lastReserve=''
   function aim(r:Race,groups:Group[],camera:PerspectiveCamera) {
     const w=r.world,c=w.cars[r.playerId]
     if(lastItem!==(c.mc.queue[0]||'')||lastReserve!==(c.mc.queue[1]||''))updateButtons(r)
+    guide(r)
     powers.update(r,groups,camera)
     const enemy=itemTarget(w,c,c.mc.queue[0],false)
     if(!enemy||!groups[enemy.id].visible){if(!reticle.hidden)reticle.hidden=true;return}
@@ -205,7 +226,7 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
     updateButtons(r)
   }
   function updateButtons(r:Race){
-    const w=r.world,c=w.cars[r.playerId],m=c.mc,mc=w.mc
+    const w=r.world,c=w.cars[r.playerId],m=c.mc
     const active=m.queue[0]||''
     const action=ITEM_MODES[active]
     const locked=active==='pulse'||active==='hook'
@@ -224,19 +245,7 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
     item.classList.toggle('ready',!!active&&(!locked||!!front))
     const fire=locked?(front?'↑ #'+front.look.number:active==='pulse'?'↑ Align 6–40m':'↑ Within 38m')
       :active==='bomb'&&m.brakeTime?'DROP MINE':action?.primary
-    let refill='? Gate'
-    if(!active){
-      let nearest=Infinity
-      for(const p of mc.pickups)if(p.kind==='gate'&&!p.risk){
-        const d=w.track.wrap(p.s-c.s)
-        if(d<nearest){
-          nearest=d
-          const arrow=Math.abs(p.x-c.x)<2?'↑':p.x<c.x?'←':'→'
-          refill=arrow+' ? '+Math.round(d)+'m'
-        }
-      }
-    }
-    put(item.lastElementChild as HTMLElement,active?(phone?'':'E · ')+fire:refill)
+    if(active)put(pocketHint,(phone?'':'E · ')+fire)
     if(!alt.hidden){
       alt.classList.toggle('ready',!locked||!!rear)
       const hint=locked?(rear?'↓ #'+rear.look.number:active==='pulse'?'↓ Align 6–40m':'↓ Within 24m'):'Alt fire'

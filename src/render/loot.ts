@@ -82,6 +82,14 @@ function atlas(){
  return map
 }
 
+// A camera-facing quad spans size * focal / (2 * depth) of the viewport.
+// Cap only collectables. Trap size and ground footprints communicate danger.
+type Marker='gate'|'row'|'loose'
+export function pickupSize(size:number,depth:number,focal:number,kind:Marker){
+ const cap=kind==='gate' ? .18 : kind==='row' ? .123 : .098
+ return Math.min(size,Math.max(0,depth)*2*cap/focal)
+}
+
 export function createLoot(scene:THREE.Scene){
  const prefersReduced=matchMedia('(prefers-reduced-motion: reduce)')
  // Let close traps occupy the banked road. Keep the footprint and distant
@@ -111,7 +119,14 @@ export function createLoot(scene:THREE.Scene){
  mesh.frustumCulled=false;mesh.visible=false;mesh.renderOrder=3
  scene.add(mesh)
  const v=new THREE.Vector3(),right=new THREE.Vector3(),up=new THREE.Vector3()
- const across=new THREE.Vector3(),along=new THREE.Vector3()
+ const across=new THREE.Vector3(),along=new THREE.Vector3(),forward=new THREE.Vector3()
+ const eye=new THREE.Vector3()
+ let focal=1
+ function collectable(i:number,height:number,size:number,kind:Marker){
+   const {pos:[x,y,z]}=fr
+   const depth=v.set(x,y+height,z).sub(eye).dot(forward)
+   if(depth>.1)draw(i,x,y+height,z,pickupSize(size,depth,focal,kind))
+ }
  let n=0
  function draw(i:number,x:number,y:number,z:number,size:number,u=right,vAxis=up){
    if(n>=max*4)return
@@ -133,6 +148,9 @@ export function createLoot(scene:THREE.Scene){
      pumpkin.count=teeth.count=0
      right.set(1,0,0).applyQuaternion(camera.quaternion)
      up.set(0,1,0).applyQuaternion(camera.quaternion)
+     forward.set(0,0,-1).applyQuaternion(camera.quaternion)
+     eye.copy(camera.position)
+     focal=camera.projectionMatrix.elements[5]
      for(let row=0;row<PATCH_ROWS.length;row++){
        const s=t.length*PATCH_ROWS[row], d=t.wrap(s-p.s)
        const lap=p.lap+Number(s<p.s)
@@ -140,14 +158,14 @@ export function createLoot(scene:THREE.Scene){
        for(let lane=0;lane<3;lane++){
          t.frameInto(fr,s,PATCH_LANES[lane])
          const i=rowPatch(row,lane,lap)
-         draw(i,fr.pos[0],fr.pos[1]+1.67+.11*Math.sin(clock*4+lane),fr.pos[2],3.05)
+         collectable(i,1.67+.11*Math.sin(clock*4+lane),3.05,'row')
        }
      }
      for(const item of m.pickups){
        const d=t.wrap(item.s-p.s+rearReach)-rearReach
        if(d>(level>=2?160:240)||item.lap!==undefined&&item.lap>p.lap)continue
        const k=item.kind
-       if(k==='gate'&&p.mc.gateVisits[item.index]===p.lap&&d<=0)continue
+       if(k==='gate'&&(d<=0||p.mc.gateVisits[item.index]===p.lap))continue
        const i=k==='gate'?item.risk?7:6:k==='patch'?item.index:k==='crypt'?8:k==='part'?9:k==='scrap'?10:k==='oil'?11:k==='bomb'?12:13
        const size=i===6||i===7?3.9:i===11||i===13?2.6:i===8?2.7:1.8
        const shell=k==='bomb'&&!!item.vs
@@ -194,7 +212,11 @@ export function createLoot(scene:THREE.Scene){
            continue
          }
        }
-       draw(i,fr.pos[0],fr.pos[1]+h,fr.pos[2],size*(i===8?1+.15*Math.sin(clock*7):1))
+       // Raise distant gates above the line of chips. Come back to the
+       // original collection height over the last 40 metres.
+       if(k==='gate')collectable(i,h+Math.min(2,d*.05),size,'gate')
+       else if(i<=10)collectable(i,h,size*(i===8?1+.15*Math.sin(clock*7):1),'loose')
+       else draw(i,fr.pos[0],fr.pos[1]+h,fr.pos[2],size)
      }
      for(const c of w.cars){
        if(c===p||!groups[c.id].visible)continue

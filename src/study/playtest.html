@@ -1,0 +1,203 @@
+<!-- Included in the offline study only. No note or test data goes into career storage. -->
+<style>
+[data-notes]{color:var(--cyan);font:800 18px var(--display);text-transform:uppercase}
+.top [data-notes]{font-size:clamp(14px,1.25vw,20px);padding-inline:3px}
+.pause [data-notes]{grid-column:1/-1}
+#pad{width:min(710px,96vw);height:min(570px,94dvh);background:#100d24;color:var(--bone);padding:0;border:1px solid #6a6089;border-top:3px solid var(--cyan);border-radius:10px;box-shadow:0 18px 80px #01020cbf;font:15px/1.42 system-ui,sans-serif}
+#pad::backdrop{background:#06051cdc}
+#pad[open]{display:flex;flex-direction:column}
+#pad header,#pad footer,#pad nav,#pad .fields{display:flex;align-items:center;gap:10px}
+#pad header,#pad footer{padding:9px 18px;background:#221b3d}
+#pad h2{font:italic 800 26px var(--display);text-transform:uppercase;margin:0 auto 0 0}
+#pad button{border-radius:5px;padding:0 15px;min-height:44px;font:700 18px var(--display);background:#352a53}
+#pad button:focus-visible,#pad textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px}
+#pad nav{padding:0 16px;border-bottom:1px solid #443961;gap:2px}
+#pad nav button{color:#cec5e4;background:transparent;border-radius:0;border-bottom:3px solid transparent}
+#pad nav [aria-pressed=true]{color:var(--cyan);border-color:currentColor}
+#pad main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px 20px}
+#pad form{display:grid;gap:12px}
+#pad label{display:grid;gap:4px;font-weight:650;flex:1;min-width:0}
+#pad textarea,#pad select,#pad input{background:#211a38;border:1px solid #71628d;color:white;min-width:0;width:100%;border-radius:5px;padding:8px 10px;min-height:44px;font:16px/1.3 system-ui,sans-serif}
+#pad input::placeholder,#pad textarea::placeholder{color:#b8adc9}
+#pad .fields label:nth-child(2){flex:.64}
+#pad textarea{resize:vertical}
+#pad p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#pad small,#pad #context{color:#c9c1de;font-size:13px}
+#pad strong{color:var(--cyan)}
+#pad article{padding:10px 0;border-bottom:1px solid #493d65}
+#pad article button{float:right;margin-left:8px}
+#pad footer small{flex:1}
+#pad #keep{background:var(--cyan);color:#111025}
+#pad button:disabled{opacity:.45}
+@media(max-height:520px){
+ #pad header{justify-content:space-between}
+ #pad nav{position:absolute;top:3px;right:78px;border:0}
+ #pad header,#pad footer{padding:3px 10px}
+ #pad main{padding:7px 14px}
+ #pad form{gap:6px}
+ #pad textarea{height:52px}
+ #pad nav button,#pad button{font-size:16px;padding-inline:11px}
+ #pad header h2{font-size:21px}
+}
+@media(max-width:740px){.top [data-notes]{min-width:40px}#pad{font-size:14px}#pad nav{padding:0 6px}}
+@media(max-width:620px){.top:has([data-notes]) .brand{display:none}#pad nav button{padding-inline:6px}#pad #context{font-size:12px}}
+@media(max-width:580px){#pad nav{position:static}#pad .fields{flex-wrap:wrap}#pad .fields label:last-child{flex-basis:100%}}
+</style>
+<dialog id="pad" aria-labelledby="pad-title">
+  <header><h2 id="pad-title">Playtest notes</h2><button id="close-pad">Back</button></header>
+  <nav aria-label="Playtest"><button data-page="entry">New note</button><button data-page="saved">My notes</button><button data-page="checks">Review prompts</button></nav>
+  <main>
+    <form id="entry">
+      <p id="context"></p>
+      <div class="fields">
+        <label>Topic<select id="topic">
+          <option value="G3">Pickup visibility</option>
+          <option value="DRIVE-01">Steering</option>
+          <option value="DRIVE-02">Contact</option>
+          <option value="FX-01">Weapon feedback</option>
+          <option value="FORM-01">Transformations</option>
+          <option value="SOUND-03">Sound</option>
+          <option value="G1">Phone controls</option>
+          <option value="PERF-01">Performance</option>
+          <option value="PLAY-01">Something else</option>
+        </select></label>
+        <label>Verdict<select id="verdict"><option>Retest</option><option>Keep</option><option>Adjust</option></select></label>
+        <label>Setup (optional)<input id="setup" maxlength="90" placeholder="Phone, controller…"></label>
+      </div>
+      <label>What did you notice?<textarea rows="3" required maxlength="2400" placeholder="What did you try? What happened instead?"></textarea></label>
+    </form>
+    <section id="saved" hidden></section>
+    <section id="checks" hidden>
+      <p>Try a lap first. These are observations and questions from the build review. Record your own verdict separately.</p>
+      <article><strong>G3 · Gates in traffic</strong><p>At Brickyard’s second gate and Talladega’s third, a rival can hide the pickup in Hood. When did you know which lane to take? Did the arrow help you hold the line?</p></article>
+      <article><strong>G3 · Darlington</strong><p>Loose chips crowded the first gate in Chase. Can you see the turn, the outer wall and the cars through the group? Check how early the smaller symbols become readable.</p></article>
+      <article><strong>FX-01 · Weapons</strong><p>After an attack, which car fired? Could you tell a hit, a reflection and a dodge apart before reading the message?</p></article>
+      <article><strong>FORM-01 · Transformations</strong><p>Pick a pair of stats. Did you get the form you expected? Was the return to normal clear while steering?</p></article>
+      <article><strong>G1 / PERF-01 · Physical phone</strong><p>On a real handset, record the first missed input, heat or slowdown after a full race and whether you can resume. Include the device in your note.</p></article>
+      <article><strong>G3 · Charlotte</strong><p>A crowd animation check failed once and passed four repeats. If you see a flicker or frozen spectators, note the lap and camera.</p></article>
+    </section>
+  </main>
+  <footer><small role="status"></small><button id="export-pad">Export .txt</button><button id="keep" form="entry">Save note</button></footer>
+</dialog>
+<script type="module">
+const pad=document.querySelector('#pad'),find=q=>pad.querySelector(q)
+const form=find('form'),topic=find('#topic'),verdict=find('#verdict'),body=find('textarea'),setup=find('#setup')
+const keep=find('#keep'),status=find('[role=status]'),download=find('#export-pad')
+const prefix='nci.playtest.v1.'
+const notes=new Map()
+let context,editing,sessionOnly=false
+const privacy=()=>sessionOnly?'Storage unavailable. Export before closing.':'Local to this browser. Export to keep a copy.'
+function read(){
+  try{
+    for(const key of Object.keys(localStorage)){
+      if(!key.startsWith(prefix))continue
+      const n=JSON.parse(localStorage.getItem(key))
+      if(n&&typeof n.text==='string'&&typeof n.context==='string'&&n.id===key.slice(prefix.length))notes.set(n.id,n)
+    }
+  }catch{sessionOnly=true}
+}
+function snapshot(){
+  const api=window.__RACE_DEBUG__,s=api.state()
+  const venue=document.querySelector('[data-tracks] strong')?.textContent
+  const parts=[venue||({indy:'Brickyard Banshee',darlington:'Darlington Dread',vegas:'Vegas Phantom 400',talladega:'Talladega Tombstone',bristol:'Bristol Blood Bowl',charlotte:'Charlotte Crypt 600',daytona:'Daytona Deadlight'})[s.stop]||s.stop]
+  if(s.lap){
+    parts.push(s.mode==='brawl'?'Brawl':'Circuit','Lap '+s.lap+'/'+s.laps,Math.round(s.playerS)+' m',s.camera,s.chassis)
+    const gate=api.gateContext()
+    if(gate&&Math.abs(gate.metres)<=155){
+      parts.push('Gate '+gate.index+' '+Math.abs(gate.metres)+' m '+(gate.metres>0?'ahead':gate.taken?'past, taken':'past, missed'))
+    }
+    if(s.form)parts.push(s.form+(s.variant?' variant':''))
+    if(s.item)parts.push(s.item)
+    parts.push('P'+s.playerPos,s.mph+' mph',s.elapsed.toFixed(1)+' s','Seed '+s.seed)
+  }else parts.push('Menu')
+  parts.push(innerWidth+'×'+innerHeight,api.renderInfo().profile)
+  if(document.body.classList.contains('reduce'))parts.push('Reduced motion')
+  return parts.join(' · ')
+}
+const ordered=()=>Array.from(notes.values()).sort((a,b)=>b.at.localeCompare(a.at))
+function describe(n){
+  return n.topic+' · '+n.verdict+' · '+new Date(n.at).toLocaleString()
+}
+function historyList(){
+  const list=find('#saved')
+  list.replaceChildren()
+  if(!notes.size)list.textContent='No saved notes yet. Open Notes from Pause or results to capture a race.'
+  for(const n of ordered()){
+    const card=document.createElement('article')
+    const edit=document.createElement('button')
+    edit.textContent='Edit'
+    edit.onclick=()=>{
+      if(body.value.trim()&&!confirm('Replace the current draft with this note?'))return
+      editing=n;topic.value=n.topic;verdict.value=n.verdict;setup.value=n.setup;body.value=n.text
+      page('entry')
+    }
+    card.append(edit)
+    for(const [tag,text] of [['strong',describe(n)],['p',n.text],['small',[n.context,n.setup].filter(Boolean).join(' · ')]]){
+      const el=document.createElement(tag);el.textContent=text;card.append(el)
+    }
+    list.append(card)
+  }
+}
+function page(id){
+  for(const b of pad.querySelectorAll('[data-page]')){
+    b.setAttribute('aria-pressed',String(b.dataset.page===id))
+    find('#'+b.dataset.page).hidden=b.dataset.page!==id
+  }
+  find('[data-page=entry]').textContent=editing?'Edit note':'New note'
+  find('[data-page=saved]').textContent='My notes ('+notes.size+')'
+  find('#context').textContent=editing?.context??context
+  keep.hidden=id!=='entry'
+  keep.textContent=editing?'Update note':'Save note'
+  download.disabled=!notes.size
+  status.textContent=privacy()
+  if(id==='saved')historyList()
+  find('main').scrollTop=0
+}
+form.onsubmit=e=>{
+  e.preventDefault()
+  if(!body.value.trim()){body.focus();status.textContent='Write an observation first.';return}
+  const n={id:editing?.id??crypto.randomUUID(),at:editing?.at??new Date().toISOString(),
+    context:editing?.context??context,text:body.value.trim(),topic:topic.value,verdict:verdict.value,setup:setup.value.trim()}
+  try{localStorage.setItem(prefix+n.id,JSON.stringify(n))}catch{sessionOnly=true}
+  notes.set(n.id,n)
+  editing=null;body.value='';verdict.selectedIndex=0
+  page('saved')
+  status.textContent=sessionOnly?privacy():'Saved locally. Return to the game with Back.'
+}
+download.onclick=()=>{
+  const lines=ordered().map(n=>[describe(n),n.context,n.setup,n.text].filter(Boolean).join('\n'))
+  const text=['Night Crash Inn · Generation II · NCI-29',...lines].join('\n\n')
+  const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}))
+  const a=document.createElement('a')
+  a.href=url;a.download='NCI-playtest-'+new Date().toISOString().slice(0,10)+'.txt'
+  a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+for(const b of pad.querySelectorAll('[data-page]'))b.onclick=()=>page(b.dataset.page)
+function back(){
+  if(body.value.trim()&&!confirm('Discard the unsaved note and return to the game?'))return
+  pad.close()
+}
+find('#close-pad').onclick=back
+pad.oncancel=e=>{e.preventDefault();back()}
+pad.addEventListener('keydown',e=>e.stopPropagation())
+function openNotes(){
+  read()
+  context=snapshot();editing=null;body.value='';topic.selectedIndex=0;verdict.selectedIndex=0
+  page('entry')
+  pad.showModal()
+}
+// Observe screen replacements only. No polling or overlays on a moving lap.
+function attach(){
+  for(const host of document.querySelectorAll('#card.pause .panel,#screen .prize .actions,#screen.hub .top')){
+    if(host.querySelector('[data-notes]'))continue
+    const button=document.createElement('button')
+    button.dataset.notes='';button.type='button';button.textContent='Notes'
+    if(!host.classList.contains('top'))button.className='btn'
+    button.onclick=openNotes
+    host.insertBefore(button,host.querySelector('[data-settings],[data-again]'))
+  }
+}
+const watch=new MutationObserver(attach)
+for(const id of ['card','screen'])watch.observe(document.getElementById(id),{childList:true})
+attach()
+</script>

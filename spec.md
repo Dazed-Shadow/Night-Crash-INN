@@ -1,10 +1,12 @@
 # Night Crash Inn · Current game spec
 
-## Generation II · NCI-23
+## Generation II · NCI-29
 
-DEC-060 opens [the Arsenal](docs/playtest/arsenal.md) for review. The first pocket item appears on the rear deck in Chase. Hide it during spins, active shifts and Hood view. Nearby bombs and spike strips use the live trajectory and footprint. Seven pairs of shells deploy from the car and retract as charge runs out. Keep current controls, costs, targeting, timing, variant rules and unlocks.
+DEC-061 accepts Brickyard, Darlington, the ten powers and all fourteen transformation visuals. Pause new section design during the [pickup playtest](docs/playtest/pickup-visibility.md). Near a gate show the distance and which way the opening lies. Straight ahead means within the current 2.1 m lateral reach. Show both choices in Vegas. Preserve the station, reward and combat rules. Limit how much of the viewport a nearby chip can cover. Keep player notes local to the offline study and separate from progression. Earlier checkpoints below describe their original review order.
 
-DEC-059 accepts Talladega and completes the local tour with [Brickyard Banshee](docs/playtest/brickyard-banshee.md) and [Darlington Dread](docs/playtest/darlington-dread.md). Review each separately. Light the pagoda and stands on a successful brick crossing. Light one stripe marker for each whole second earned in Darlington turns, up to five. Keep those progress cues when motion is reduced.
+DEC-060 opened [the Arsenal](docs/playtest/arsenal.md) for review. The first pocket item appears on the rear deck in Chase. Hide it during spins, active shifts and Hood view. Nearby bombs and spike strips use the live trajectory and footprint. Seven pairs of shells deploy from the car and retract as charge runs out. Keep current controls, costs, targeting, timing, variant rules and unlocks.
+
+DEC-059 accepts Talladega and completes the local tour with [Brickyard Banshee](docs/playtest/brickyard-banshee.md) and [Darlington Dread](docs/playtest/darlington-dread.md). Light the pagoda and stands on a successful brick crossing. Light one stripe marker for each whole second earned in Darlington turns, up to five. Keep those progress cues when motion is reduced.
 
 DEC-058 accepts Charlotte and opens [Talladega Tombstone](docs/playtest/talladega-tombstone.md) for review. A best chain of two or more lights the backstretch wheel and the grandstand lamps ember red for the rest of that race. Read the player's existing tally. Reduced motion holds the moving parts still and retains the chain cue. Preserve the three pickups, 33° banking and wider wrecks. Wait for Talladega review before another speedway.
 

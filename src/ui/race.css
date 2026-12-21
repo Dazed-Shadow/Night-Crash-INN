@@ -5,7 +5,7 @@
 .hud.burning:before{box-shadow:inset 0 0 70px #23ffe866}
 .hud.dying:before{box-shadow:inset 0 0 85px #ff174f,inset 0 0 50px 1px cyan}
 .hud-left,.hud-right,.gauges,.chips,.r-status{display:flex;align-items:center;gap:.64em;background:#120e26e8;border:1px solid #f8e8ff44;padding:.45em .8em;border-radius:6px;box-shadow:0 3px 8px #0e092747}
-.hud-left,.hud-right,.r-status{position:absolute;top:var(--y);height:max(48px,3.15em)}
+.hud-left,.hud-right,.race-signs{position:absolute;top:var(--y);height:max(48px,3.15em)}
 .hud-left{left:var(--x);border-radius:5px;border-left:5px solid var(--orange);pointer-events:auto;text-transform:uppercase;font-weight:800}
 .hud-left:after{content:"⌄";align-self:center;line-height:1;color:var(--cyan);margin-top:-.46em}
 .hud-left[aria-expanded=true]:after{transform:rotate(180deg);margin-top:.36em}
@@ -19,8 +19,14 @@
 .meter i{display:block;background:var(--cyan);height:100%}
 .hud-right .meter i{background:var(--lime)}
 .hud-right .meter i.danger,.r-status .meter i{background:var(--red)}
-.r-status,.r-banner,.r-alert,.dash,.countdown>div{position:absolute;left:50%;transform:translateX(-50%)}
-.r-status{flex-direction:column;justify-content:center;gap:0;max-width:34vw;text-align:center;color:#ffdb83}
+.race-signs,.r-banner,.r-alert,.dash,.countdown>div{position:absolute;left:50%;transform:translateX(-50%)}
+.race-signs{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.r-status{flex-direction:column;justify-content:center;gap:0;max-width:34vw;text-align:center;color:#ffdb83;height:100%;line-height:1}
+.r-status:has(+ .gate-cue:not([hidden])){height:auto;padding:1px .45em}
+.gate-cue{display:flex;align-items:center;gap:.5em;white-space:nowrap;padding:.24em .62em;border:1px solid #69eedb;border-radius:5px;background:#090a1df7;box-shadow:0 2px 5px #09071f80;color:var(--cyan);font:800 clamp(16px,2vw,28px)/1 var(--display)}
+.gate-cue b{color:white;text-align:center;min-width:2.3em}
+.gate-cue em{color:#ff8391;font-style:normal}
+.r-status:not([hidden])+.gate-cue{font-size:max(14px,1em);padding:.12em .5em}
 .r-banner,.r-alert{font:italic 800 min(3.9vw,6.3vh)/1 var(--display);letter-spacing:-.02em;text-shadow:0 3px 0 #130624,0 0 8px #130624;top:max(15%,72px);width:max-content;max-width:92%;color:var(--cyan);text-align:center}
 .r-banner.major{color:#ffcf59;animation:slam .19s ease-out}
 .r-alert{color:#fff;background:#bd0236;top:65%;font-size:max(16px,3.1vh);padding:4px 15px;transform:translateX(-50%) skew(-7deg)}

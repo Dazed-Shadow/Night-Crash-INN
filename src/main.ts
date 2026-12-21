@@ -320,7 +320,7 @@ function pause(){
   if(!upright())ov.showPause({onResume:resume,onRestart:()=>start(mode),onTour:openHub,onSettings:openSettings,onRadio:openRadio})
 }
 function resume(){
-  if(upright()||document.hidden||radioOpen||settingsOpen())return
+  if(upright()||document.hidden||radioOpen||settingsOpen()||document.querySelector('dialog[open]'))return
   ov.hidePause()
   touch.inert=el('hud').inert=false
   lastDraw=0;loop.resume();audio.resume()
@@ -471,6 +471,14 @@ openHub()
 if(upright()){loop.pause();ov.showRotate()}
 loop.start()
 registerDebug('ready',()=>true)
+// Include the nearest gate even when the player pauses just past a miss.
+registerDebug('gateContext',()=>{
+  if(!playing()&&phase!=='results')return
+  const c=player()
+  return race.world.mc.pickups.filter(p=>p.kind==='gate'&&!p.risk).map(p=>({
+    index:p.index+1,metres:Math.ceil(p.s-c.s),taken:c.mc.gateVisits[p.index]===c.lap,
+  })).sort((a,b)=>Math.abs(a.metres)-Math.abs(b.metres))[0]
+})
 registerDebug('state',()=>({
   phase,mode,seed,paused:loop.paused,quality:level,stop:phase==='hub'?TOUR[save.stop].id:venue.id,
   camera:save.settings.camera,run:save.activeRun?.heat,

@@ -22,6 +22,8 @@
 
 [NCI-27 · Pocket powers](../docs/playtest/arsenal.md) adds a model for the first item in the queue, close-range bomb and spike models and distinct outlines for flight and outcome cues. The ten IDs, ammunition rules, alternate actions and outcome events are unchanged. NCI-28 covers the [transformation shells](forms.md).
 
+[NCI-29 · Pickup visibility](../docs/playtest/pickup-visibility.md) adds a direction and distance above the road for the nearest gate. Vegas distinguishes Safe and Risk. Nearby chips and other collectibles have bounded screen sizes. The same gate stations, 2.1 m lateral reach, visit rules, drops and hazard footprints apply in both modes. Only the local study includes the notes panel.
+
 Laps include the Midnight Brawl Showdown. A finish earns one star, meeting the skill goal earns two and winning earns three. The table uses the [speedway IDs and skill labels](../src/data/tracks.ts), [race checks](../src/race/race.ts) and [radio slots](../src/audio/manifest.ts).
 
 | ID | Speedway | Laps | Skill | Mechanic | Radio slot | Status | Source |
