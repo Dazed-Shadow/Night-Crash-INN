@@ -6,7 +6,9 @@
 
 [NCI-18 · Daytona Deadlight](../docs/playtest/daytona-deadlight.md) adds Section 17, the crooked sign and the motor lodge to the Generation II home straight. The section is scenery outside the right wall. The seven courses retain their IDs, racing surfaces, mechanics, routes and radio slots.
 
-[NCI-19 · Daytona After Dark](../docs/playtest/daytona-after-dark.md) populates that stand and adds window performances within the lodge. The activity follows the race clock. It has no collision, reward, sound cue or effect on Phantom Slipstream. No additional section has been built.
+[NCI-19 · Daytona After Dark](../docs/playtest/daytona-after-dark.md) populates that stand and adds window performances within the lodge. The activity follows the race clock. It has no collision, reward, sound cue or effect on Phantom Slipstream.
+
+[NCI-20 · Daytona Full Moon](../docs/playtest/daytona-full-moon.md) extends Daytona to 57 seating sections, adding a timing tower, lighthouse, wreck, midway, chapel and lantern grove. The lagoon gains palm islands and the outer shore gains hotels. The other six venues retain their scenery.
 
 Laps include the Midnight Brawl Showdown. A finish earns one star, meeting the skill goal earns two and winning earns three. The table uses the [speedway IDs and skill labels](../src/data/tracks.ts), [race checks](../src/race/race.ts) and [radio slots](../src/audio/manifest.ts).
 
@@ -30,6 +32,8 @@ Laps include the Midnight Brawl Showdown. A finish earns one star, meeting the s
 The Heat Key unlocks [Blood Moon modifiers](../src/data/modulators.ts) for both modes. Midnight Overtime adds a Showdown lap to each Circuit heat.
 
 ## 3. Drivers
+
+VIS-07 updates the shared [driver geometry](../src/render/pilot.ts) for all eight identities, including the helmet profiles, rear silhouettes, shoulder trim and seats. The rotating display uses roster gear. In play, equipped Studio items still take precedence. Driver IDs, numbers, powers, progression and the separate illustrated portraits are unchanged.
 
 The [driver roster](../src/data/drivers.ts) includes eight selectable drivers and 15 AI rivals. The [16-car grid](../src/race/race.ts) uses rival slots for bosses.
 

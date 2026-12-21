@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Track } from '../track/track.ts'
 import { banks, DEADLIGHT, floors, roomX, seatCount, seatX, site, tread } from './daytona.ts'
+import { sections } from './daytonaLap.ts'
 
 // Each performance is one batch. Both use race time, including the pause,
 // replay and reduced-motion rules, without timers or updates per spectator.
@@ -62,7 +63,27 @@ export function buildCrowd(track:Track){
     shirts.push(...c.toArray(),shadow*(j>=11?.62:1))
   }
   const geo=new T.InstancedBufferGeometry()
-  const pos:number[]=[],params:number[]=[],indices:number[]=[]
+  const pos:number[]=[],params:number[]=[],indices:number[]=[],slots:number[]=[]
+  // Render the closest section in relief. Adjacent stands share lighter,
+  // articulated silhouettes in the same indexed draw. Emit farthest first
+  // so shortening the range never leaves a gap at the near end.
+  const limit=10
+  for(let slot=limit-1;slot>0;slot--){
+    function panel(id:number,arm:number,x:number,y:number,w:number,h:number,z:number){
+      const b=pos.length/3
+      for(const sign of [-1,1])for(const side of [-1,1]){
+        pos.push(x+side*w,y+sign*h,z)
+        params.push(id,arm,sign>0?1:.52)
+        slots.push(slot)
+      }
+      indices.push(b,b+1,b+2,b+2,b+1,b+3)
+    }
+    panel(1,0,0,.58,.223,.34,.04)
+    panel(2,0,0,1.082,.143,.158,.068)
+    panel(3,0,0,1.226,.156,.067,.1)
+    for(const arm of [-1,1])panel(2,arm,arm*.261,1.123,.054,.32,.088)
+  }
+  const perBay=indices.length/(limit-1)
   // [height, width radius, depth radius, horizontal and forward offsets]
   type Ring=[number,number,number,number,number]
   function strip(code:number,arm:number,n:number,...rows:Ring[]){
@@ -82,7 +103,13 @@ export function buildCrowd(track:Track){
     strip(2,a,5,[1.035,.071,.073,a*.284,.049],[1.42,.043,.047,a*.325,.151])
   }
   const coarse=indices.length
+  // Separate fringe, ear defenders, shoulder piping and jaw contour.
+  strip(13,0,9,[.844,.157,.138,0,.054],[.903,.149,.115,0,.061],[.947,.106,.099,0,.076])
+  strip(14,0,9,[.963,.164,.121,0,-.01],[1.134,.169,.17,0,.033],[1.222,.131,.157,0,.035])
   for(const a of [-1,1]){
+    strip(15,0,6,[.999,.04,.062,.148*a,.067],[1.082,.058,.077,.152*a,.073],[1.138,.032,.053,.149*a,.067])
+    strip(16,0,5,[1.119,.057,.017,.062*a,.215],[1.136,.051,.013,.064*a,.211])
+    strip(17,a,6,[1.29,.062,.06,a*.311,.119],[1.34,.059,.061,a*.319,.131])
     strip(4,0,5,[.02,.058,.071,a*.13,.398],[.355,.091,.095,a*.12,.36],[.403,.087,.089,a*.12,.311],[.36,.11,.14,a*.11,.08])
     strip(5,0,6,[.004,.085,.121,a*.13,.449],[.089,.08,.12,a*.13,.441],[.121,0,0,a*.13,.39])
     strip(2,a,5,[1.395,.067,.066,a*.325,.14],[1.512,.071,.078,a*.319,.146],[1.55,0,0,a*.32,.14])
@@ -106,6 +133,8 @@ export function buildCrowd(track:Track){
     }
     indices.push(b,b+1,b+2,b,b+2,b+3)
   }
+  while(slots.length<pos.length/3)slots.push(0)
+  geo.setAttribute('bay',new T.Float32BufferAttribute(slots,1))
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   geo.setAttribute('part',new T.Float32BufferAttribute(params,3))
   geo.setAttribute('seat',new T.InstancedBufferAttribute(new Float32Array(origins),3))
@@ -114,13 +143,20 @@ export function buildCrowd(track:Track){
   geo.setIndex(indices)
   geo.instanceCount=origins.length/3
   geo.boundingSphere=new T.Sphere(new T.Vector3(...at(0,6,8)),22)
-  return performanceMesh('Section 17 spectators',geo,`
+  const mesh=performanceMesh('Daytona spectators',geo,`
+    attribute float bay;
+    uniform vec4 base[${limit}];
+    uniform vec2 along[${limit}];
+    uniform vec3 origin;
     attribute vec3 part, seat;
     attribute vec4 traits,jersey;
     void main(){
-      float id=part.x,arm=part.y,seed=traits.y,skin=traits.z;
+      int slot=int(bay);
+      vec4 centre=base[slot];
+      vec2 axis=along[slot];
+      float id=part.x,arm=part.y,seed=mod(traits.y+centre.w,6.28),skin=traits.z;
       bool flag=traits.w>.5;
-      float swell=smoothstep(.55,.98,sin(clock*1.23+seat.x*.235-seat.y*.19));
+      float swell=smoothstep(.55,.98,sin(clock*1.23+(seat.x+centre.w*3.19)*.235-seat.y*.19));
       float beat=.5+.5*sin(clock*(2.9+skin)+seed*4.+arm*seed);
       float lift=max(swell,beat*step(.46,fract(seed*3.7+arm*.19)));
       vec3 p=position;
@@ -145,7 +181,9 @@ export function buildCrowd(track:Track){
       p.x+=torso*.044*sin(clock*2.+seed);
       p.y+=torso*(.16*swell+.046*beat);
       p.y=.23+(p.y-.23)*traits.x;
-      vec3 world=seat+vec3(-p.x,p.y,-p.z);
+      if((id==7.&&seed<=3.6)||(id==14.&&seed>2.1)||(id==15.&&seed<2.1))p=vec3(0.,.44,0.);
+      vec3 d=seat-origin+vec3(-p.x,p.y,-p.z);
+      vec3 world=centre.xyz+vec3(axis.x*d.x-axis.y*d.z,d.y,axis.y*d.x+axis.x*d.z);
       vec3 flesh=mix(vec3(.55,.29,.25),vec3(1.,.78,.59),skin);
       if(skin<.105)flesh=vec3(.68,.91,.88);
       vec3 ink=vec3(.083,.071,.16);
@@ -155,7 +193,10 @@ export function buildCrowd(track:Track){
       if(id==4.)c=ink;
       if(id==5.||id==8.)c=vec3(.83,.85,.87);
       if(id==6.)c=skin<.105?vec3(.2,1.,.94):ink;
-      if(id==7.&&seed<=3.6)world=seat+vec3(0.,.44,0.);
+      if(id==13.||id==17.)c=seed>3.1?vec3(.9,.88,.7):jersey.brg;
+      if(id==14.)c=mix(ink,vec3(.85,.36,.09),skin*skin);
+      if(id==15.)c=seed>4.1?jersey.brg:ink;
+      if(id==16.)c=ink;
       if(id==11.)c=ink;
       if(id==12.)c=seed>3.6?vec3(.98,.87,.71):jersey.rgb*.77;
       if(banner&&id>=9.)c=id==9.?ink:vec3(1.,.88,.64);
@@ -165,6 +206,39 @@ export function buildCrowd(track:Track){
       if(banner&&id>=9.)pigment=c;
       if(id==6.&&skin<.105)pigment=c;
   `,`void main(){vec3 rgb=pigment;`,295,coarse,64)
+  const bases=Array.from({length:limit},()=>new T.Vector4())
+  const axes=Array.from({length:limit},()=>new T.Vector2())
+  Object.assign(mesh.material.uniforms,{
+    base:{value:bases},along:{value:axes},origin:{value:new T.Vector3(...at(0,0,0))}
+  })
+  const stands=sections(track).map(({anchor,i})=>{
+    const point=site(track,anchor),[x,y,z]=point(0,0,0)
+    const [dx,,dz]=track.frame(anchor.s).tangent
+    return {base:new T.Vector4(x,y,z,i-17),axis:new T.Vector2(dx,dz),
+      sphere:new T.Sphere(new T.Vector3(...point(0,6,8)),21),distance:0}
+  })
+  const visible:typeof stands=[],frustum=new T.Frustum(),matrix=new T.Matrix4()
+  mesh.frustumCulled=false
+  mesh.onBeforeRender=(_renderer,scene,camera)=>{
+    mesh.material.uniforms.clock.value=scene.userData.atmosphere?.time??0
+    const quality=scene.userData.quality??0
+    visible.length=0
+    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    for(const stand of stands){
+      stand.distance=stand.sphere.center.distanceTo(camera.position)
+      if(stand.distance<295&&frustum.intersectsSphere(stand.sphere))visible.push(stand)
+    }
+    visible.sort((a,b)=>a.distance-b.distance)
+    const n=Math.min(limit,visible.length)
+    if(!n){geo.setDrawRange(0,0);return}
+    for(let i=0;i<n;i++){
+      bases[i].copy(visible[i].base)
+      axes[i].copy(visible[i].axis)
+    }
+    const offset=(limit-n)*perBay
+    geo.setDrawRange(offset,visible[0].distance>44/(1+.18*quality)?coarse-offset:Infinity)
+  }
+  return mesh
 }
 
 

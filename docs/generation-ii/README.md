@@ -34,8 +34,8 @@ The [previous study](../playtest/body-prototypes.md) changed the outline of a bo
 
 1. **Direction established.** DEC-049 sets the visual goal. DEC-050 sets the adaptive strategy. [Baseline results](../playtest/generation-ii.md) describe the current cost.
 2. **VIS-02 approved.** The [Phantom shell](../../src/render/phantom.ts) uses smooth sections in Three.js. DEC-051 keeps six sockets empty for future original horror-inspired rewards under VIS-03.
-3. **VIS-04 approved, VIS-05 in review.** DEC-053 accepts the [Daytona architecture](../playtest/daytona-deadlight.md). Compare the animated crowd, shadows and rooms in [After Dark](../playtest/daytona-after-dark.md) with the still clay model. Keep the study to this section until reviewed.
-4. **Playable slice.** Combine the car, track section, materials and lights in a 16-car Brawl. Repeat in Circuit. Compare full and reduced detail, check input and warnings on a physical phone, then decide what to extend across the roster and seven venues.
+3. **VIS-04 and VIS-05 approved.** The [Daytona architecture](../playtest/daytona-deadlight.md) and [animated section](../playtest/daytona-after-dark.md) establish the scale and motion for the lap.
+4. **VIS-06 and VIS-07 in review.** DEC-054 extends the study to the [full Daytona lap and driver lineup](../playtest/daytona-full-moon.md). Compare both cameras with 16 cars. Check input and threat recognition on a physical phone under G1. Hold the next venue for review.
 
 ## Shared foundation and release boundaries
 

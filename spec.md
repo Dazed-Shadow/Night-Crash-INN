@@ -1,8 +1,8 @@
 # Night Crash Inn · Current game spec
 
-## Generation II · NCI-19
+## Generation II · NCI-20
 
-DEC-053 accepts the architecture and limits [After Dark](docs/playtest/daytona-after-dark.md) to the existing Daytona section. A wave of spectators travels across Section 17. Shadows under the trusses and gallery frame the neon. A pacing figure crosses the glass above the covered drive, and silhouettes appear in selected rooms. Keep both stair aisles clear. Use the race clock and hold these motions still when reduced motion is active. Review motion and visibility before extending Daytona.
+DEC-054 accepts [After Dark](docs/playtest/daytona-after-dark.md) and extends its treatment around [Daytona](docs/playtest/daytona-full-moon.md). Keep the approach to the Inn open beyond Section 17. The full lap alternates stands with a scoring tower, lighthouse, ghost ship, illuminated midway, chapel and lantern grove. Keep both stair aisles clear and scenery outside the road. Use the race clock for the crowd, wheel, beacon and rooms. Reduced motion holds the effects still. Inspect the complete lap and the revised shared driver models before work on another speedway.
 
 [Stylized realism and adaptive quality](docs/generation-ii/README.md) guide new development under DEC-049 and DEC-050. DEC-052 approves the [Phantom Coupe](docs/playtest/phantom-coupe.md) and opens the [Daytona study](docs/playtest/daytona-deadlight.md). The outside fence leads past a stepped grandstand, a tilted sign and a two-story motor lodge. The covered drive stays outside the racing surface. DEC-051 reserves the cowl, fairing, two sills and two rear fenders for original earned cosmetics. The mounts are empty. Preserve the open cockpit, helmet, 16-car rules, saves, sound cues and both race modes across quality levels.
 

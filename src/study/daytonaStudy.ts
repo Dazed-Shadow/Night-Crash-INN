@@ -4,10 +4,13 @@ import { TRACKS } from '../data/tracks.ts'
 import { buildTrack } from '../track/track.ts'
 import { createScene } from '../render/scene.ts'
 import { DEADLIGHT, site } from '../render/daytona.ts'
+import { landmarkSite, landmarks } from '../render/daytonaLap.ts'
 import { buildTrackMesh } from '../render/trackMesh.ts'
 import { buildCar,placeCar } from '../render/carMesh.ts'
 import { updateCamera } from '../render/camera.ts'
 import { defaultStudio } from '../data/studio.ts'
+import { DRIVERS } from '../data/drivers.ts'
+import { driverStage } from './driverStage.ts'
 import type { CarState } from '../sim/types.ts'
 
 const canvas=document.querySelector('canvas')!
@@ -17,7 +20,7 @@ const track=buildTrack(TRACKS.find(t=>t.id==='daytona')!.track)
 const course=buildTrackMesh(track)
 scene.add(course)
 const district=course.children.find(c=>c.userData.daytona) as T.Mesh
-const sky=scene.children.find(c=>c instanceof T.Mesh&&c.material instanceof T.ShaderMaterial)!
+const drivers=driverStage()
 const controls=new OrbitControls(camera,canvas)
 controls.maxPolarAngle=Math.PI*.5
 controls.minDistance=3
@@ -33,7 +36,7 @@ const gray=new T.Scene()
 gray.background=new T.Color('#6d7178')
 gray.fog=new T.Fog('#8c9097',143,298)
 const geo=district.geometry.clone()
-const start=district.userData.daytona.grounds
+const start=district.userData.daytona.lap
 geo.setIndex(Array.from(geo.index!.array.slice(start)))
 geo.computeVertexNormals()
 const shades=geo.getAttribute('color')
@@ -63,7 +66,19 @@ function gallery(x:number,d:number,h:number,focus:number,level:number,fov:number
   const [a,b,c]=at(x,d,h),[u,v,w]=at(focus,-1,level)
   return [a,c,b,u,w,v,fov]
 }
+function vista(name:keyof typeof landmarks,range:number,h:number,shift=0){
+  const at=landmarkSite(track,name)
+  const [x,y,z]=at(shift,-range,h*1.27),[u,v,w]=at(0,0,h)
+  return [x,z,y,u,w,v,39]
+}
 const views:Record<string,number[]>={
+  Finish:[-72,-12,14,14,8,9,32],
+  Tower:vista('Tower',97,24,-28),
+  Beacon:vista('Beacon',108,26,-23),
+  Wreck:vista('Wreck',114,25,-17),
+  Midway:vista('Midway',112,30,-12),
+  Chapel:vista('Chapel',124,30,-24),
+  Hollow:vista('Hollow',83,15,26),
   Grandstand:[509,-29,13,545,24,13,33],
   Crowd:[539,9,6.4,544,23,6.6,34],
   Inn:[626,-7,10.2,670,52,8.56,30.5],
@@ -72,15 +87,23 @@ const views:Record<string,number[]>={
   Reveal:[571,-4,5.4,633,42,12,33],
   Overview:[595,-137,76,619,33,8,39],
 }
+const lineup=document.querySelector<HTMLSelectElement>('#lineup')!
+for(const [i,d] of DRIVERS.entries())lineup.add(new Option('#'+String(d.number).padStart(2,'0')+'  '+d.name,String(i)))
+lineup.onchange=()=>select('Drivers')
 const distance=document.querySelector<HTMLInputElement>('#distance')!
 const output=document.querySelector('output')!
 const controlsPanel=document.querySelector('footer')!
-let view='Grandstand',night=true,lane=-4,playing=false,s=550,last=0
+distance.min='0'
+distance.max=String(Math.floor(track.length))
+let view='Midway',night=true,lane=-4,playing=false,s=550,last=0
 let running=!matchMedia('(prefers-reduced-motion: reduce)').matches,time=0
 const race=()=>view==='Chase'||view==='Hood'
 
 function draw(){
-  if(night||race()){
+  if(view==='Drivers'){
+    drivers.pose(lineup.selectedIndex,time)
+    renderer.render(drivers.scene,camera)
+  }else if(night||race()){
     kit.setAtmosphere(false,0,time)
     kit.render()
   }
@@ -90,6 +113,8 @@ function position(dolly=0){
   const moving=race()
   controls.enabled=!moving
   controlsPanel.hidden=!moving
+  lineup.hidden=view!=='Drivers'
+  controls.minDistance=view==='Drivers'?1.15:3
   phantom.visible=moving
   if(moving){
     camera.fov=68
@@ -100,6 +125,13 @@ function position(dolly=0){
     kit.focus(...frame.pos)
     distance.value=String(s)
     output.value=Math.round(s)+' m'
+  }else if(view==='Drivers'){
+    camera.up.set(0,1,0)
+    const angle=.48+dolly
+    camera.position.set(-.2+Math.cos(angle)*3.85,2.02,Math.sin(angle)*3.85)
+    controls.target.set(-.2,1.57,0)
+    camera.fov=36*Math.max(1,1/camera.aspect)
+    controls.update()
   }else{
     const [x,z,y,u,v,h,fov]=views[view]
     camera.up.set(0,1,0)
@@ -118,11 +150,12 @@ function position(dolly=0){
 }
 function select(name:string){
   view=name
+  vistas.value=Object.hasOwn(views,name)&&name!=='Crowd'&&name!=='Rooms'?name:''
   if(!race())playing=false
   for(const b of document.querySelectorAll<HTMLButtonElement>('[data-view]'))b.setAttribute('aria-pressed',String(b.textContent===name))
-  light.disabled=race()
-  light.textContent=race()||night?'Night':'Clay'
-  motion.disabled=!night&&!race()
+  light.disabled=race()||view==='Drivers'
+  light.textContent=light.disabled||night?'Night':'Clay'
+  motion.disabled=!night&&!light.disabled
   play.textContent=playing?'Pause':'Drive'
   position()
 }
@@ -133,7 +166,10 @@ function button(id:string,label:string,action:()=>void){
   document.getElementById(id)!.append(el)
   return el
 }
-for(const name of [...Object.keys(views),'Chase','Hood'])button('views',name,()=>select(name)).dataset.view=''
+const vistas=document.querySelector<HTMLSelectElement>('#vistas')!
+for(const name of Object.keys(views))if(name!=='Rooms'&&name!=='Crowd')vistas.add(new Option(name,name))
+vistas.onchange=()=>select(vistas.value)
+for(const name of ['Crowd','Rooms','Drivers','Chase','Hood'])button('views',name,()=>select(name)).dataset.view=''
 const light=button('light','Clay',()=>{night=!night;select(view)})
 const motion=button('light',running?'Freeze':'Animate',()=>{
   running=!running
@@ -149,10 +185,9 @@ function tick(t:number){
   last=t
   if(running)time+=dt
   if(playing){
-    s+=dt*15
-    if(s>675)s=450
+    s=track.wrap(s+dt*76)
     position()
-  }else if(running&&(night||race()))draw()
+  }else if(running&&(night||light.disabled))draw()
   requestAnimationFrame(tick)
 }
 const play=button('transport','Drive',()=>{
@@ -175,11 +210,16 @@ function frame(name:string,t:number,dolly=0,lit=true,station=550,x=-4){
   night=lit
   s=station
   lane=x
-  view=name
+  if(name.startsWith('Driver-')){
+    lineup.selectedIndex=Number(name.slice(7))
+    view='Drivers'
+  }else view=name
   position(dolly)
 }
 Object.assign(window,{study:{
   frame,
+  length:track.length,
+  drivers:DRIVERS.map(d=>[String(d.number).padStart(2,'0'),d.name]),
   render(name:string,lit:boolean,station=550,x=-4,t=1.1){
     frame(name,t,0,lit,station,x)
     return canvas.toDataURL()

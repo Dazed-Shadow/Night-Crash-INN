@@ -3,6 +3,7 @@ import type { Track, Vec3 } from '../track/track.ts'
 import { TOUR } from '../track/tour.ts'
 import { addDeadlight } from './daytona.ts'
 import { buildCrowd, buildHaunt } from './daytonaLife.ts'
+import { addDaytonaLap, animateWheel, isPavilion, openVista } from './daytonaLap.ts'
 
 const TAU = Math.PI * 2
 const INK = '#0b0a1f', BONE = '#f7f3e8', WHITE = '#ffffff', CYAN = '#26ffe6'
@@ -242,6 +243,12 @@ function atmosphereBatch() {
           } else if (effect.z == 2.) {
             // Local dimming of the marquee and amber floodlights.
             alpha *= .75 + .18 * sin(clock * 9. + phase) + .07 * sin(clock * 19.);
+          } else if (effect.z == 4.) {
+            // The lighthouse lens sweeps slowly across the horizon.
+            alpha *= .075 + .925 * pow(.5 + .5*cos(clock*1.32), 4.);
+            p.x += 14.*sin(clock*1.32);
+          } else if (effect.z == 5.) {
+            alpha *= .48 + .52*sin(clock*2.5 + phase*.24);
           } else if (effect.z == 3.) {
             float t = mod(clock + abs(phase), 16.);
             alpha *= 1. - smoothstep(.0, .59, t);
@@ -454,10 +461,10 @@ export function buildDistrict(track: Track): THREE.Mesh {
     const belowMoon = (x: number, z: number) => z<0 && Math.abs((x-60)/z-(id==='bristol' ? 1 : .62))<.21
     const [ox,,oz] = p(0,35,0)
     const clear = belowMoon(ox,oz)
-    const stands = id === 'bristol' || (!clear && (i<8 || i>=count-3 || i%13<5))
-    const lastBay=id==='daytona'&&i===17
-    const gap=id==='daytona'&&i>=18&&i<=22
-    if (stands&&!lastBay) {
+    const daytona=id==='daytona'
+    const stands = daytona ? isPavilion(i) : id === 'bristol' || (!clear && (i<8 || i>=count-3 || i%13<5))
+    const gap=daytona&&openVista(i)
+    if (stands&&!daytona) {
       const h = id === 'bristol' ? clear ? 8 : 27 : 13
       const w = span*.5*(1+f.curvature*36)+.3
       panel(w,8,-12,13,INK)
@@ -467,7 +474,7 @@ export function buildDistrict(track: Track): THREE.Mesh {
       panel(w,22,h+5,1.8,'#2d2442','solid',-8)
       panel(w,14,h+6.5,.45,accent)
       if (id === 'bristol' && !clear) panel(w,13.5,12,.45,RED)
-    } else if (!clear&&!lastBay) {
+    } else if (!clear&&!stands) {
       // Consume the same scenery samples through the opening so trees and
       // buildings beyond it retain their original seeded positions.
       const [x,,z] = p(0,63+rand()*75,0)
@@ -486,7 +493,7 @@ export function buildDistrict(track: Track): THREE.Mesh {
         for (let j=0; j<3; j++) {
           const [a,b,c] = p(rand()*29-14,rand()*16+9,-7)
           const h=15+rand()*12
-          if(!gap)tree(a,c,b,h,facing)
+          if(!gap&&!daytona)tree(a,c,b,h,facing)
         }
       }
       if (i%2&&!gap) advert(8,1.6,3.4,i%3 ? 'city' : 'ad')
@@ -526,7 +533,7 @@ export function buildDistrict(track: Track): THREE.Mesh {
     const [a,,b] = p(0,-hw-48,0)
     if (i>4 && i<count-6 && !belowMoon(a,b)) {
       if (id === 'talladega' || id === 'darlington' || id === 'daytona') {
-        tree(a,b,-10,19+rand()*13,facing+Math.PI)
+        if(!daytona)tree(a,b,-10,19+rand()*13,facing+Math.PI)
         if (id === 'talladega') for (let k=0; k<3; k++) {
           const [x,,z] = p(k*7-9,-hw-31-rand()*7,0)
           const h = rand()*3+.4
@@ -539,7 +546,7 @@ export function buildDistrict(track: Track): THREE.Mesh {
         const hue = id === 'vegas' || id === 'bristol' ? '#bc76ff' : CYAN
         for (let j=0; j<3; j++) sprite([a+rand()*24,-1+rand()*4,b],55+rand()*45,7+rand()*6,hue,1,.19)
       }
-      if (i%11 === 0 && id !== 'bristol') {
+      if (i%11 === 0 && id !== 'bristol' && !daytona) {
         const [x,,z] = p(0,-hw-62,0)
         const top = 19+rand()*12
         board(x,z,-14,.15,top+14,facing,'solid',INK)
@@ -572,6 +579,15 @@ export function buildDistrict(track: Track): THREE.Mesh {
   board(-.8,mid,10.6,6.4,5.3,Math.PI,'gargoyle')
 
   const layers:Record<string,number>={}
+  const weights:number[]=[]
+  if(id==='daytona'){
+    layers.lap=idx.length
+    let pivot=0
+    addDaytonaLap(track,{begin:()=>{},quad,sprite},next=>{
+      while(weights.length<pos.length/3)weights.push(pivot)
+      pivot=next
+    })
+  }
   addDeadlight(track,{begin:name=>{layers[name]=idx.length},quad,sprite})
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos,3))
@@ -583,11 +599,14 @@ export function buildDistrict(track: Track): THREE.Mesh {
   }))
   district.add(build())
   if(id==='daytona'){
+    while(weights.length<pos.length/3)weights.push(0)
+    const rotate=animateWheel(track,geo,district.material,weights)
     district.userData.daytona=layers
     district.add(buildCrowd(track),buildHaunt(track))
     // Keep the approach in the existing solid draw. Omit the small palms at
     // long range and the entire bay on the other side of the 4 km oval.
     district.onBeforeRender=(_renderer,_scene,camera)=>{
+      rotate(_scene.userData.atmosphere?.time??0)
       const dx=camera.position.x-620,dz=camera.position.z-40
       const d=dx*dx+dz*dz
       geo.setDrawRange(0,d>930*930?layers.grounds:d>420*420?layers.detail:idx.length)

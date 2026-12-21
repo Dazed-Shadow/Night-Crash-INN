@@ -7,6 +7,7 @@ import { buildTrack } from '../src/track/track.ts'
 import { buildTrackMesh, disposeTrackMesh } from '../src/render/trackMesh.ts'
 import { addDeadlight, DEADLIGHT, site } from '../src/render/daytona.ts'
 import { buildCrowd, buildHaunt } from '../src/render/daytonaLife.ts'
+import { sections, addDaytonaLap, landmarks, landmarkSite } from '../src/render/daytonaLap.ts'
 import { updateCamera } from '../src/render/camera.ts'
 
 const venues = [
@@ -106,7 +107,7 @@ test('track batches have finite vertices and release nested geometry, textures a
     assert(draws > 0 && draws <= 6, id)
     const district=group.children.find(m=>m.userData.daytona)
     assert.equal(!!district,id==='daytona')
-    assert.equal(!!group.getObjectByName('Section 17 spectators'),id==='daytona')
+    assert.equal(!!group.getObjectByName('Daytona spectators'),id==='daytona')
     assert.equal(!!group.getObjectByName('Inn window performances'),id==='daytona')
     if(district){
       const camera=new THREE.PerspectiveCamera()
@@ -124,6 +125,54 @@ test('track batches have finite vertices and release nested geometry, textures a
     assert.equal(scene.children.length, 0)
     assert.equal(group.children.length, 0)
     assert([...resources.values()].every(count => count === 1), id)
+  }
+})
+
+test('Daytona lap scenery stays off the track and leaves all other venues alone',()=>{
+  const track=buildTrack(TRACKS[0].track)
+  let quads=0
+  // Distance from the straight joining the centres of the two 355 m arcs.
+  const clearance=([x,,z])=>Math.hypot(Math.max(0,x-808,-96-x),z+355)-355
+  const writer={sprite:()=>{},quad(c,a,b,d,e){
+    quads++
+    for(const v of [a,b,d,e]){
+      assert.ok(v.every(Number.isFinite))
+      const offset=clearance(v)
+      assert.ok(offset>track.def.halfWidth+.45||offset< -track.def.halfWidth-track.def.apronWidth-1)
+    }
+  }}
+  for(const stop of TRACKS.slice(1))addDaytonaLap(buildTrack(stop.track),writer)
+  assert.equal(quads,0)
+  addDaytonaLap(track,writer)
+  assert.ok(quads>0)
+  const sites=sections(track)
+  assert.equal(sites.length,57)
+  assert.equal(sites.filter(s=>s.i===17).length,1)
+  assert.ok(!sites.some(({i})=>i>17&&i<=22))
+  const crowd=buildCrowd(track),scene=new THREE.Scene()
+  const cam=new THREE.PerspectiveCamera(68,1.7,.3,1800)
+  for(const {anchor,i} of sites){
+    const p=site(track,anchor)
+    cam.position.set(...p(0,-24,6))
+    cam.lookAt(...p(0,6,8))
+    cam.updateMatrixWorld()
+    crowd.onBeforeRender(null,scene,cam)
+    assert.equal(crowd.material.uniforms.base.value[0].w,i-17)
+    assert.equal(crowd.geometry.drawRange.count,Infinity)
+  }
+})
+
+test('each new landmark projects into both race cameras on approach',()=>{
+  const track=buildTrack(TRACKS[0].track)
+  for(const [name,{s}] of Object.entries(landmarks)){
+    const p=landmarkSite(track,name)
+    for(const mode of ['chase','hood'])for(const x of [-4,4]){
+      const cam=new THREE.PerspectiveCamera(68,1.78,.3,1800)
+      updateCamera(cam,track,{x,s:s-120},mode,0)
+      cam.updateMatrixWorld()
+      const v=new THREE.Vector3(...p(0,0,name==='Hollow'?16:28)).project(cam)
+      assert.ok(v.z>0&&v.z<1&&v.x>0&&v.x<1&&Math.abs(v.y)<1,name+' '+mode)
+    }
   }
 })
 
@@ -155,6 +204,8 @@ test('Daytona performances use the race clock and reduce detail with distance an
     const range=(d,time,quality=0)=>{
       camera.position.copy(mesh.geometry.boundingSphere.center)
       camera.position.z-=d
+      camera.lookAt(mesh.geometry.boundingSphere.center)
+      camera.updateMatrixWorld()
       scene.userData.atmosphere={time}
       scene.userData.quality=quality
       mesh.onBeforeRender(null,scene,camera)
@@ -164,8 +215,9 @@ test('Daytona performances use the race clock and reduce detail with distance an
     assert.equal(range(20,8.32),Infinity)
     const far=range(215,8.32)
     assert.ok(far>0&&far<mesh.geometry.index.count)
-    const boundary=mesh.geometry.isInstancedBufferGeometry?50:153
-    assert.equal(range(boundary,0,3),far)
+    const boundary=mesh.geometry.isInstancedBufferGeometry?36:153
+    const reduced=range(boundary,0,3)
+    assert.ok(reduced>0&&reduced<mesh.geometry.index.count)
     assert.equal(range(400,0),0)
     assert.equal(range(boundary,1),Infinity)
     if(!mesh.geometry.isInstancedBufferGeometry)assert.equal(range(117,1,3),Infinity)

@@ -22,7 +22,8 @@ const roster=[
 ]
 export function driverStudio(pilot:number):DriverStudioConfig{
   const [mask,crest,visor,suit,helmetColor,suitTrim,visorGlow]=roster[pilot]??roster[0]
-  return {...defaultStudio(),mask,crest,visor,suit,helmetColor,suitTrim,visorGlow}
+  const suitColor=['#22283d','#560f30','#57274d','#271336','#354733','#4a2c32','#23182f','#142659'][pilot]??ink
+  return {...defaultStudio(),mask,crest,visor,suit,helmetColor,suitColor,suitTrim,visorGlow}
 }
 
 function headgear(b:Batch,s:DriverStudioConfig,hero:boolean){
@@ -150,7 +151,7 @@ function helmetShell(b:Batch,s:DriverStudioConfig,hero:boolean):Surface{
     const r=1+block+flute
     return [dx+(offset-dx)*t+u*((x+(X-x)*t)*r+lift),y,v*((z+(Z-z)*t)*r+lift)]
   }
-  const n=pumpkin?(hero?60:20):(hero?40:16)
+  const n=pumpkin?(hero?80:20):(hero?56:16)
   const rows=profile.filter((_,i)=>hero||i!==1&&i!==7&&i!==9).map(([y])=>circle(n,a=>at(a,y)))
   rings(b,paint,rows,rows.map(row=>.92+row[0][1]*.57))
   b.face(ink,...rows[0])
@@ -188,6 +189,26 @@ function eyes(b:Batch,s:DriverStudioConfig,hero:boolean,at:Surface){
       })
     const center=(r:number,y=0,a=.458)=>at(a*k,.014+y,r)
     const width=goggle?.313:skull?.363:.374,h=goggle?.161:skull?.161:.129
+    if(visor==='pumpkin-triangles'){
+      // Carve the triangular aperture into the fluted shell. Each layer
+      // follows the pumpkin lobes all the way around the far cheek.
+      const contour=(size:number,depth:number)=>{
+        const triangle=[[.109,-.106],[.903,-.044],[.573,.213]]
+        const samples=hero?10:4
+        return triangle.flatMap(([a,y],i)=>Array.from({length:samples},(_,j)=>{
+          const [u,v]=triangle[(i+1)%3],t=j/samples
+          return at(k*(.51+size*(a+(u-a)*t-.51)),size*(y+(v-y)*t),depth)
+        }))
+      }
+      const edge=contour(1,.037),rim=contour(.83,.065),inside=contour(.76,.056)
+      b.loft('#682128',contour(1,-.021),edge,true)
+      b.loft('#89271a',edge,rim,true)
+      b.loft('#ff640d',rim,inside,true)
+      const hot=contour(.42,.071)
+      b.loft(light,inside,hot,true)
+      inset(b,light,'#fff6ad',at(.51*k,0,.073),hot)
+      continue
+    }
     const rim=lens(width,h,.076)
     if(hero){
       const bevel=lens(width+.056,h+.027,.036)
@@ -197,11 +218,7 @@ function eyes(b:Batch,s:DriverStudioConfig,hero:boolean,at:Surface){
     // A raised dark base also masks the transition to the cheek pieces.
     inset(b,ink,dark,center(.064),hero?lens(width-.022,h-.012,.055):rim)
     if(visor==='cyclops-laser')continue
-    if(visor==='pumpkin-triangles'){
-      const corners=[at(.155*k,-.06,.092),at(.76*k,-.025,.092),at(.575*k,.157,.102)]
-      inset(b,ink,light,center(.106),corners)
-      if(hero)b.face(ice,center(.111,.074,.565),center(.111,-.029,.365),center(.111,-.024,.465))
-    }else if(visor==='x-scarred-eyes'){
+    if(visor==='x-scarred-eyes'){
       for(const j of sides){
         b.face(light,center(.091,-.085,.458-.16*j),center(.097,.004,.384),center(.091,.108,.458+.19*j),center(.097,.004,.532))
       }
@@ -274,8 +291,7 @@ export function makeHelmet(b:Batch,config:DriverStudioConfig|number,hero:boolean
     band(ink,-1.011,1.011,-.316,.248,.034,n)
   }
   if(pumpkin){
-    b.rod('#52722e',[0,.41,0],[-.066,.642,.076],.085)
-    b.spike('#93f230',[-.066,.632,.076],[-.351,.592,-.019],.096)
+    b.rod('#52722e',[0,.41,0],[-.066,.578,.076],.085)
   }
   if(mask==='stitched-monster'){
     band(ink,-Math.PI,Math.PI,.325,.438,.026,hero?32:12)
@@ -397,6 +413,7 @@ export function makeHelmet(b:Batch,config:DriverStudioConfig|number,hero:boolean
       }
     }
   }
+  sculptShell(b,s,hero,at)
   eyes(b,s,hero,at)
   if(visor==='cyclops-laser'){
     band(carbon,-1.23,1.23,-.087,.094,.109,n)
@@ -413,6 +430,113 @@ export function makeHelmet(b:Batch,config:DriverStudioConfig|number,hero:boolean
   headgear(b,s,hero)
 }
 
+// Keep hardware registered to the same shell as the Studio eyes and paint.
+// Coarse masks retain the large overhangs. Only the hero carries fine trim.
+function sculptShell(b:Batch,s:DriverStudioConfig,hero:boolean,at:Surface){
+  const {mask,helmetColor:paint,suitTrim:trim,visorGlow:glow}=s
+  const n=hero?16:6
+  if(mask==='jack-o-lantern'){
+    const stalk=(x:number,y:number,z:number,r:number)=>circle(n,a=>[x+r*Math.cos(a),y,z+r*Math.sin(a)])
+    rings(b,'#65752b',[stalk(0,.438,0,.152),stalk(-.067,.602,.069,.104),stalk(-.149,.662,.053,.081),stalk(-.185,.767,-.007,.069)],[.47,.68,1,1.43])
+    b.face('#ddbd65',...stalk(-.185,.767,-.007,.069))
+    for(const k of sides){
+      const v:Pt[]=[[-.106,.626,.055],[-.205,.644,.226*k],[-.335,.578,.32*k],[-.4,.44,.466*k]]
+      const tip:Pt=[-.4,.44,.466*k]
+      b.loft('#447b26',v,[v[0],[-.164,.587,.292*k],[-.178,.489,.397*k],tip])
+      b.loft('#a2c830',v,[v[0],[-.298,.621,.163*k],[-.44,.526,.256*k],tip])
+    }
+    if(hero)for(let j=0;j<10;j++){
+      const line=(d:number)=>[-.365,-.29,-.15,.008,.156,.265,.357,.424,.476].map(y=>at((j+.5)*Math.PI/5+d,y,.005))
+      b.loft('#a83618',line(-.018),line(.018))
+    }
+  }
+  for(const k of sides){
+    const f=(a:number,y:number,lift:number)=>at(a*k,y,lift)
+    const surface=(c:string,rows:number[][])=>{
+      const line=(d:number)=>rows.map(([a,y,z,r])=>f(a,y+d*z,r))
+      b.loft(c,line(-1),line(1))
+    }
+    if(mask==='reaper-hood'){
+      const folds:Pt[]=[[.411,.272,0],[.263,.432,.313*k],[.041,.338,.511*k],[-.05,.052,.61*k],[-.092,-.279,.625*k],[-.323,-.524,.671*k]]
+      const seam:Pt[]=[[.16,.592,0],[.024,.521,.295*k],[-.275,.423,.496*k],[-.464,.126,.524*k],[-.618,-.176,.553*k],[-.695,-.401,.578*k]]
+      b.loft('#392753',folds,seam)
+      // Carry the fabric around the nape. Both halves terminate at the
+      // same centre seam even when the driver's head turns independently.
+      const ridge:Pt[]=[[-.19,.59,0],[-.356,.503,.227*k],[-.529,.365,.329*k],
+        [-.676,.097,.344*k],[-.746,-.197,.346*k],[-.82,-.476,.394*k]]
+      const centre:Pt[]=[[-.19,.59,0],[-.46,.532,0],[-.67,.368,0],
+        [-.74,.089,0],[-.821,-.195,0],[-.873,-.558,0]]
+      b.loft(paint,seam,ridge)
+      b.loft('#35244d',ridge,centre)
+      if(hero)for(let j=2;j<ridge.length;j++)b.rod('#634983',ridge[j-1],ridge[j],.009)
+      b.loft('#61468a',folds,folds.map(([x,y,z])=>[x+.022,y-.022,z*.94]))
+      if(hero)for(let j=1;j<folds.length;j++)b.rod('#b6abde',folds[j-1],folds[j],.012)
+    }
+    if(mask==='retro-open-face'||mask==='cyber-slasher'){
+      const retro=mask==='retro-open-face'
+      const rail:Pt[]=[[.19,.319,.28*k],[-.104,.418,.357*k],[-.413,.372,.347*k],[-.728,.233,.387*k]]
+      const lip:Pt[]=[[.19,.29,.30*k],[-.104,.333,.415*k],[-.413,.24,.413*k],[-.601,.168,.405*k]]
+      b.loft(retro?trim:carbon,rail,lip)
+      b.loft(retro?ice:glow,rail,rail.map(([x,y,z])=>[x-.02,y+.029,z*.946]))
+      b.loft(paint,lip,lip.map(([x,y,z])=>[x+.06,y-.068,z*.71]))
+      for(let j=0;j<3;j++){
+        const a=.52+j*.205
+        const vent=[[a,-.277,.045,.066],[a+.126,-.247,.052,.069]]
+        surface(ink,vent)
+        if(hero)surface(retro?trim:glow,vent.map(([x,y,,r])=>[x,y-.029,.009,r+.004]))
+      }
+    }
+    if(mask==='stitched-monster'){
+      const slab:Pt[]=[[.49,-.185,0],[.5,-.203,.279*k],[.283,-.175,.469*k],[.101,-.139,.49*k]]
+      b.loft('#678923',slab,slab.map(([x,y,z])=>[x+.039,y-.193,z*.86]))
+      surface(carbon,[[0,-.258,.028,.107],[.24,-.277,.015,.139],[.61,-.238,.028,.159]])
+      for(let j=0;j<3;j++){
+        const z=(.048+j*.092)*k
+        b.rod(steel,[.562,-.321,z],[.593,-.224,z+.029*k],.014,4)
+      }
+      b.plate(carbon,-.11,.36,.484*k,.35,.132,.07,.025)
+      for(const x of [-.21,-.103,.002])b.rod(steel,[x,.365,.518*k],[x,.365,.539*k],.027)
+    }
+    if(mask==='welded-cage'){
+      const rim:Pt[]=[[.716,-.146,0],[.59,-.089,.386*k],[.202,-.028,.557*k]]
+      for(let j=0;j<3;j++){
+        const bar=rim.map(([x,y,z]):Pt=>[x-.035*j,y-j*.114,z*(1-.063*j)])
+        b.rod(j===1?ink:steel,bar[0],bar[1],.022,6)
+        b.rod('#914d29',bar[1],bar[2],.028,6)
+        if(hero)b.orb(trim,...bar[1],.032,.036,.032,7)
+      }
+      b.rod(carbon,[.298,-.18,.372*k],[.298,-.18,.543*k],.138,n)
+      b.rod(steel,[.298,-.18,.544*k],[.298,-.18,.557*k],.112,n)
+      if(hero)for(let i=-1;i<=1;i++)b.plate(ink,.298,-.18+i*.049,.56*k,.139,.021,.013)
+    }
+    if(mask==='hockey-mask'||mask==='vampire-cowl'){
+      const vamp=mask==='vampire-cowl'
+      const brow=[[.11,.124,.016,.097],[.397,.187,.029,.109],[.774,.205,.046,.09],[1.182,.165,.015,.081]]
+      surface(vamp?trim:carbon,brow)
+      surface(vamp?'#fe92ae':paint,brow.map(([x,y,z,r])=>[x,y+z,.017,r+.006]))
+      if(vamp){
+        const edge:Pt[]=[[.153,.325,.319*k],[-.173,.698,.448*k],[-.186,.128,.501*k]]
+        b.face('#531b46',...edge)
+        b.loft('#231533',edge,edge.map(([x,y,z])=>[x-.141,y-.031,z*.87]))
+        b.rod(trim,edge[0],edge[1],.016)
+      }else{
+        const chin=[[.46,-.32,.039,.044],[.701,-.292,.056,.083],[.978,-.217,.02,.082]]
+        surface(carbon,chin)
+        if(hero)for(const dy of [-.015,.017])surface(steel,chin.map(([a,y,,r])=>[a,y+dy,.006,r+.006]))
+      }
+    }
+    // A recessed speaker, perforated ring and cable to the lower shell.
+    if(hero){
+      for(let j=0;j<8;j++){
+        const a=j*Math.PI/4,x=.101*Math.cos(a),y=.101*Math.sin(a)-.024
+        b.rod(ice,[x,y,k*.595],[x,y,k*.604],.011,5)
+      }
+      const wire:Pt[]=[[-.069,-.094,.567*k],[-.164,-.212,.537*k],[-.287,-.241,.422*k],[-.321,-.291,.291*k]]
+      for(let j=1;j<wire.length;j++)b.rod(ink,wire[j-1],wire[j],.022)
+    }
+  }
+}
+
 export function makeDriver(b:Batch,config:DriverStudioConfig|number,hero:boolean,wheel=true):void{
   const s=typeof config==='number'?driverStudio(config):config
   const {suit,gloves,suitColor:paint,suitTrim:trim,visorGlow:light}=s
@@ -423,7 +547,24 @@ export function makeDriver(b:Batch,config:DriverStudioConfig|number,hero:boolean
   const metal=armor?(suit==='rusted-armor'?'#cb5934':steel):jacket?ink:trim
   const strap=suit==='neon-racing-harness'?light:trim
   const n=hero?12:6
-  b.orb(carbon,-.62,1.018,0,.154,.389,.486,n,.14)
+  // Contoured seat back, low enough to keep the rear strap visible.
+  const seat=(y:number,x:number,w:number,d:number)=>circle(n,a=>[x+d*Math.cos(a),y,w*Math.sin(a)])
+  rings(b,carbon,[seat(.706,-.584,.373,.085),seat(.856,-.589,.43,.161),
+    seat(1.142,-.651,.418,.153),seat(1.313,-.662,.296,.083),seat(1.351,-.666,.232,.043)],
+    [.41,.56,.83,1.04,.86])
+  b.face(ink,...seat(1.351,-.666,.232,.043))
+  if(hero){
+    const rear:Pt[]=[[-.712,1.292,-.24],[-.733,1.325,-.135],[-.736,1.329,0],
+      [-.733,1.325,.135],[-.712,1.292,.24]]
+    b.loft(trim,rear,rear.map(([x,y,z])=>[x-.012,y-.024,z]))
+    for(const k of sides){
+      const web:Pt[]=[[-.715,1.293,.177*k],[-.792,1.14,.207*k],[-.763,.999,.193*k],[-.724,.83,.136*k]]
+      b.loft(ink,web,web.map(([x,y,z])=>[x+.01,y,z+.093*k]))
+      b.loft(trim,web,web.map(([x,y,z])=>[x+.002,y,z+.031*k]))
+    }
+    b.plate(ink,-.804,1.14,0,.018,.155,.229,.008)
+    for(let j=-1;j<=1;j++)b.plate(j?steel:trim,-.817,1.14,.056*j,.012,.088,.023)
+  }
   b.orb(paint,-.213,1.043,0,.324,.378,.444,n)
   b.orb(suit==='ghoul-hoodie'?trim:ink,-.237,1.257,0,.303,.103,.369,n)
   if(suit==='tuxedo-blazer')b.plate(ice,.096,1.132,0,.042,.174,.143)
@@ -439,10 +580,26 @@ export function makeDriver(b:Batch,config:DriverStudioConfig|number,hero:boolean
     b.loft(strap,belt(-.05),belt(.05))
     if(hero)b.loft(ink,belt(.016),belt(.028).map(([x,y,z])=>[x+.006,y+.006,z]))
     b.orb(metal,-.181,1.147,k*.418,.187,.174,.171,n)
+    // The shoulder yoke carries through to the chase view behind the helmet.
+    const pad=(u:number):Pt[]=>[[-.697,1.07+u,.323*k],[-.548,1.256+u,.395*k],
+      [-.36,1.333+u,.461*k],[-.176,1.312+u,.515*k],[-.035,1.206+u,.515*k]]
+    b.loft(metal,pad(-.08),pad(0))
+    b.loft(trim,pad(.004),pad(.032))
+    if(hero){
+      b.loft(carbon,pad(.033),pad(.033).map(([x,y,z])=>[x,y+.019,z*.76]))
+      for(let j=0;j<3;j++){
+        const x=-.62+j*.052,y=1.181+j*.052
+        b.rod(steel,[x,y,k*.367],[x,y,k*.406],.013,5)
+      }
+    }
     if(suit==='tattered-vampire-cape'){
-      const hem=(w:number):Pt[]=>[[-.163,1.211,(.399+w)*k],[-.693,1.34,(.574+w)*k],[-1.223,1.063,(.489+w)*k]]
-      b.loft(red,hem(0),hem(-.233))
-      b.loft(trim,hem(.035),hem(0))
+      const fold=(i:number):Pt[]=>{
+        const t=i/6,pleat=i%2*.045
+        return [[-.163-.352*(1-t),1.247,.414*t*k],[-.69,1.412+pleat-.05*t,.576*t*k],
+          [-.934,1.315+pleat,.61*t*k],[-1.23+pleat*3,1.028+t*.047+pleat,.56*t*k]]
+      }
+      for(let i=0;i<6;i++)b.loft(i%2?'#962445':'#df2045',fold(i),fold(i+1))
+      b.loft(trim,fold(6),fold(6).map(([x,y,z])=>[x,y+.018,z+.024*k]))
     }
     if(armor)b.plate(metal,-.17,1.22,.427*k,.318,.122,.31,.049)
     if(hero){

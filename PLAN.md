@@ -1,6 +1,6 @@
 # Night Crash Inn · Project status
 
-December 20, 2026 · The Phantom and Daytona architecture are approved. Review [Section 17 and the haunted Inn in motion](docs/playtest/daytona-after-dark.md) before extending Daytona. G1 still needs a first drive on a physical phone. Record the first missed input and what the player tried instead. The [spec](spec.md) describes the game. The [backlog](_ledgers/backlog.md) keeps the remaining work in one place.
+December 20, 2026 · The animated grandstand and Inn are approved. Review the [complete Daytona lap and driver lineup](docs/playtest/daytona-full-moon.md) before starting the next speedway. G1 still needs a first drive on a physical phone. Record the first missed input and what the player tried instead. The [spec](spec.md) describes the game. The [backlog](_ledgers/backlog.md) keeps the remaining work in one place.
 
 | ID | Phase | Status | Scope | Evidence | Next gate |
 |---|---|---|---|---|---|
@@ -22,7 +22,8 @@ December 20, 2026 · The Phantom and Daytona architecture are approved. Review [
 | NCI-16 | Generation II | Direction established | Stylized realism and adaptive graphics on one racing foundation | [Generation II baseline](docs/playtest/generation-ii.md) | Phantom review passed under DEC-052. Review the first Daytona section under NCI-18 |
 | NCI-17 | Phantom Coupe | Gray model approved | Generation II game mesh, neutral viewer, GLB and six reserved accent mounts | [Phantom Coupe review](docs/playtest/phantom-coupe.md) | Use the approved Phantom in NCI-18. Reserve the six accent mounts for VIS-03 |
 | NCI-18 | Daytona Deadlight | Architecture approved | One grandstand, the vacancy sign and the Inn on the Daytona home straight | [Daytona study](docs/playtest/daytona-deadlight.md) | Review the animated section under NCI-19 |
-| NCI-19 | Daytona After Dark | Local study in review | Section 17 spectators, deeper shadows and moving silhouettes inside the Inn | [After Dark study](docs/playtest/daytona-after-dark.md) | Review the crowd and the haunted Inn in motion before expanding Daytona |
+| NCI-19 | Daytona After Dark | Animated section approved | Section 17 spectators, deeper shadows and moving silhouettes inside the Inn | [After Dark study](docs/playtest/daytona-after-dark.md) | Review the complete Daytona lap under NCI-20 |
+| NCI-20 | Daytona Full Moon | Local study in review | Daytona full lap, six new landmarks, animated stands and eight revised driver models | [Full lap and drivers](docs/playtest/daytona-full-moon.md) | Review Daytona and the character models before beginning the next speedway |
 
 ## How a change moves through the project
 

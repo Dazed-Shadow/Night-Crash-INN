@@ -5,15 +5,19 @@ import {pathToFileURL} from 'node:url'
 import {writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
-const path='reports/generation-ii/daytona/Daytona After Dark'
+const path='reports/generation-ii/lap/Daytona Full Moon'
+const lap=process.argv.includes('--lap')
+const output=lap?'reports/generation-ii/lap/One lap.webm':path+'.webm'
 const width=1280,height=720,fps=24
-const shots=[
+const shots=lap?[['Chase',54,0,0,1]]:[
   // camera, seconds, scene time, start and end dolly fractions
-  ['Grandstand',3,0,-.05,.13],
-  ['Crowd',4,3,-.1,.085],
-  ['Inn',3,.2,-.06,.14],
-  ['Rooms',6,4.45,-.13,.075],
-  ['Reveal',3,3.1,.08,-.04]
+  ['Finish',2,0,-.08,.09],['Tower',2,4,-.13,.03],
+  ['Crowd',2,2,-.04,.1],['Reveal',2,5,.05,-.11],
+  ['Beacon',3,3.2,-.12,.015],['Wreck',3,1,-.14,.04],
+  ['Midway',4,1.5,-.16,.02],['Chapel',3,0,-.1,.06],
+  ['Hollow',2,3.5,-.17,.04],['Driver-2',2,2,-.61,.2],
+  ['Driver-5',2,.3,.38,-.47],['Driver-6',2,1,-.38,.35],
+  ['Driver-0',2,.3,.64,-.25]
 ]
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
 try{
@@ -42,7 +46,8 @@ try{
     let n=0
     for(const [name,duration,start,a,b] of shots){
       for(let i=0;i<fps*duration;i++){
-        window.study.frame(name,start+i/fps,a+(b-a)*i/(duration*fps-1))
+        const phase=i/(duration*fps-1)
+        window.study.frame(name,start+i/fps,a+(b-a)*phase,true,phase*window.study.length)
         const frame=new VideoFrame(canvas,{timestamp:Math.round(n++*1e6/fps)})
         encoder.encode(frame,{keyFrame:i%fps===0})
         frame.close()
@@ -58,7 +63,7 @@ try{
   assert.equal(frames.length,duration*fps)
   frames.sort((a,b)=>a.ms-b.ms)
   assert.ok(frames[0].key)
-  // Minimal single-track WebM. One millisecond ticks, one short cluster.
+  // Start a cluster on the first keyframe of each ten-second interval.
   const uint=n=>{const b=Buffer.alloc(4);b.writeUInt32BE(n);return b}
   function tag(id,...items){
     const payload=Buffer.concat(items.map(v=>typeof v==='number'?uint(v):Buffer.from(v)))
@@ -71,27 +76,33 @@ try{
   const info=tag('1549a966',tag('2ad7b1',1000000),tag('4d80','NCI'),tag('5741','NCI'),tag('4489',seconds))
   const track=tag('1654ae6b',tag('ae',tag('d7',1),tag('73c5',1),tag('83',1),
     tag('86','V_VP8'),tag('e0',tag('b0',width),tag('ba',height))))
-  const blocks=frames.map(({ms,key,data})=>{
-    const b=Buffer.alloc(4)
-    b[0]=0x81
-    b.writeInt16BE(ms,1)
-    b[3]=key?128:0
-    return tag('a3',b,data)
-  })
-  const film=Buffer.concat([header,tag('18538067',info,track,tag('1f43b675',tag('e7',0),...blocks))])
-  await writeFile(path+'.webm',film)
+  const clusters=[]
+  for(let i=0;i<frames.length;i+=10*fps){
+    assert.ok(frames[i].key)
+    const base=frames[i].ms
+    const blocks=frames.slice(i,i+10*fps).map(({ms,key,data})=>{
+      const b=Buffer.alloc(4)
+      b[0]=0x81
+      b.writeInt16BE(ms-base,1)
+      b[3]=key?128:0
+      return tag('a3',b,data)
+    })
+    clusters.push(tag('1f43b675',tag('e7',base),...blocks))
+  }
+  const film=Buffer.concat([header,tag('18538067',info,track,...clusters)])
+  await writeFile(output,film)
   await p.evaluate(async url=>{
     const v=document.createElement('video')
     v.muted=true
     v.src=url
     await v.play()
     v.pause()
-    for(const t of [4,13,18]){
+    for(const t of [4,13,18,v.duration-1]){
       v.currentTime=t
       await new Promise((resolve,reject)=>{v.onseeked=resolve;v.onerror=reject})
       if(Math.abs(v.currentTime-t)>.05||v.videoWidth!==1280)throw Error('Decode failed')
     }
-  },pathToFileURL(path+'.webm').href)
+  },pathToFileURL(output).href)
   assert.deepEqual(errors,[])
   console.log(frames.length,'frames verified in offline Chrome,',film.length,'bytes')
 }finally{await browser.close()}

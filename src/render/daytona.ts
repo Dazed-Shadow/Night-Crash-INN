@@ -43,7 +43,7 @@ export const floors=[2.34,8.06]
 
 // Faces feed the existing district atlas. Use darker soffits, returns and
 // reveals so that the light direction survives on the minimum quality profile.
-function kit(writer:SectionWriter,p:Point){
+export function kit(writer:SectionWriter,p:Point){
   const {quad,sprite}=writer
   function face(x:number,y:number,z:number,w:number,h:number,c:string,tile:DetailTile='solid',upper?:string){
     quad(c,p(x-w/2,z,y),p(x+w/2,z,y),p(x+w/2,z,y+h),p(x-w/2,z,y+h),tile,upper)
@@ -398,7 +398,7 @@ function grounds({quad,p,box,glow}:Kit){
 
 // A small grove frames the drive. Segmented trunks and folded fronds keep
 // silhouette and depth when seen from either end of the straight.
-function palm({p,quad,beam}:Kit,h:number,lean:number){
+export function palm({p,quad,beam}:Kit,h:number,lean:number){
   const x=(t:number)=>lean*(2*t-t*t)
   for(let j=0;j<7;j++)beam([x(j/7),h*j/7,0],[x((j+1)/7),h*(j+1)/7,0],.58-j*.042,'#32233d','#563047')
   for(let i=0;i<15;i++){

@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { setupPhantom } from './phantom-fixture.mjs'
 
 const url=pathToFileURL('reports/generation-ii/Night Crash Inn - Generation II.html').href+'?verify=1'
-const out='reports/generation-ii/daytona'
+const out='reports/generation-ii/lap'
 await mkdir(out,{recursive:true})
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
 try{
@@ -28,14 +28,16 @@ try{
     assert.equal(initial.stop,'daytona')
     assert.equal(initial.chassis,'phantom-coupe')
     assert.equal(initial.fieldSize,16)
-    for(const [s,cam] of [[494,'chase'],[545,'hood'],[593,'chase']]){
+    const lapSamples=[240,500,550,600,1010,1500,2160,2550,3040,3530,3910]
+    for(const [index,s] of lapSamples.entries()){
+      const cam=(index+(mode==='circuit'?1:0))%2?'hood':'chase'
       if((await state()).camera!==cam)await p.tap('[data-camera]')
       await p.evaluate(s=>{
         const g=window.__RACE_DEBUG__
         // The rear rows of the grid start just before the lap wraps to zero.
         for(let i=0;i<600;i++){
           const at=g.state().playerS
-          if(at>=s&&at<3850)break
+          if(at>=s&&(at<3850||s>3850))break
           g.simulate(.04,false)
         }
       },s)
@@ -48,6 +50,12 @@ try{
       const info=await p.evaluate(()=>window.__RACE_DEBUG__.renderInfo())
       console.log(mode,st.seed,cam,Math.round(st.playerS),info.profile,info.calls,info.triangles)
     }
+    const lap=(await state()).lap
+    await p.evaluate(()=>{
+      const g=window.__RACE_DEBUG__,start=g.state().lap
+      for(let i=0;i<180&&g.state().lap===start;i++)g.simulate(.04,false)
+    })
+    assert.ok((await state()).lap>lap,'complete a full lap')
     assert.deepEqual(errors,[])
     await p.close()
   }
