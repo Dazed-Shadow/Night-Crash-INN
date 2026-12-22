@@ -45,7 +45,7 @@ export function centerWheel(c:CarState) {
 
 // A five-speed box. Engine pitch drops at each shift while road speed
 // stays continuous. These ratios only drive the tach and audio.
-const shifts=[0,.27,.46,.65,.84,1.32]
+const shifts=[0,.27,.46,.65,.84,1.55]
 export function gearAt(ratio:number) {
   let gear=1
   while(gear<5 && ratio>=shifts[gear])gear++

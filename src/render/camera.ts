@@ -7,7 +7,7 @@ const want = new THREE.Vector3()
 const look = new THREE.Vector3()
 const wantUp = new THREE.Vector3()
 
-type CamState = { init: boolean; up: THREE.Vector3; x: number; lead: number }
+type CamState = { init: boolean; up: THREE.Vector3; x: number; lead: number; load:number; wide:number }
 const states = new WeakMap<THREE.PerspectiveCamera, CamState>()
 
 // Fraction of the track bank the chase camera rolls with (keeps the horizon readable on a phone).
@@ -19,29 +19,43 @@ const worldUp = new THREE.Vector3(0, 1, 0)
 function stateFor(cam: THREE.PerspectiveCamera): CamState {
   let st = states.get(cam)
   if (!st) {
-    st = { init: false, up: new THREE.Vector3(0, 1, 0), x: 0, lead: 0 }
+    st = { init: false, up: new THREE.Vector3(0, 1, 0), x: 0, lead: 0, load:0, wide:0 }
     states.set(cam, st)
   }
   return st
 }
 
-// Chase: exactly 9 m behind (along s) and 3.2 m above the track frame at any speed. Only the lateral
-// offset and the roll are smoothed, so the follow distance cannot grow with speed. Hood: rigid at the windshield.
+// Keep cruising distance stable. Longitudinal load moves the rig by at most
+// 42 cm. Only a player wreck opens up the shot to show the surrounding lanes.
+export function drivingFov(hood:boolean,pace:number,boost:number,wreck:boolean,reduced:boolean){
+  const base=hood?68:58
+  if(reduced)return base
+  if(wreck)return 72
+  return base + 6*(Math.min(1.55,Math.max(0,pace))-1) + boost
+}
+type View=Pick<CarState,'s'|'x'> & Partial<Pick<CarState,'yaw'|'pitch'|'roll'>> & { pace?:number; wreck?:boolean; steady?:boolean }
 // Call once per rendered frame. Snaps on first call, dt <= 0, or after a teleport.
-export function updateCamera(cam: THREE.PerspectiveCamera, track: Track, car: Pick<CarState, 's' | 'x'> & Partial<Pick<CarState,'yaw'|'pitch'|'roll'>>, mode: 'chase' | 'hood', dt: number): void {
+export function updateCamera(cam: THREE.PerspectiveCamera, track: Track, car: View, mode: 'chase' | 'hood', dt: number): void {
   const st = stateFor(cam)
   const snap = !st.init || dt <= 0 || Math.abs(car.x-st.x)>4
   const yaw=Math.max(-.18,Math.min(.18,car.yaw??0))
   st.lead=snap?yaw:st.lead+(yaw-st.lead)*(1-Math.exp(-dt*8))
   if (mode === 'chase') {
+    const wide=car.wreck?1:0
+    const load=Math.tanh((car.pitch??0)*48)
+    st.load=car.steady||snap?0:st.load+(load-st.load)*(1-Math.exp(-dt*10))
+    st.wide=car.steady?0:snap?wide:st.wide+(wide-st.wide)*(1-Math.exp(-dt*(wide?13:6)))
+    const back=CHASE_BACK+st.load*.42+st.wide*5.8
+    const rise=CHASE_UP+st.wide*3.6-(car.steady?0:Math.min(1.55,car.pace??0)*.17)
     st.x = snap ? car.x : st.x + (car.x - st.x) * (1 - Math.exp(-dt * 7))
-    track.frameInto(scratch, car.s - CHASE_BACK, st.x)
-    want.set(scratch.pos[0] + scratch.up[0] * CHASE_UP, scratch.pos[1] + scratch.up[1] * CHASE_UP, scratch.pos[2] + scratch.up[2] * CHASE_UP)
+    track.frameInto(scratch, car.s - back, st.x)
+    want.set(scratch.pos[0] + scratch.up[0] * rise, scratch.pos[1] + scratch.up[1] * rise, scratch.pos[2] + scratch.up[2] * rise)
     wantUp.set(scratch.up[0], scratch.up[1], scratch.up[2])
-    track.frameInto(scratch, car.s + 16, car.x*.89 + st.lead*4)
+    track.frameInto(scratch, car.s + 16 - st.wide*13, car.x*.89 + st.lead*4)
     look.set(scratch.pos[0] + scratch.up[0] * 0.8, scratch.pos[1] + scratch.up[1] * 0.8, scratch.pos[2] + scratch.up[2] * 0.8)
     wantUp.lerpVectors(worldUp, wantUp, CHASE_ROLL).normalize()
   } else {
+    st.wide=st.load=0
     st.x = car.x
     track.frameInto(scratch, car.s + 0.6, car.x)
     want.set(scratch.pos[0] + scratch.up[0] * 1.3, scratch.pos[1] + scratch.up[1] * 1.3, scratch.pos[2] + scratch.up[2] * 1.3)

@@ -3,8 +3,10 @@ import './ui/tour.css'
 import './ui/race.css'
 import type * as THREE from 'three'
 import { registerDebug } from './debug.ts'
-import { loadSave, writeSave, type Settings } from './core/storage.ts'
+import { defaultSave, loadSave, writeSave, type Settings } from './core/storage.ts'
+import { createPractice } from './study/recoveryRun.ts'
 import { createLoop } from './core/loop.ts'
+import { createRecoveryClock } from './core/recoveryClock.ts'
 import { motorRevs } from './sim/handling.ts'
 import { TOUR } from './track/tour.ts'
 import { appearance } from './core/career.ts'
@@ -17,7 +19,7 @@ import { createScene } from './render/scene.ts'
 import { driveIn } from './render/driveIn.ts'
 import { buildTrackMesh, disposeTrackMesh } from './render/trackMesh.ts'
 import { applyCarLod, buildCar, placeCar, disposeCar, updateShowCar } from './render/carMesh.ts'
-import { blocksChase, resetCamera, updateCamera } from './render/camera.ts'
+import { blocksChase, drivingFov, resetCamera, updateCamera } from './render/camera.ts'
 import { lerp, lerpWrap } from './render/interp.ts'
 import { createFx } from './render/fx.ts'
 import { createCrewFx } from './render/crewFx.ts'
@@ -54,9 +56,11 @@ document.body.classList.toggle('desktop',!isTouch)
 const portrait=matchMedia('(orientation: portrait)')
 const upright=()=>isTouch&&portrait.matches
 const ov=createOverlays(el('card'),el('notice'))
-const save=loadSave(undefined,ov.toast)
+const practice=import.meta.env.NCI_REVIEW&&document.querySelector('meta[name="aftertouch-practice"]')?createPractice():null
+document.body.classList.toggle('drill',!!practice)
+const save=practice?defaultSave():loadSave(undefined,ov.toast)
 grantUnlocks(save)
-const found=salvage(save,Date.now())
+const found=practice?0:salvage(save,Date.now())
 if(found)ov.toast('Welcome back! Your pit crew salvaged +'+found+' Scrap')
 const audio=createAudio()
 const kit=createScene(canvas)
@@ -76,7 +80,9 @@ let closeScreen:()=>void=()=>{}
 const frame:TrackFrame={pos:[0,0,0],tangent:[0,0,0],right:[0,0,0],up:[0,0,0],bank:0,curvature:0}
 const events:SimEvent[]=[]
 const prevS=new Float64Array(16),prevX=new Float64Array(16)
-const view={s:0,x:0,yaw:0,roll:0,pitch:0}
+const view={s:0,x:0,yaw:0,roll:0,pitch:0,pace:0,wreck:false,steady:false}
+const recoveryClock=createRecoveryClock()
+let recovering=false
 const playing=()=>phase==='green'||phase==='countdown'
 const player=()=>race.world.cars[race.playerId]
 const lapOf=()=>Math.min(race.world.track.def.laps,Math.max(1,player().lap+1))
@@ -98,7 +104,7 @@ function settings(patch:Partial<Settings>){
   refreshSettings()
   if(patch.camera)resetCamera(kit.camera)
   if(playing())player().mc.loadout.autoBoost=save.settings.autoBoost
-  writeSave(save)
+  if(!practice)writeSave(save)
 }
 const input=createInput(touch,()=>save.settings,settings,ov.toast)
 function restored(){
@@ -158,13 +164,13 @@ function showroom(dt:number,now:number){
   const t=save.settings.reducedMotion?0:now/1000
   orbit+=(angle-orbit)*(save.settings.reducedMotion?1:1-Math.exp(-10*dt))
   const a=orbit+(phase==='hub'?.055*Math.sin(t*.57):0)
-  const dist=zoom?3.15:home?Math.max(small?13.7:12.4,16.6/aspect):Math.max(9.5,(phase==='pit'?25:18)/aspect)
+  const dist=practice?Math.max(9.7,17/aspect):zoom?3.15:home?Math.max(small?13.7:12.4,16.6/aspect):Math.max(9.5,(phase==='pit'?25:18)/aspect)
   const x=hero.position.x-(zoom?.23:0),y=zoom?1.65:1.05,z=hero.position.z
   cam.position.set(x+dist*Math.cos(a),y+dist*(zoom?.09:.16),z+dist*Math.sin(a))
   cam.up.set(0,1,0)
   cam.fov=34
   cam.lookAt(x,y,z)
-  cam.setViewOffset(w,h,w*(home?.21:phase==='pit'?.317:.235),home?-h*(small?.03:.054):0,w,h)
+  cam.setViewOffset(w,h,w*(practice?-.208:home?.21:phase==='pit'?.317:.235),home?-h*(small?.03:.054):0,w,h)
   updateShowCar(hero,t,rev)
   if(home)kit.renderer.render(stage,cam)
   else{
@@ -175,6 +181,7 @@ function showroom(dt:number,now:number){
   if(phase==='studio')audio.setEngine(rev?.84:0,0,rev,save.loadout.chassisId)
 }
 function clearScreen(){
+  if(practice)delete document.body.dataset.pass
   closeScreen()
   closeScreen=()=>{}
   screen.replaceChildren()
@@ -198,6 +205,7 @@ function clearScreen(){
   if(!upright()&&!document.hidden){loop.resume();audio.resume();audio.setEngine(0,0,false);audio.setScrape(false)}
 }
 function openRadio(){
+  if(practice)return
   if(radioOpen)return
   radioOpen=true
   const layer=document.createElement('div')
@@ -214,10 +222,15 @@ function openRadio(){
     if(loop.paused)audio.suspend()
   })
 }
-const openSettings=()=>showSettings(()=>save.settings,settings,input.requestTilt,()=>{},openRadio)
+const openSettings=()=>showSettings(()=>save.settings,settings,input.requestTilt,()=>{},practice?undefined:openRadio)
 function openHub(){
   clearScreen();phase='hub'
   orbit=1
+  if(practice){
+    preview()
+    practice.menu(screen,save.settings,()=>start('brawl'))
+    return
+  }
   closeScreen=showTour(screen,save,{preview:()=>preview(),start,studio:openStudio,grounds:openGrounds,settings:openSettings,meta:openMeta,nowPlaying:()=>audio.radio.title,subscribe:audio.radio.subscribe,radio:openRadio,toast:ov.toast,restored})
 }
 let arrival:((now:number)=>void)|undefined
@@ -265,6 +278,7 @@ function snapPrev(){
 }
 function start(next:Mode){
   mode=next
+  if(practice){clearScreen();mountRace(0);return}
   if(mode==='circuit'){
     if(!save.activeRun)startRun(save)
     if(save.activeRun!.inPit){openMeta('pit','circuit');return}
@@ -276,12 +290,14 @@ function start(next:Mode){
 function mountRace(index:number){
   changeTrack(index)
   const config=makeConfig(save,mode)
-  seed=mode==='circuit'?save.activeRun!.seed:crypto.getRandomValues(new Uint32Array(1))[0]
+  seed=practice?417:mode==='circuit'?save.activeRun!.seed:crypto.getRandomValues(new Uint32Array(1))[0]
   const laps=mode==='brawl'?venue.track.laps:CIRCUIT_LAPS[config.heat]
   const look=appearance(save)
   look.chassisId=config.chassisId;look.driverId=config.driverId
   race=createRace({track:{...venue.track,laps},seed,playerGrid:12,playerLook:look,config})
   phase='countdown'
+  if(practice){practice.begin(race);phase='green'}
+  if(practice?.pass)document.body.dataset.pass=practice.pass===1?'Pass A':'Pass B'
   groups=race.world.cars.map(c=>{
     const g=buildCar(c.look,c.id===race.playerId)
     kit.scene.add(g)
@@ -293,8 +309,10 @@ function mountRace(index:number){
   kit.camera.updateProjectionMatrix()
   resetCamera(kit.camera)
   snapPrev();frames=punch=0
+  recoveryClock.reset()
+  recovering=false
   const goal=mode==='brawl'?venue.event:config.heat===5?'Beat the boss':'Finish top '+CUTOFFS[config.heat-1]
-  count.start(venue.venue,goal)
+  if(!practice)count.start(venue.venue,goal)
   hud.show()
   hud.update(race)
   touch.hidden=false
@@ -303,6 +321,7 @@ function mountRace(index:number){
 }
 function finish(){
   if(!playing())return
+  if(practice){openHub();return}
   phase='results'
   const best=save.records.trackBests[venue.id]?.bestBrawlScore??0
   const payout=settle(save,mode,venue.id,race.summary())
@@ -317,7 +336,7 @@ function pause(){
   input.cancel()
   touch.inert=el('hud').inert=true
   loop.pause();audio.suspend()
-  if(!upright())ov.showPause({onResume:resume,onRestart:()=>start(mode),onTour:openHub,onSettings:openSettings,onRadio:openRadio})
+  if(!upright())ov.showPause({onResume:resume,onRestart:()=>start(mode),onTour:openHub,onSettings:openSettings,onRadio:practice?undefined:openRadio})
 }
 function resume(){
   if(upright()||document.hidden||radioOpen||settingsOpen()||document.querySelector('dialog[open]'))return
@@ -331,7 +350,14 @@ function advance(dt:number){
   if(i.camToggle)camera()
   snapPrev()
   const green=race.phase==='green'
-  race.step(dt,i)
+  if(practice?.before(race)){
+    snapPrev()
+    for(const e of race.world.events)if(e.kind==='wreck'){events.push(e);hud.feedback(e,race)}
+  }
+  race.step(dt,practice ? {steer:practice.steer(race,i.steer),brake:false,throttle:1} : i)
+  const m=player().mc
+  if(!practice||practice.slow)recoveryClock.advance(m.aftertouch,m.wreckAge,dt)
+  if(practice?.done(race)){finish();return}
   if(green){
     for(const e of race.world.events){
       events.push(e)
@@ -364,12 +390,14 @@ function render(alpha:number){
     const s=Math.abs(prevS[id]-car.s)>3?car.s:lerpWrap(prevS[id],car.s,alpha,track.length)
     const x=lerp(prevX[id],car.x,alpha)
     if(car===c){view.s=s;view.x=x}
-    placeCar(groups[id],track.frameInto(frame,s,x),car,reduced?0:w.time)
+    placeCar(groups[id],track.frameInto(frame,s,x),car,reduced?0:w.time,reduced)
   }
   const hood=save.settings.camera==='hood'&&!m.aftertouch
   punch=Math.max(0,punch-dt)
-  const pace=Math.min(1,c.v/track.def.topSpeed)
-  const fov=(hood?68:58)+(reduced?0:(pace-1)*6+(m.aftertouch?12:m.burning?9:c.boost?5:0)-punch*32)
+  view.pace=c.v/track.def.topSpeed
+  view.wreck=!!m.aftertouch
+  view.steady=reduced
+  const fov=drivingFov(hood,view.pace,(m.burning?6:c.boost?4:0)-punch*22,view.wreck,reduced)
   if(Math.abs(cam.fov-fov)>.04){cam.fov+=(fov-cam.fov)*(1-Math.exp(-dt*14));cam.updateProjectionMatrix()}
   view.yaw=reduced?0:c.yaw
   view.pitch=reduced?0:c.pitch
@@ -385,13 +413,14 @@ function render(alpha:number){
   pocketDisplay.update(c,groups[c.id],hood)
   fx.onEvents(events,w.cars,c.id)
   audio.onEvents(events,c.id,w.cars,track)
-  if(frames%6===0)hud.update(race)
+  if(frames%6===0||view.wreck!==recovering)hud.update(race)
+  recovering=view.wreck
   audio.setEngine(motorRevs(c.v/track.def.topSpeed),c.draft,true,c)
   const rolling=c.v>1&&!c.spin&&!m.respawn&&!m.eliminated
   audio.setScrape(rolling&&c.onWall,rolling&&c.v>14?c.tireSlip:0)
   events.length=0
   fx.update(dt)
-  if(!reduced){
+  if(!reduced&&!view.wreck){
     const [sx,sy]=fx.shakeOffset()
     cam.translateX(sx);cam.translateY(sy)
   }
@@ -405,10 +434,10 @@ function render(alpha:number){
   frames++
   count.step(phase==='countdown'?Math.min(2,Math.max(0,3-Math.ceil(race.countdown))):w.time<.7?3:4)
 }
-const loop=createLoop({step:advance,render})
+const loop=createLoop({step:advance,render,rate:()=>playing()?recoveryClock.rate():1})
 loop.onHidden=()=>{
   audio.suspend()
-  save.lastVisitMs=Date.now();writeSave(save)
+  if(!practice){save.lastVisitMs=Date.now();writeSave(save)}
   pause()
 }
 function resize(){
@@ -429,7 +458,7 @@ portrait.addEventListener('change',()=>{
 window.addEventListener('resize',resize)
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden||upright())return
-  if(!playing()){
+  if(!playing()&&!practice){
     const amount=salvage(save,Date.now())
     if(amount)ov.toast('Welcome back! +'+amount+' Scrap')
     if(phase==='hub'&&amount)openHub()
@@ -438,7 +467,7 @@ document.addEventListener('visibilitychange',()=>{
   if(!loop.paused||radioOpen)audio.resume()
 })
 if(!isTouch)window.addEventListener('blur',()=>{if(!radioOpen)pause()})
-window.addEventListener('pagehide',()=>{save.lastVisitMs=Date.now();writeSave(save)})
+window.addEventListener('pagehide',()=>{if(!practice){save.lastVisitMs=Date.now();writeSave(save)}})
 window.addEventListener('keydown',e=>{
   if(settingsOpen()||radioOpen||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target instanceof HTMLInputElement)return
   if(e.code==='KeyF'&&document.fullscreenEnabled){
@@ -487,6 +516,8 @@ registerDebug('state',()=>({
     playerS:player().s,fieldSize:race.world.cars.length,chassis:player().look.chassisId,
     speed:player().v,mph:Math.round(player().v*2.23694),spin:player().spin,countdown:race.countdown,
     wheel:player().steering,yaw:player().yaw,lateral:player().vx,roll:player().roll,
+    aftertouch:player().mc.aftertouch,recoveries:player().mc.aftertouchKOs,rate:recoveryClock.rate(),
+    pitch:player().pitch,fov:kit.camera.fov,viewDistance:kit.camera.position.distanceTo(groups[race.playerId].position),
     kicks:player().mc.kicks,charge:player().charge,boost:player().boost,tank:player().mc.tank,shunt:player().mc.shuntCooldown,
     patches:player().mc.patches,bank:player().mc.form.bank,form:player().mc.form.active?.def.id,
     formLeft:player().mc.form.left,variant:player().mc.form.active?.variant,formUses:player().mc.form.uses,

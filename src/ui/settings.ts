@@ -9,7 +9,7 @@ export function showSettings(
   set: (patch: Partial<Settings>) => void,
   requestTilt: () => Promise<boolean>,
   onClose: () => void,
-  radio:()=>void,
+  radio?:()=>void,
 ): void {
   if (open) return
   open = true
@@ -92,8 +92,11 @@ export function showSettings(
   const music=document.createElement('button')
   music.className='btn'
   music.textContent='After Hours Radio'
-  music.onclick=()=>{close();radio()}
-  panel.append(music,back)
+  if(radio){
+    music.onclick=()=>{close();radio()}
+    panel.append(music)
+  }
+  panel.append(back)
   root.append(panel)
   document.body.append(root)
   back.focus({ preventScroll: true })

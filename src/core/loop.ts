@@ -15,11 +15,16 @@ export type LoopOptions = {
   render: (alpha: number) => void
   dt?: number
   maxFrame?: number
+  rate?: () => number
 }
 
 export function createLoop(opts: LoopOptions): Loop {
   const dt = opts.dt ?? 1 / 120
   const maxFrame = opts.maxFrame ?? 0.25
+  const stepCost = () => {
+    const rate = opts.rate?.() ?? 1
+    return rate > 0 && rate < 1 ? dt / rate : dt
+  }
   let last: number | null = null
   let acc = 0
   let paused = false
@@ -48,12 +53,16 @@ export function createLoop(opts: LoopOptions): Loop {
       const frameTime = Math.min(Math.max((nowMs - last) / 1000, 0), maxFrame)
       last = nowMs
       acc += frameTime
-      while (acc >= dt - 1e-9) {
+      // A wreck may begin and end inside a single slow display frame.
+      // Spend wall time per tick, never scale the physics step itself.
+      let cost = stepCost()
+      while (acc >= cost - 1e-9) {
+        acc -= cost
         opts.step(dt)
-        acc -= dt
+        cost = stepCost()
       }
       if (acc < 0) acc = 0
-      opts.render(acc / dt)
+      opts.render(acc / cost)
     },
     start() {
       if (running) return

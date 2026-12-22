@@ -67,7 +67,7 @@ export async function writeEditions(root, html) {
 export async function buildGame(root = process.cwd(), { study = false } = {}) {
   const { build } = await import('vite')
   const directory = study ? join(root, 'reports', 'generation-ii', 'dist') : join(root, 'dist')
-  await build({ root, base: './', build: {
+  await build({ root, base: './', define: { 'import.meta.env.NCI_REVIEW': JSON.stringify(study) }, build: {
     outDir: directory,
     assetsInlineLimit: 1_000_000,
     cssCodeSplit: false,
@@ -94,6 +94,11 @@ export async function buildGame(root = process.cwd(), { study = false } = {}) {
     const file = join(dirname(directory), 'Night Crash Inn - Generation II.html')
     const notes = await readFile(join(root, 'src/study/playtest.html'), 'utf8')
     const preview = bundled.replace('</body>', () => notes + '</body>')
+    const drill = join(dirname(directory), 'Driving Practice.html')
+    const practiceStyle = await readFile(join(root, 'src/study/recovery.css'), 'utf8')
+    await writeFile(drill + '.tmp', bundled.replace('</head>', () =>
+      '<meta name="aftertouch-practice"><style>' + practiceStyle + '</style></head>'))
+    await rename(drill + '.tmp', drill)
     const bytes = leanBytes(preview)
     await writeFile(file + '.tmp', preview)
     await rename(file + '.tmp', file)

@@ -1,6 +1,6 @@
 # Night Crash Inn · Project status
 
-December 21, 2026 · All seven Generation II speedways, the powers and transformation visuals remain approved. New section design is paused. The [three-mode review](docs/playtest/gameplay-review.md) records nine proposals and current build evidence. Continue the [pickup and player checks](docs/playtest/pickup-visibility.md). G1 still needs a real phone. See the [spec](spec.md) and [backlog](_ledgers/backlog.md).
+December 21, 2026 · Generation II driving and Aftertouch are ready for [player review](docs/playtest/driving-feel.md). Test the isolated practice file and drive a race in the offline study. Perk and competition balance, the other [gameplay proposals](docs/playtest/gameplay-review.md) and new section work remain on hold. See the [spec](spec.md) and [backlog](_ledgers/backlog.md). Physical phone checks remain open.
 
 | ID | Phase | Status | Scope | Evidence | Next gate |
 |---|---|---|---|---|---|
@@ -34,6 +34,7 @@ December 21, 2026 · All seven Generation II speedways, the powers and transform
 | NCI-28 | Transformation visuals | Transformations approved | Seven base forms and seven variants with articulated parts and a shared timing viewer | [Arsenal study](docs/playtest/arsenal.md) | Check deliberate selection and timing with a player under FORM-01 |
 | NCI-29 | Pickup visibility and playtest notes | Needs player | Gate lane cues, bounded pickup sizes, matched race captures and a local playtest notebook | [Pickup visibility](docs/playtest/pickup-visibility.md) | Compare the first unassisted drive with G3 and PLAY-01. Keep new section design paused. |
 | NCI-30 | Gameplay review | Review only | Three proposals per mode, controlled driving comparisons and offline Inn continuity | [Gameplay review](docs/playtest/gameplay-review.md) | Review a deliberate Aftertouch test first. Hold new section work, track expansion and tuning for review. |
+| NCI-31 | Driving feel and Aftertouch | Needs player | Load-responsive car and camera, extended engine and wind cues, player wreck slow motion, lane targets and isolated driving practice | [Driving feel and Aftertouch](docs/playtest/driving-feel.md) | Compare the same wreck at both speeds, try the blind passes and record an unassisted race under PLAY-03. Review before changing perks or competition. |
 
 ## How a change moves through the project
 

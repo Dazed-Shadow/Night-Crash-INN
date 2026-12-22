@@ -151,6 +151,27 @@ test('all 16 procedural patterns and all 100 block numbers paint distinct determ
   assert.ok(ops.filter(([k])=>k==='fillText').every(([,text])=>text==='ABCDEFGHIJKL'))
 })
 
+test('body load moves the cockpit without lifting the tire assembly or the contact patch',t=>{
+  mockCanvas(t)
+  const group=buildCar({...look,studio:defaultStudio()},true)
+  const {instances,shadow,helmet}=group.userData
+  const frame={pos:[0,0,0],tangent:[1,0,0],up:[0,1,0],right:[0,0,1],curvature:0}
+  const car={s:25,v:72,vx:0,spin:0,steering:0,yaw:0,tireSlip:0,roll:.031,pitch:.018,mc:{stats:{}}}
+  placeCar(group,frame,car,1)
+  assert.ok(group.rotation.z>car.pitch)
+  assert.ok(group.rotation.x>car.roll)
+  assert.ok(helmet.rotation.z<0)
+  for(const part of [instances,shadow]){
+    const q=part.getWorldQuaternion(new THREE.Quaternion())
+    assert.ok(q.angleTo(new THREE.Quaternion())<1e-6)
+  }
+  assert.ok(Math.abs(shadow.getWorldPosition(new THREE.Vector3()).y-.052)<1e-6)
+  const normal=group.rotation.z
+  placeCar(group,frame,car,0,true)
+  assert.ok(group.rotation.z<normal)
+  disposeCar(group)
+})
+
 test('preview swaps dispose every owned GPU resource exactly once, retaining only shared resources',t=>{
   mockCanvas(t)
   let shared

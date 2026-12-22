@@ -86,6 +86,8 @@ export function createMotor(c: AudioContext, output: AudioNode, noise: AudioBuff
   const road = c.createGain()
   road.gain.value = Math.sqrt(c.sampleRate / 48000)
   loop.connect(road)
+  // Wind follows road speed across gear changes. Duck it in a tow or wreck.
+  const wind = level(filter(road, 'bandpass', 540, -4), .007)
   // A little shared, low-frequency RPM variation keeps a held rev alive.
   const flutter = c.createGain()
   flutter.gain.value = 1200
@@ -128,6 +130,8 @@ export function createMotor(c: AudioContext, output: AudioNode, noise: AudioBuff
     const voice = id && Object.hasOwn(voices, id) ? voices[id] : stock
     const r = active ? unit(ratio) : 0
     const tow = unit(draft)
+    const air = unit(((state?.v ?? 0) - 28) / 106)
+    wind(active && !state?.spin ? .115 * air * air * (1 - .48 * tow) : 0, now)
     const hz = engineFreq(r) * voice.pitch
     // Suspension pitch already tracks smoothed longitudinal acceleration.
     const load = state?.spin || m?.brakeTime ? 0 : unit(.5 + (state?.pitch ?? 0) * 36)
@@ -156,6 +160,7 @@ export function createMotor(c: AudioContext, output: AudioNode, noise: AudioBuff
 
   function silence() {
     const now = c.currentTime
+    wind(0, now, .005)
     growl(0, now, .005)
     whine(0, now, .005)
     squeal(0, now, .005)

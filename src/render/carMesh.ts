@@ -208,6 +208,7 @@ const ground=Array.from({length:20},(_,i)=>[i,i+1].map(j=>{
 const spectralBody=new THREE.MeshLambertMaterial({color:0x21ffea,emissive:0x087f8f,vertexColors:true,side:THREE.DoubleSide})
 
 type Parts={
+  shadow: THREE.Object3D
   body:THREE.Mesh
   stockFinish:THREE.Material
   high:THREE.Group
@@ -297,7 +298,7 @@ export function buildCar(look:CarLook,isPlayer=false,damage=0):CarGroup{
   if(!phantom)low.scale.set(length/4.74,1+spec.cockpitMount[1]-.91,width/2)
   low.visible=false
   group.add(high,low)
-  group.userData={body,stockFinish:body.material,high,low,helmet,wheels,instances,lights,owned,decals,spec,disposed:false}
+  group.userData={body,stockFinish:body.material,high,low,helmet,wheels,instances,lights,owned,decals,spec,disposed:false,shadow}
   turnWheels(group.userData,0,0)
   return group
 }
@@ -363,7 +364,7 @@ const vR = new THREE.Vector3()
 
 // The nose follows the steering rack. Sideways motion can lag or even
 // oppose that heading as the driver catches a slide or takes a hit.
-export function placeCar(group: THREE.Group, frame: TrackFrame, car: CarState,time=0): void {
+export function placeCar(group: THREE.Group, frame: TrackFrame, car: CarState,time=0,reduced=false): void {
   group.position.set(frame.pos[0], frame.pos[1], frame.pos[2])
   vT.set(frame.tangent[0], frame.tangent[1], frame.tangent[2])
   vU.set(frame.up[0], frame.up[1], frame.up[2])
@@ -374,18 +375,29 @@ export function placeCar(group: THREE.Group, frame: TrackFrame, car: CarState,ti
   const driving=!!car.mc?.stats
   const slip=driving?Math.max(-.062,Math.min(.062,car.tireSlip*.009)):0
   const yaw = -(driving?car.yaw+slip:Math.atan2(car.vx,Math.max(car.v,1))) + (car.spin > 0 ? car.spin * 9 : 0)
-  const roll = driving?car.roll:Math.max(-0.07, Math.min(0.07, -car.vx * 0.012))
-  eLocal.set(roll, yaw, driving?car.pitch:0, 'YXZ')
+  const u=group.userData as Parts
+  const sprung=driving && !!u.instances
+  const load=sprung && !reduced
+  const roll = driving ? (load ? Math.tanh(car.roll*25)*.076 : car.roll) : Math.max(-.07,Math.min(.07,-car.vx*.012))
+  const pitch = driving ? (load ? Math.tanh(car.pitch*60)*.044 : car.pitch) : 0
+  eLocal.set(roll, yaw, pitch, 'YXZ')
   qLocal.setFromEuler(eLocal)
   group.quaternion.copy(qBase).multiply(qLocal)
-  const u=group.userData as Parts
+  // Cancel body load on the unsprung assembly. Steering, wheel spin and
+  // contact shadow still follow the track bank and the car's heading.
+  if(u.instances){
+    eLocal.set(roll,0,pitch,'YXZ')
+    u.instances.quaternion.setFromEuler(eLocal).invert()
+    u.shadow.quaternion.copy(u.instances.quaternion)
+    u.shadow.position.set(u.spec.underglowBounds.center[0],.052,0).applyQuaternion(u.shadow.quaternion)
+  }
   const dragon=car.mc?.parts===3&&car.mc.legend==='the-phantom-dragoon'
   u.body.material=dragon?spectralBody:u.stockFinish
   if(u.helmet){
     const turn=driving ? -car.steering + Math.min(.1,frame.curvature*3) : -car.vx*.026
     u.helmet.rotation.y=Math.min(.4,Math.max(-.4,turn*1.6-car.vx*.028))
-    u.helmet.rotation.x=driving?car.roll*1.4:0
-    u.helmet.rotation.z=driving?-car.pitch*1.8:0
+    u.helmet.rotation.x=driving?-roll*.55:0
+    u.helmet.rotation.z=driving?-pitch*.7:0
     turnWheels(u,-car.s/(tireRadius*u.spec.wheelMounts[0].radiusScale),turn)
     if(u.lights){
       u.lights.mesh.visible=!!car.look?.studio&&car.look.studio.glow!=='off'

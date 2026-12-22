@@ -52,6 +52,7 @@
       <div class="fields">
         <label>Topic<select id="topic">
           <option value="G3">Pickup visibility</option>
+          <option value="PLAY-03">Speed feel and Aftertouch</option>
           <option value="DRIVE-01">Steering</option>
           <option value="DRIVE-02">Contact</option>
           <option value="FX-01">Weapon feedback</option>
@@ -69,6 +70,8 @@
     <section id="saved" hidden></section>
     <section id="checks" hidden>
       <p>Try a lap first. These are observations and questions from the build review. Record your own verdict separately.</p>
+      <article><strong>PLAY-03 · Driving feel</strong><p>Look past the speedometer. When did the car feel faster or start to load up in a turn? Could you keep the next gate in sight?</p></article>
+      <article><strong>PLAY-03 · Aftertouch</strong><p>Which rival did you aim for? Did the hit follow your input or happen on its own? Record any camera jump and the view you used.</p></article>
       <article><strong>G3 · Gates in traffic</strong><p>At Brickyard’s second gate and Talladega’s third, a rival can hide the pickup in Hood. When did you know which lane to take? Did the arrow help you hold the line?</p></article>
       <article><strong>G3 · Darlington</strong><p>Loose chips crowded the first gate in Chase. Can you see the turn, the outer wall and the cars through the group? Check how early the smaller symbols become readable.</p></article>
       <article><strong>FX-01 · Weapons</strong><p>After an attack, which car fired? Could you tell a hit, a reflection and a dodge apart before reading the message?</p></article>
@@ -107,6 +110,8 @@ function snapshot(){
       parts.push('Gate '+gate.index+' '+Math.abs(gate.metres)+' m '+(gate.metres>0?'ahead':gate.taken?'past, taken':'past, missed'))
     }
     if(s.form)parts.push(s.form+(s.variant?' variant':''))
+    if(s.aftertouch)parts.push('Aftertouch '+s.aftertouch.toFixed(2)+' s left at '+Math.round(100*s.rate)+'% speed')
+    if(s.recoveries)parts.push(s.recoveries+' Aftertouch KOs')
     if(s.item)parts.push(s.item)
     parts.push('P'+s.playerPos,s.mph+' mph',s.elapsed.toFixed(1)+' s','Seed '+s.seed)
   }else parts.push('Menu')

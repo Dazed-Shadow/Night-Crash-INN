@@ -14,25 +14,35 @@ import { DRIVERS } from '../data/drivers.ts'
 import { icon } from './art.ts'
 import { CUTOFFS } from '../meta/run.ts'
 import {laneArrow,nextGate,showApproach} from './gateCue.ts'
+import { TUNING } from '../sim/tuning.ts'
 
 // Wrecks can still be steered. Flag a feasible intercept even when the rival
 // is behind the chase camera. Never recommend an immune car.
-export function recoveryHint(c:CarState,cars:CarState[],length:number){
-  let best=Infinity,advice='Steer into a rival'
+export function recoveryTargets(c:CarState,cars:CarState[],length:number){
+  const choices=new Map<number,{target:CarState, lane:number, eta:number}>()
   for(const other of cars){
     const m=other.mc
     if(other===c||m.ghost||m.eliminated||m.respawn||m.phase||other.spin||other.guard||m.stats?.hellcat)continue
     const gap=((c.s-other.s+1.5*length)%length)-.5*length
     const closing=other.v-c.v
-    const eta=Math.abs(gap)<4?0:gap/closing
-    if(!Number.isFinite(eta)||eta<0||eta>c.mc.aftertouch||eta>=best)continue
+    const eta=Math.abs(gap)<TUNING.CAR_LEN?0:gap/closing
+    if(!Number.isFinite(eta)||eta<0||eta>c.mc.aftertouch)continue
     if(other.id===c.mc.wreckBy&&c.mc.wreckAge+eta<.2)continue
     const side=other.x+other.vx*Math.min(.18,eta)-c.x
-    if(Math.abs(side)>2+6.5*(eta+.14))continue
-    best=eta
-    advice=(Math.abs(side)<1.35?'Hold line':side<0?'← Left':'Right →')+' · #'+other.look.number
+    const reach=c.mc.stats?.wreckSteer??6.5
+    const width=((c.mc.stats?.width??2)+(m.stats?.width??2))*.5
+    const exit=closing===0?Infinity:(gap+Math.sign(closing)*TUNING.CAR_LEN)/closing
+    if(Math.abs(side)>width+reach*Math.min(c.mc.aftertouch,exit))continue
+    const lane=Math.abs(side)<1.35?0:Math.sign(side)
+    if(eta<(choices.get(lane)?.eta??Infinity))choices.set(lane,{target:other,lane,eta})
   }
-  return advice
+  return [...choices.values()].sort((a,b)=>a.eta-b.eta)
+}
+
+export function recoveryHint(c:CarState,cars:CarState[],length:number){
+  const best=recoveryTargets(c,cars,length)[0]
+  if(!best)return 'Steer into a rival'
+  return (best.lane===0?'Hold line':best.lane<0?'← Left':'Right →')+' · #'+best.target.look.number
 }
 
 function put(e:HTMLElement,value:string){
@@ -59,6 +69,11 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
       <div class="gate-cue" hidden><strong></strong><b></b><em></em></div>
     </div>
     <div class="r-banner"></div><div class="r-alert"></div>
+    <div class="recovery" hidden>
+      <div class="intercept-pins"><b></b><b></b><b></b></div>
+      <div class="recovery-title"><strong></strong><b></b><i></i></div>
+      <div class="intercepts"><span></span><span></span><span></span></div>
+    </div>
     <div class="intel"><b></b><b></b><b></b></div>
     <div class="dash">
       <div class="gauges">
@@ -75,6 +90,37 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
   const tower=createTower(root),alt=zone('alt'),reticle=el('.aim')
   const forms=createFormHud(root,zone('transform'),phone)
   const direction=new Vector3()
+  const recovery=el('.recovery'),title=el('.recovery-title strong'),time=el('.recovery-title b'),remaining=el('.recovery-title i')
+  const intercepts=Array.from(root.querySelectorAll<HTMLElement>('.intercepts span'))
+  const pins=Array.from(root.querySelectorAll<HTMLElement>('.intercept-pins b'))
+  function recover(r:Race,groups:Group[],camera:PerspectiveCamera){
+    const w=r.world,c=w.cars[r.playerId],m=c.mc
+    const targets=recoveryTargets(c,w.cars,w.track.length)
+    put(title,m.breakdown?'Soul steal':'Aftertouch')
+    put(time,m.aftertouch.toFixed(1)+' s')
+    remaining.style.transform='scaleX('+(m.aftertouch/(m.wreckAge+m.aftertouch))+')'
+    for(const [index,node] of intercepts.entries()){
+      const pin=pins[index]
+      pin.hidden=true
+      const choice=targets.find(o=>o.lane===index-1)
+      node.hidden=!choice&&(index!==1||targets.length!==0)
+      if(node.hidden)continue
+      if(!choice){put(node,'Steer into a rival');continue}
+      const {target,lane}=choice
+      direction.copy(groups[target.id].position)
+      direction.y+=2
+      direction.project(camera)
+      const rear=Math.abs(direction.z)>1||direction.y<-.95||!groups[target.id].visible
+      const number='#'+String(target.look.number).padStart(2,'0')
+      if(!rear&&Math.abs(direction.x)<.84&&direction.y>-.60&&direction.y<.58){
+        pin.hidden=false
+        put(pin,number)
+        pin.style.left=(50+direction.x*50).toFixed(2)+'%'
+        pin.style.top=(50-direction.y*50).toFixed(2)+'%'
+      }
+      put(node,(lane===0?'Hold':lane===-1?'◀ Left':'Right ▶')+'  '+number+(rear?' ↓':''))
+    }
+  }
   const gear=el('.gauges strong em')
   for(const button of [item,swap])button.insertAdjacentHTML('afterbegin',pocket)
   const emblem=item.querySelector('.pocket span')!,reserve=swap.querySelector('.pocket span')!
@@ -101,6 +147,12 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
     if(lastItem!==(c.mc.queue[0]||'')||lastReserve!==(c.mc.queue[1]||''))updateButtons(r)
     guide(r)
     powers.update(r,groups,camera)
+    recovery.hidden=!c.mc.aftertouch
+    if(c.mc.aftertouch){
+      reticle.hidden=true
+      recover(r,groups,camera)
+      return
+    }
     const enemy=itemTarget(w,c,c.mc.queue[0],false)
     if(!enemy||!groups[enemy.id].visible){if(!reticle.hidden)reticle.hidden=true;return}
     direction.copy(groups[enemy.id].position)
@@ -201,7 +253,7 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
     banner.hidden=t>=until||!!m.aftertouch||formCallout
     if(c.incoming>0)lastWarning=t+.14
     else if(c.pulseFrom<0)lastWarning=0
-    const warning=m.aftertouch?(m.breakdown?'Soul steal!':'Aftertouch!')+' '+recoveryHint(c,w.cars,w.track.length)+' · '+m.aftertouch.toFixed(1)
+    const warning=m.aftertouch?''
       :m.respawn?'Recovering…':lastWarning>t?'Pulse! Change lanes':c.onWall?'Steer left':c.onApron?'Steer right':''
     put(alert,warning)
     root.classList.toggle('dying',!!m.aftertouch)

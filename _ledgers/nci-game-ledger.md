@@ -38,6 +38,8 @@ Laps include the Midnight Brawl Showdown. A finish earns one star, meeting the s
 
 ## 2. Modes
 
+[NCI-31 · Driving feel and Aftertouch](../docs/playtest/driving-feel.md) applies in both modes. The player’s wreck slows the whole local race briefly and shows reachable lanes. Only the separate offline practice file offers fixed approaches and blind passes. The seven venues, drivers, cars, perk values and AI rules are unchanged.
+
 [NCI-30 · Gameplay review](../docs/playtest/gameplay-review.md) records Brawl and Circuit proposals under PLAY-02 and PLAY-03. The seven speedways, mode rules, progression and power catalog below remain the playable baseline.
 
 | ID | Mode | Race format | Rules |

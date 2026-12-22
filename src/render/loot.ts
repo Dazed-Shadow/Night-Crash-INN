@@ -165,6 +165,9 @@ export function createLoot(scene:THREE.Scene){
        const d=t.wrap(item.s-p.s+rearReach)-rearReach
        if(d>(level>=2?160:240)||item.lap!==undefined&&item.lap>p.lap)continue
        const k=item.kind
+       // Keep the spinning car and the approach to it visible. Dropped loot
+       // still moves and can be collected by the rest of the field.
+       if(p.mc.aftertouch&&d<14&&(k==='patch'||k==='scrap'||k==='part'))continue
        if(k==='gate'&&(d<=0||p.mc.gateVisits[item.index]===p.lap))continue
        const i=k==='gate'?item.risk?7:6:k==='patch'?item.index:k==='crypt'?8:k==='part'?9:k==='scrap'?10:k==='oil'?11:k==='bomb'?12:13
        const size=i===6||i===7?3.9:i===11||i===13?2.6:i===8?2.7:1.8

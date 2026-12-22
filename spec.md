@@ -1,5 +1,11 @@
 # Night Crash Inn · Current game spec
 
+## Generation II · NCI-31
+
+DEC-063 resumes the driving and Aftertouch portion of [PLAY-03](docs/playtest/driving-feel.md) from the [NCI-30 review](docs/playtest/gameplay-review.md). Show acceleration and corner load through the car while its wheels stay on the road. Carry engine and camera feedback through the upgraded speed range. Keep the large camera move for player wrecks. Reduced motion retains the same steering time with a steady chase view.
+
+In both modes, run the local race at 35% speed through the first 0.30 simulated seconds of player Aftertouch. Ease back to normal by 0.60 seconds or recover promptly after an early hit. Keep 120 Hz simulation steps, contact rules, rewards and existing recovery windows. Indicate reachable rivals and time remaining. The isolated driving study has no progression. Hold perk tuning, field pace, new tracks and arcade work for player review.
+
 ## Generation II · NCI-29
 
 DEC-061 accepts Brickyard, Darlington, the ten powers and all fourteen transformation visuals. Pause new section design during the [pickup playtest](docs/playtest/pickup-visibility.md). Near a gate show the distance and which way the opening lies. Straight ahead means within the current 2.1 m lateral reach. Show both choices in Vegas. Preserve the station, reward and combat rules. Limit how much of the viewport a nearby chip can cover. Keep player notes local to the offline study and separate from progression. Earlier checkpoints below describe their original review order.

@@ -17,6 +17,8 @@ function drive(venue, seed, line, config) {
   let spins = 0, slow = 0, longest = 0, boosts = 0, boosting = false, launches = 0
   const splits = [], wrecks = []
   let lastWreck
+  // Keep maxRevs at the original NCI-30 threshold for archived comparisons.
+  // The NCI-31 engine now continues rising above 1.32 through 1.55.
   let ticks = 0, aboveBase = 0, maxRevs = 0, magnetTicks = 0, firstSweep = 0
   for (let i = 0; i < 460 * 120 && race.phase !== 'finished'; i++) {
     let x = line === 'high' ? 3 : -3
