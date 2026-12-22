@@ -12,6 +12,10 @@
 | INN-06 | Motor Lodge | Spend Scrap after discoveries and finishes to expand the garage. | Two bays grow to six over five levels. Existing Studio builds remain available. | Built locally |
 | INN-07 | Gallery | Design, equip, light and photograph a car. | Each saved bay retains paint, graphics, lettering and decal. Wide and square PNGs can be shared independently of saves. | Built locally |
 
+## Family keepsakes · Proposed
+
+[FAMILY-03](../docs/playtest/welcome.md) uses posters on arrival. A future Crypt visit could uncover a ticket stub from a family movie night, a worn speedway wristband or the key to room 13. Each find could open a short memory. Keep the public illustrations separate from an optional personal drawer. Decide who can see, remove and retrieve a family image before adding account storage. No photo collection or memento unlocks are active.
+
 ## Arcade of Haunts · Review only
 
 [PLAY-04](../docs/playtest/gameplay-review.md) links cabinet scores, trophy cards and optional racing clues to a room mystery and cosmetic rewards. Start the review with sums of 13, then consider suits and hands. The current Grounds and INN-08 return test remain unchanged.

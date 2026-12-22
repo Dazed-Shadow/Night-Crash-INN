@@ -1,7 +1,9 @@
 .hub{--bar:max(9vh,54px);--dock:max(12vh,60px);background:linear-gradient(0deg,#07051c 0%,#0c061ebb 10%,transparent 28%);user-select:none}
 .top,.bank,.top button,.bank span,.trackSelect,.dock,.dock button,.deck header,.actions,.profile{display:flex;align-items:center}
 .top{height:var(--bar);padding:0 var(--pad);gap:1.1vw;background:linear-gradient(180deg,#070718ed,#090621b0);border-bottom:1px solid #b7b2ff35}
-.brand{width:min(16vw,25vh);min-width:108px}
+.top [data-dedication]{min-width:0;font:italic 800 clamp(16px,min(2.1vw,3vh),30px)/1 var(--display);text-transform:uppercase;color:#ffda9c;white-space:nowrap;gap:.4em;padding:0}
+.top [data-dedication] svg{width:1.16em;overflow:visible}
+@media(max-width:600px){.top [data-dedication] svg{display:none}}
 .top button{gap:8px;justify-content:center;line-height:1;color:#fff}
 .top [data-profile]{border-left:1px solid #ffffff3b;padding-left:1.5vw;font:700 clamp(14px,1.2vw,21px) var(--display);text-transform:uppercase}
 .top [data-profile] span{max-width:12vw;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}

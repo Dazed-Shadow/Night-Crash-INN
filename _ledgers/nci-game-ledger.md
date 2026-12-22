@@ -38,6 +38,8 @@ Laps include the Midnight Brawl Showdown. A finish earns one star, meeting the s
 
 ## 2. Modes
 
+[NCI-33 · Family welcome](../docs/playtest/welcome.md) opens before the lobby. Midnight Brawl shows Pit Grim in The Last Slip. Cursed Circuit shows Carrie Clutch and the key to room 13. Night Inn shows Jack O'Apex at the desk. Holding an arrival keeps its destination waiting. Progression, race rules and track choices stay unchanged.
+
 [NCI-32 · Bristol follow-up](../docs/playtest/bristol-contact.md) applies to both modes. Tap either Shunt direction or steer and press Q. A missed lunge costs extra speed. Pressed doors exchange speed and scrub under load. A successful player Aftertouch holds the rival in view. All seven form pairs have distinct activation effects on the banking. Bristol practice uses a disposable profile.
 
 [NCI-31 · Driving feel and Aftertouch](../docs/playtest/driving-feel.md) applies in both modes. The player’s wreck slows the whole local race briefly and shows reachable lanes. Only the separate offline practice file offers fixed approaches and blind passes. The seven venues, drivers, cars, perk values and AI rules are unchanged.

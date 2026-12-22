@@ -45,7 +45,7 @@ try {
   const hubStarts=(await songs()).length
   await tap('[data-grounds]')
   await phase('loading')
-  await p.waitForSelector('.arrival:has-text("Artwork coming soon")')
+  await p.waitForSelector('.arrival[data-feature=grounds] .feature-print img')
   await p.waitForTimeout(400)
   await shot('arrive-inn')
   await phase('grounds')

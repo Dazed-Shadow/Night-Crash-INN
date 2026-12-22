@@ -1,6 +1,6 @@
 # Night Crash Inn · Project status
 
-December 22, 2026 · The first [Bristol follow-up](docs/playtest/bristol-contact.md) is ready for another drive. Repeat one area at a time in practice, then check it in traffic. The [speed and Aftertouch review](docs/playtest/driving-feel.md) remains open. Perk and competition balance, the other [gameplay proposals](docs/playtest/gameplay-review.md) and new section work remain on hold. See the [spec](spec.md) and [backlog](_ledgers/backlog.md). Physical phone checks remain open.
+December 22, 2026 · Review the [welcome letter and three drive-in posters](docs/playtest/welcome.md) in the local study. The [Bristol follow-up](docs/playtest/bristol-contact.md) is ready for another drive. The [speed and Aftertouch review](docs/playtest/driving-feel.md) remains open. Perk and competition balance, the other [gameplay proposals](docs/playtest/gameplay-review.md) and new section work remain on hold. See the [spec](spec.md) and [backlog](_ledgers/backlog.md). Physical phone checks remain open.
 
 | ID | Phase | Status | Scope | Evidence | Next gate |
 |---|---|---|---|---|---|
@@ -36,6 +36,7 @@ December 22, 2026 · The first [Bristol follow-up](docs/playtest/bristol-contact
 | NCI-30 | Gameplay review | Review only | Three proposals per mode, controlled driving comparisons and offline Inn continuity | [Gameplay review](docs/playtest/gameplay-review.md) | Review a deliberate Aftertouch test first. Hold new section work, track expansion and tuning for review. |
 | NCI-31 | Driving feel and Aftertouch | Needs player | Load-responsive car and camera, extended engine and wind cues, player wreck slow motion, lane targets and isolated driving practice | [Driving feel and Aftertouch](docs/playtest/driving-feel.md) | Compare the same wreck at both speeds, try the blind passes and record an unassisted race under PLAY-03. Review before changing perks or competition. |
 | NCI-32 | Bristol follow-up | Needs player | Directional Shunt, sustained door contact, successful Aftertouch follow-through, 14 road effects and repeatable Bristol practice | [Bristol contact and transformations](docs/playtest/bristol-contact.md) | Compare a hit, a miss and a rub. Check the struck rival, return to line and form recognition in traffic. Review before changing perks or field pace. |
+| NCI-33 | Family dedication and posters | Needs player | Welcome letter, separate remembrance, lobby envelope and three offline drive-in arrivals with hold and skip controls | [Welcome and loading screen review](docs/playtest/welcome.md) | Review the letter and posters on the intended screen. Keep family media, accounts and collectible mementos for separate design. Resume the Bristol checks before balance work. |
 
 ## How a change moves through the project
 

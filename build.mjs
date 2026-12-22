@@ -93,14 +93,24 @@ export async function buildGame(root = process.cwd(), { study = false } = {}) {
   if (study) {
     const file = join(dirname(directory), 'Night Crash Inn - Generation II.html')
     const notes = await readFile(join(root, 'src/study/playtest.html'), 'utf8')
+    // A private addressee belongs only to this local study. Keep it out of
+    // the production distribution, practice file, save data and photos.
+    let addressee = ''
+    try {
+      addressee = (await readFile(join(root, 'assets', 'creator', 'dedication.txt'), 'utf8')).trim()
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+    }
     const preview = bundled.replace('</body>', () => notes + '</body>')
+    const name = addressee.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+    const personal = name ? preview.replace('</head>', () => '<meta name="inn-dedication" content="'+name+'"></head>') : preview
     const drill = join(dirname(directory), 'Driving Practice.html')
     const practiceStyle = await readFile(join(root, 'src/study/recovery.css'), 'utf8')
     await writeFile(drill + '.tmp', preview.replace('</head>', () =>
       '<meta name="aftertouch-practice"><style>' + practiceStyle + '</style></head>'))
     await rename(drill + '.tmp', drill)
-    const bytes = leanBytes(preview)
-    await writeFile(file + '.tmp', preview)
+    const bytes = leanBytes(personal)
+    await writeFile(file + '.tmp', personal)
     await rename(file + '.tmp', file)
     console.log('Generation II study · ' + bytes + ' bytes')
     return

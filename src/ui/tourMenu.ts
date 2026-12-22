@@ -8,12 +8,14 @@ import { TOUR } from '../track/tour.ts'
 import { writeSave, parseSave, exportSave } from '../core/storage.ts'
 import type { SaveData } from '../core/storage.ts'
 import { purchase } from '../meta/economy.ts'
-import { brand, poster, title, icon } from './art.ts'
+import { dedication } from './welcome.ts'
+import { poster, title, icon } from './art.ts'
 import { itemGlyph } from './raceTower.ts'
 import { formGuide, cupProgress } from './formGuide.ts'
 
 type Mode='brawl'|'circuit'
 export type HomeActions={
+ welcome:()=>void
  preview:()=>void
  start:(mode:Mode)=>void
  settings:()=>void
@@ -54,7 +56,7 @@ export function showTour(root:HTMLElement,s:SaveData,a:HomeActions){
   const c=s.currencies,v=TOUR[s.stop],run=s.activeRun
   root.innerHTML=`
   <header class="top">
-    ${brand()}
+    <button data-dedication title="Read the welcome letter"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M1 1h30v22H1zM1 1l15 13L31 1M1 23l11-12m19 12L20 11" fill="none" stroke="currentColor" stroke-width="2"/></svg><span></span></button>
     <button data-profile aria-label="Driver profile and backups">${icon('helmet')}<span></span></button>
     <div class="bank"><span title="Scrap">${icon('scrap')}${fmt(c.scrap)}</span><span title="Screams">${icon('skull')}${fmt(c.screams)}</span><span title="Midnight Trophies">${icon('trophy')}${c.trophies}</span></div>
     <button data-radio aria-label="After Hours radio">${icon('sound')}<span>After Hours<small></small></span></button>
@@ -102,6 +104,8 @@ export function showTour(root:HTMLElement,s:SaveData,a:HomeActions){
   </nav>`
   nowPlaying()
   get('[data-profile] span').textContent=s.driverName||'Player 1'
+  get('[data-dedication] span').textContent=dedication
+  click('[data-dedication]',a.welcome)
   click('[data-profile]',profile)
   click('[data-radio]',a.radio)
   click('[data-settings]',a.settings)

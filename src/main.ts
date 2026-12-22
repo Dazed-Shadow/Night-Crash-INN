@@ -37,6 +37,7 @@ import { showMeta } from './ui/meta.ts'
 import { showRadio } from './ui/radio.ts'
 import { showStudio } from './ui/studio.ts'
 import { showGrounds } from './ui/grounds.ts'
+import { showWelcome } from './ui/welcome.ts'
 import { showArrival } from './ui/arrival.ts'
 import { predictForm } from './data/forms.ts'
 import { showGallery } from './ui/gallery.ts'
@@ -45,7 +46,7 @@ import { CIRCUIT_LAPS } from './meta/brawl.ts'
 import { startRun, settle, CUTOFFS, makeConfig } from './meta/run.ts'
 import { grantUnlocks, salvage } from './meta/economy.ts'
 
-type Phase='hub'|'countdown'|'green'|'results'|'pit'|'shop'|'heat'|'studio'|'grounds'|'gallery'|'loading'
+type Phase='welcome'|'hub'|'countdown'|'green'|'results'|'pit'|'shop'|'heat'|'studio'|'grounds'|'gallery'|'loading'
 let grounds:ReturnType<typeof showGrounds>|undefined
 type Mode=RaceConfig['mode']
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
@@ -186,6 +187,7 @@ function clearScreen(){
     delete document.body.dataset.pass
     delete document.body.dataset.bristol
   }
+  ignition=0
   closeScreen()
   closeScreen=()=>{}
   screen.replaceChildren()
@@ -227,6 +229,18 @@ function openRadio(){
   })
 }
 const openSettings=()=>showSettings(()=>save.settings,settings,input.requestTilt,()=>{},practice?undefined:openRadio)
+function openWelcome(){
+  clearScreen()
+  phase='welcome'
+  showWelcome(screen,enterLobby)
+}
+let ignition=0
+function enterLobby(){
+  if(phase!=='welcome'||upright())return
+  audio.unlock()
+  openHub()
+  ignition=performance.now()
+}
 function openHub(){
   clearScreen();phase='hub'
   orbit=1
@@ -235,21 +249,15 @@ function openHub(){
     practice.menu(screen,save.settings,()=>start('brawl'))
     return
   }
-  closeScreen=showTour(screen,save,{preview:()=>preview(),start,studio:openStudio,grounds:openGrounds,settings:openSettings,meta:openMeta,nowPlaying:()=>audio.radio.title,subscribe:audio.radio.subscribe,radio:openRadio,toast:ov.toast,restored})
+  closeScreen=showTour(screen,save,{welcome:openWelcome,preview:()=>preview(),start,studio:openStudio,grounds:openGrounds,settings:openSettings,meta:openMeta,nowPlaying:()=>audio.radio.title,subscribe:audio.radio.subscribe,radio:openRadio,toast:ov.toast,restored})
 }
-let arrival:((now:number)=>void)|undefined
+let arrival:(ReturnType<typeof showArrival>&{ready:()=>void})|undefined
 function enter(slot:string,place:string,label:string,ready:()=>void){
   if(arrival)return
   clearScreen()
   phase='loading'
-  const complete=showArrival(place,label)
+  arrival={...showArrival(place,label,slot==='grounds'?'grounds':mode),ready}
   audio.setMusic(slot,slot==='grounds'?1:2)
-  arrival=now=>{
-    if(!complete(now))return
-    arrival=undefined
-    input.cancel()
-    ready()
-  }
 }
 function openGrounds(){
   if(phase==='hub'){
@@ -381,7 +389,21 @@ function render(alpha:number){
   const ms=lastDraw?now-lastDraw:0
   lastDraw=now
   const dt=ms>0&&ms<250?ms/1000:1/60
-  if(arrival){arrival(now);return}
+  if(arrival){
+    if(arrival.update(now)){
+      const {ready}=arrival
+      arrival=undefined
+      input.cancel()
+      ready()
+    }
+    return
+  }
+  if(phase==='welcome')return
+  if(ignition&&phase==='hub'){
+    const t=(now-ignition)/900
+    if(t>=1){ignition=0;audio.setEngine(0,0,false)}
+    else audio.setEngine(.1+.62*Math.sin(t*Math.PI),0,true,save.loadout.chassisId)
+  }
   if(!playing()){
     if(phase==='grounds'){grounds?.draw(now);return}
     if(phase==='gallery')return
@@ -502,7 +524,9 @@ function checkStart(e:GamepadEvent){
     if(!pad)return
     const down=!!pad.buttons[9]?.pressed
     if(down&&!held&&!radioOpen&&!settingsOpen()){
-      if(phase==='hub')start('brawl')
+      if(phase==='welcome')enterLobby()
+      else if(arrival)arrival.proceed()
+      else if(phase==='hub')start('brawl')
       else if(playing())loop.paused?resume():pause()
     }
     held=down
@@ -511,7 +535,9 @@ function checkStart(e:GamepadEvent){
   poll()
 }
 window.addEventListener('gamepadconnected',checkStart)
-openHub()
+// The driving drill and existing race probes open directly at the hub.
+if(practice||testing)openHub()
+else openWelcome()
 if(upright()){loop.pause();ov.showRotate()}
 loop.start()
 registerDebug('ready',()=>true)

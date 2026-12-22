@@ -1,5 +1,11 @@
 # Night Crash Inn · Current game spec
 
+## Generation II · NCI-33
+
+DEC-065 adds the [family welcome and drive-in arrivals](docs/playtest/welcome.md) to the game. Give the letter an untimed first screen and an envelope in the lobby. Keep the racing remembrance separate. Start your engines uses the current sound settings. Each race mode and Night Inn has its own poster. The poster timer is three seconds, can be held and can be skipped. Start the race countdown or Grounds visit only on exit.
+
+The local study can supply the family addressee privately. Keep the name out of generic builds, practice, career data and exports. The proposed Crypt collection and account drawer are future work. The Bristol driving review and hold on balance changes remain in force.
+
 ## Generation II · NCI-32
 
 DEC-064 extends the [driving study](docs/playtest/bristol-contact.md) in both modes. Shunt left or right independently of Brake. Keep steer plus Q, controller, double-tap and brake-tap shortcuts. Every racer commits 2% speed to a 0.22-second lunge at 8.5 m/s sideways. An empty lunge costs another 4% of current speed. A normal outside rail spends the attack and adds impact loss. Retain the speed floor, chassis exceptions and counter rules. Pressed doors exchange forward speed by mass and lose speed under pressure. Only the initial impact earns contact credit.
