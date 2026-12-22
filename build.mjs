@@ -106,12 +106,26 @@ export async function buildGame(root = process.cwd(), { study = false } = {}) {
     // Only the full private study gets the family print. A fresh checkout
     // has no artwork in assets/creator and keeps the original single bill.
     let tags = name ? '<meta name="inn-dedication" content="'+name+'">' : ''
-    try {
-      const print = await readFile(join(root, 'assets', 'creator', 'first-reel.webp'))
-      if (print.toString('ascii',0,4)!=='RIFF' || print.toString('ascii',8,12)!=='WEBP') throw Error('Invalid family print')
-      tags += '<meta name="inn-first-reel" content="data:image/webp;base64,'+print.toString('base64')+'">'
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error
+    for (const key of ['first-reel','cocoon']) {
+      try {
+        const print = await readFile(join(root, 'assets', 'creator', key+'.webp'))
+        if (print.toString('ascii',0,4)!=='RIFF' || print.toString('ascii',8,12)!=='WEBP') throw Error('Invalid family print')
+        tags += '<meta name="inn-'+key+'" content="data:image/webp;base64,'+print.toString('base64')+'">'
+        if (key==='cocoon') {
+          const label = (await readFile(join(root, 'assets', 'creator', 'cocoon.txt'), 'utf8')).trim()
+          tags += '<meta name="inn-caption" content="'+label.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')+'">'
+        }
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error
+      }
+    }
+    // The new tribute art follows the same private screening as the first
+    // reel. Keep it out of practice, Vite previews and public editions.
+    if (tags.includes('name="inn-first-reel"')) {
+      for (const key of ['christine','psycho','key','bell']) {
+        const art = await readFile(join(root, 'src', 'ui', 'posters', key+'.webp'))
+        tags += '<meta name="inn-'+key+'" content="data:image/webp;base64,'+art.toString('base64')+'">'
+      }
     }
     const personal = preview.replace('</head>', () => tags + '</head>')
     const drill = join(dirname(directory), 'Driving Practice.html')

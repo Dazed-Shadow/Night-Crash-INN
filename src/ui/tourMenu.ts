@@ -8,7 +8,7 @@ import { TOUR } from '../track/tour.ts'
 import { writeSave, parseSave, exportSave } from '../core/storage.ts'
 import type { SaveData } from '../core/storage.ts'
 import { purchase } from '../meta/economy.ts'
-import { dedication } from './welcome.ts'
+import { dedication, mountCocoon } from './welcome.ts'
 import { poster, title, icon } from './art.ts'
 import { itemGlyph } from './raceTower.ts'
 import { formGuide, cupProgress } from './formGuide.ts'
@@ -102,6 +102,7 @@ export function showTour(root:HTMLElement,s:SaveData,a:HomeActions){
     <button data-heat>${icon('heat')}Blood Moon</button>
     <button data-guide aria-label="Field guide">${icon('book')}<span>Field Guide</span></button>
   </nav>`
+  mountCocoon(root)
   nowPlaying()
   get('[data-profile] span').textContent=s.driverName||'Player 1'
   get('[data-dedication] span').textContent=dedication
@@ -252,7 +253,7 @@ export function showTour(root:HTMLElement,s:SaveData,a:HomeActions){
    wireGridChoice(guide)
  }
  window.addEventListener('keydown',e=>{
-   if(e.defaultPrevented||e.repeat||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement||root.inert||document.querySelector('#settings-card'))return
+   if(e.defaultPrevented||root.querySelector('dialog[open]')||e.repeat||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement||root.inert||document.querySelector('#settings-card'))return
    if(page==='home'){
      if(e.code==='ArrowLeft'||e.code==='ArrowRight')cycle(e.code==='ArrowLeft'?-1:1)
      if(e.code==='Enter'&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();go('brawl')}

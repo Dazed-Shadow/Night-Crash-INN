@@ -38,6 +38,10 @@ Laps include the Midnight Brawl Showdown. A finish earns one star, meeting the s
 
 ## 2. Modes
 
+[NCI-36 · Two more Double Features](../docs/playtest/second-bill.md) expands the private cinema to three films. The key pairs Christine with Cursed Circuit. The bell pairs Psycho with Night Inn. Each has a separate discovery flag, framed print and short. The eight Grounds caches and race rewards are unchanged.
+
+[NCI-35 · Interactive keepsakes](../docs/playtest/keepsakes.md) adds a menu portrait in the private study, a folding letter, an engine preview, a Crypt ticket and a projector in the Inn. The first Double Feature remains the only movie pairing.
+
 [NCI-34 · Dad’s Double Feature](../docs/playtest/double-feature.md) changes two places in the private study. Night Inn offers one film at the Crypt and a framed display on return. Midnight Brawl can pair that print with The Last Slip after discovery. The same countdown and track choices apply.
 
 [NCI-33 · Family welcome](../docs/playtest/welcome.md) opens before the lobby. Midnight Brawl shows Pit Grim in The Last Slip. Cursed Circuit shows Carrie Clutch and the key to room 13. Night Inn shows Jack O'Apex at the desk. Holding an arrival keeps its destination waiting. Progression, race rules and track choices stay unchanged.

@@ -3,7 +3,8 @@ import circuit from './posters/circuit.webp'
 import inn from './posters/inn.webp'
 import { icon } from './art.ts'
 import './arrival.css'
-import { familyPrint, inspectPrint } from './doubleFeature.ts'
+import { familyPrint, inspectPrint, features, type Feature } from './doubleFeature.ts'
+import type { Grounds } from '../meta/grounds.ts'
 
 const posters={
   brawl:{art:slip,alt:'The Last Slip. Pit Grim skids on a banana peel with the checkered flag in hand.',
@@ -13,11 +14,11 @@ const posters={
   grounds:{art:inn,alt:'Night Inn. Jack O’Apex rings the desk bell and a ghost car races out.',
     actor:'Jack O’Apex',line:'Checkout’s at dawn. Good luck.'},
 }
-export type Feature=keyof typeof posters
+export type { Feature } from './doubleFeature.ts'
 const duration=3000
 
 // Only the arrival clock runs here. The race and its countdown start on exit.
-export function showArrival(destination:string,mode:string,feature:Feature,firstReel:boolean){
+export function showArrival(destination:string,mode:string,feature:Feature,state:Grounds){
   const panel=document.createElement('section')
   panel.className='arrival'
   panel.dataset.feature=feature
@@ -42,27 +43,34 @@ export function showArrival(destination:string,mode:string,feature:Feature,first
   image.alt=poster.alt
   panel.querySelector('h1')!.textContent=mode
   panel.querySelector('h2')!.textContent=destination
-  const paired=feature==='brawl'&&firstReel&&familyPrint
+  const film=features[feature]
+  const paired=familyPrint&&state[film.flag]
+  if(paired&&feature==='circuit'){
+    const [title,heat]=mode.split(' · ')
+    panel.querySelector('h1')!.textContent=title
+    panel.querySelector('h2')!.textContent=(heat?heat+' · ':'')+destination
+  }
   let second:HTMLImageElement|undefined
   if(paired){
     panel.classList.add('paired')
     const print=panel.querySelector('.feature-print')!
     const main=document.createElement('button')
-    main.dataset.slip=''
-    main.setAttribute('aria-label','Inspect The Last Slip')
+    main.dataset.gamePrint=''
+    if(feature==='brawl')main.dataset.slip=''
+    main.setAttribute('aria-label','Inspect '+film.game)
     main.append(image)
     print.append(main)
     panel.querySelector('header')!.innerHTML='<span>Tonight’s</span> Double Feature'
     const guest=document.createElement('button')
     guest.className='feature-guest'
-    guest.setAttribute('aria-label','Inspect The Naked Gun')
-    guest.innerHTML='<img alt="The Naked Gun"><span>Dad’s pick &nbsp; · &nbsp; 1988</span>'
+    guest.setAttribute('aria-label','Inspect '+film.title)
+    guest.innerHTML=`<img alt="${film.title}"><span>Dad’s pick &nbsp; · &nbsp; ${film.year}</span>`
     second=guest.querySelector('img')!
-    second.src=paired
+    second.src=film.print!
     panel.append(guest)
     const inspect=(which:0|1)=>{
       if(!held)hold.click()
-      inspectPrint(panel,which)
+      inspectPrint(panel,which,feature)
     }
     main.onclick=()=>inspect(1)
     guest.onclick=()=>inspect(0)

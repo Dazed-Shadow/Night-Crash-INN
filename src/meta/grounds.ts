@@ -7,6 +7,8 @@ export type Grounds = {
   opened: string[]
   station: string
   firstReel: boolean
+  ignitionKey: boolean
+  deskBell: boolean
   lastTrial: number
   level: number
 }
@@ -53,6 +55,8 @@ export function readGrounds(raw?: unknown): Grounds {
     opened: cacheStops.filter(s=>Array.isArray(data.opened)&&data.opened.includes(s.id)).map(s=>s.id),
     station: STOPS.find(s=>s.id===data.station)?.id??'porch',
     firstReel: data.firstReel===true,
+    ignitionKey: data.ignitionKey===true,
+    deskBell: data.deskBell===true,
     lastTrial: valid(data.lastTrial,1e12) ? data.lastTrial! : -1,
     level: valid(data.level,garagePlans.length) && data.level ? data.level : 1,
   }

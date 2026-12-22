@@ -1,5 +1,17 @@
 # Night Crash Inn · Current game spec
 
+## Generation II · NCI-36
+
+DEC-068 adds [two Double Features](docs/playtest/second-bill.md) to the private study. In the Crypt or Inn cinema select a film tin, ignition key or desk bell. Turning the key or ringing the bell gives an immediate response. Only the Keep action saves a new discovery. The two new flags default to false on old profiles. Preserve the original reel, weapons, caches, currency and active run.
+
+The key pairs Christine with Cursed Circuit and plays Last One Out. The bell pairs Psycho with Night Inn and plays Room for Two. The tin keeps The Naked Gun with Midnight Brawl and The Last Slip. Use original tribute illustrations for the key and bell. Each short runs eight seconds on demand with the same transport controls. Select an unlocked frame to compare both prints. A paired arrival keeps the three-second timer, hold and skip controls. Show the heat number beside the track on Circuit arrivals. Keep the film prints and personal media out of practice, generic editions and saves.
+
+## Generation II · NCI-35
+
+DEC-067 extends the [welcome and first Double Feature](docs/playtest/keepsakes.md). A framed portrait and its caption belong to the local study. Keep both outside the save and generic distribution. The letter opens immediately. The seal folds it into an envelope. The car previews the selected engine using the existing sound settings.
+
+The Crypt ticket can be examined before or after collection. Only Keep the reel changes the discovery flag. The Inn cinema can show The Last Slip on demand with play, pause, seek and exit controls. Reduced motion opens the short paused. Leave the poster pair, race timing and game balance intact. Review proposed films separately.
+
 ## Generation II · NCI-34
 
 DEC-066 adds the [first Double Feature](docs/playtest/double-feature.md) to the private study. In the Grounds, reach the Crypt at Bone Orchard. Keeping the reel is optional and free. Remember one discovery flag in the profile. Leave weapons, currencies, garage counts and race state alone.

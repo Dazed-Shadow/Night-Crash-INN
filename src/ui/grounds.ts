@@ -1,5 +1,5 @@
 import './grounds.css'
-import { familyPrint, showReel } from './doubleFeature.ts'
+import { familyPrint, hasReel, showReel } from './doubleFeature.ts'
 import { writeSave, type SaveData } from '../core/storage.ts'
 import { STOPS, cacheStops, claimTrial, trialReady, unseal, buildBay, garageNeeds, garagePlans, fitTreasure, treasure, type Stop } from '../meta/grounds.ts'
 import { groundsSet } from '../render/grounds.ts'
@@ -63,7 +63,7 @@ export function showGrounds(root:HTMLElement,save:SaveData,renderer:WebGLRendere
   const pins=STOPS.map(stop=>({stop,button:el<HTMLButtonElement>('[data-cache="'+stop.id+'"]')}))
   function update(){
     el('.g-stats').innerHTML=`<span>${icon('scrap')}${save.currencies.scrap}</span><span>${ember}${state.embers}</span>`
-    if(familyPrint)el('[data-cinema]').textContent=state.firstReel?'Inn cinema':'Crypt'
+    if(familyPrint)el('[data-cinema]').textContent=hasReel(state)?'Inn cinema':'Crypt'
     el('[data-map] span').textContent='Map · '+state.opened.length+'/'+cacheStops.length
     el('[data-gallery] span').textContent='Garage · '+state.level
     for(const {stop,button} of pins){
@@ -94,8 +94,9 @@ export function showGrounds(root:HTMLElement,save:SaveData,renderer:WebGLRendere
   function screenReel(room:boolean){
     if(!familyPrint)return
     openPanel(true)
-    showReel(panel,room,{collected:state.firstReel,leave:close,lobby:h.back,collect:()=>{
-      state.firstReel=true
+    showReel(panel,room,{state,leave:close,lobby:h.back,note:h.note,collect:flag=>{
+      if(state[flag])return
+      state[flag]=true
       store();update();h.note(660)
     }})
   }
@@ -155,8 +156,8 @@ export function showGrounds(root:HTMLElement,save:SaveData,renderer:WebGLRendere
     const price=owned?'Already owned · Free discovery':s.scrap+s.embers===0?'Welcome gift · Free':s.scrap+' Scrap  +  '+s.embers+' Ember'+(s.embers===1?'':'s')
     const info=weapon?.description??(gear?.slot==='backdrop'?'Driver portrait background':gear?.slot==='finish'?'Car finish · Studio':'Driver helmet · Studio')
     dialog(found?name:s.name,justOpened?'New discovery':found?'Discovered · '+s.name:s.kind+' cache',`
-      ${familyPrint&&s.id==='crypt'?'<button data-film>Crypt · '+(state.firstReel?'View memento':'Inspect film tin')+'</button>':''}
-      ${familyPrint&&state.firstReel&&s.id==='porch'?'<button data-film>Enter Inn cinema</button>':''}
+      ${familyPrint&&s.id==='crypt'?'<button data-film>Crypt · '+(hasReel(state)?'View mementos':'Inspect film tin')+'</button>':''}
+      ${familyPrint&&hasReel(state)&&s.id==='porch'?'<button data-film>Enter Inn cinema</button>':''}
       <div class="g-reward ${justOpened?'new':''}">
         ${weapon?itemGlyph(weapon.id):gear?.slot==='finish'?icon('car'):'<canvas width="224" height="224"></canvas>'}
         <div><strong>${found?info:price}</strong><p>${found?(s.prize==='thunder'?'Available at gates in positions 11–16.':equipped?'Equipped for your next race.':'Available in both race modes.'):s.story}</p></div>
@@ -186,7 +187,7 @@ export function showGrounds(root:HTMLElement,save:SaveData,renderer:WebGLRendere
   }
   on('[data-gallery]',h.gallery);on('[data-sound]',h.radio);on('[data-lobby]',h.back)
   if(familyPrint)on('[data-cinema]',()=>{
-    if(state.firstReel){screenReel(true);return}
+    if(hasReel(state)){screenReel(true);return}
     go(STOPS.find(s=>s.id==='crypt')!)
     reelVisit=true
   })

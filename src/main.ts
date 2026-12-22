@@ -232,7 +232,7 @@ const openSettings=()=>showSettings(()=>save.settings,settings,input.requestTilt
 function openWelcome(){
   clearScreen()
   phase='welcome'
-  showWelcome(screen,enterLobby)
+  showWelcome(screen,enterLobby,()=>{audio.unlock();ignition=performance.now()})
 }
 let ignition=0
 function enterLobby(){
@@ -256,7 +256,7 @@ function enter(slot:string,place:string,label:string,ready:()=>void){
   if(arrival)return
   clearScreen()
   phase='loading'
-  arrival={...showArrival(place,label,slot==='grounds'?'grounds':mode,save.grounds.firstReel),ready}
+  arrival={...showArrival(place,label,slot==='grounds'?'grounds':mode,save.grounds),ready}
   audio.setMusic(slot,slot==='grounds'?1:2)
 }
 function openGrounds(){
@@ -398,12 +398,12 @@ function render(alpha:number){
     }
     return
   }
-  if(phase==='welcome')return
-  if(ignition&&phase==='hub'){
+  if(ignition&&(phase==='hub'||phase==='welcome')){
     const t=(now-ignition)/900
     if(t>=1){ignition=0;audio.setEngine(0,0,false)}
     else audio.setEngine(.1+.62*Math.sin(t*Math.PI),0,true,save.loadout.chassisId)
   }
+  if(phase==='welcome')return
   if(!playing()){
     if(phase==='grounds'){grounds?.draw(now);return}
     if(phase==='gallery')return
@@ -523,7 +523,7 @@ function checkStart(e:GamepadEvent){
     const pad=navigator.getGamepads()[e.gamepad.index]
     if(!pad)return
     const down=!!pad.buttons[9]?.pressed
-    if(down&&!held&&!radioOpen&&!settingsOpen()){
+    if(down&&!held&&!radioOpen&&!settingsOpen()&&!screen.querySelector('dialog[open]')){
       if(phase==='welcome')enterLobby()
       else if(arrival)arrival.proceed()
       else if(phase==='hub')start('brawl')

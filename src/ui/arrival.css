@@ -50,11 +50,14 @@ body:has(.arrival) #notice{visibility:hidden}
 .paired .feature-info h1{font-size:min(7.6vw,13vh)}
 .paired .feature-info header{font-size:min(1.8vw,2.65vh);letter-spacing:.12em}
 .paired .feature-info h2{font-size:min(3vw,4.45vh)}
-.paired [data-slip]{display:block;width:100%;height:100%;padding:0}
+.paired [data-game-print]{display:block;width:100%;height:100%;padding:0}
 .feature-guest{
   position:relative;padding:0;height:min(54vh,29vw);aspect-ratio:581/865;flex:none;
   box-shadow:0 0 0 .5vh #181115,0 0 0 .66vh #eba863,0 0 0 1.3vh #170c0f,0 0 0 1.45vh #925326,0 1.5vh 5vh #000,0 0 5vh #ff942d50
 }
+.arrival.paired[data-feature=circuit]{--beam:#f43731;--bulb:#ffb49b}
+.paired[data-feature=circuit] .feature-info h2{font-size:min(2.23vw,3.5vh)}
+.paired:not([data-feature=brawl]) .feature-guest{aspect-ratio:2/3}
 .feature-guest img{display:block;width:100%;height:100%}
 .feature-guest span{
   position:absolute;top:calc(100% + 3.5vh);width:100%;left:0;text-align:center;color:var(--bulb);

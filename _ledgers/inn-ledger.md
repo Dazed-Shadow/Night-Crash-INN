@@ -11,9 +11,13 @@
 | INN-05 | Haunted Grounds | Walk to the well, catch wisps and find eight caches with gear and track weapons. | Your last landmark, discoveries and Embers survive a reload. Each race result refreshes the well. | Built locally |
 | INN-06 | Motor Lodge | Spend Scrap after discoveries and finishes to expand the garage. | Two bays grow to six over five levels. Existing Studio builds remain available. | Built locally |
 | INN-07 | Gallery | Design, equip, light and photograph a car. | Each saved bay retains paint, graphics, lettering and decal. Wide and square PNGs can be shared independently of saves. | Built locally |
-| INN-10 | Inn cinema | Keep the film tin from the Crypt at Bone Orchard and select the frame to compare the two prints. | The cinema opens from the Grounds and the Inn Porch. Midnight Brawl pairs the recovered film with The Last Slip in the private study. | Built locally |
+| INN-10 | Inn cinema | Inspect the ticket, turn the ignition key or ring the desk bell. Keep a memento to compare prints and play, pause or scrub through its short in the Inn cinema. | Each discovery restores its own frame and arrival pairing in the private study. The tin unlocks The Naked Gun for Brawl, the key unlocks Christine for Circuit and the bell unlocks Psycho for Night Inn. | Built locally |
 
-## Family keepsakes · First reel
+## Family keepsakes · Three discoveries
+
+[FAMILY-06](../docs/playtest/second-bill.md) expands INN-10 with the ignition key and desk bell. Each addition has a tribute print, a matching loading screen and an eight-second short. The player can find either item first. Older profiles keep their ticket and film tin.
+
+[FAMILY-05](../docs/playtest/keepsakes.md) adds a two-sided ticket and a projector to INN-10. The short plays on demand. End show returns to the original frame. No new film unlock or profile field is required.
 
 [FAMILY-04](../docs/playtest/double-feature.md) extends the arrival posters under DEC-066. The first reel costs nothing. The eight caches, including the Bone Orchard weapon, still count separately. A worn speedway wristband or the key to room 13 could be considered after review. Keep the public illustrations separate from an optional personal drawer. Decide who can see, remove and retrieve a family image before adding account storage. Photo storage remains a proposal.
 

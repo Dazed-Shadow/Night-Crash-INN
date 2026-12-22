@@ -23,6 +23,20 @@ test('the first reel persists separately from weapons, race progress and garage 
   assert.equal(cacheStops.length,8)
 })
 
+test('the key and bell unlock independently and a first-reel backup stays compatible',()=>{
+  const save=defaultSave()
+  save.grounds.firstReel=true
+  delete save.grounds.ignitionKey
+  delete save.grounds.deskBell
+  assert.deepEqual(parseSave(exportSave(save)).grounds,{...readGrounds(),firstReel:true})
+  for(const flag of ['ignitionKey','deskBell']){
+    for(const value of [1,null,'true',[true],{}])assert.equal(readGrounds({[flag]:value})[flag],false)
+    save.grounds=readGrounds({[flag]:true})
+    assert.deepEqual(parseSave(exportSave(save)).grounds,{...readGrounds(),[flag]:true})
+    assert.deepEqual(garageNeeds(save),garageNeeds(defaultSave()))
+  }
+})
+
 test('older profiles keep the active heat and funds, invalid Grounds data is bounded', () => {
   const old = defaultSave()
   startRun(old)
