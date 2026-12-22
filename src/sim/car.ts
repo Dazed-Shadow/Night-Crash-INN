@@ -12,7 +12,7 @@ const HALF_W = T.CAR_W / 2
 export function newCar(id: number, s: number, x: number, look: CarLook): CarState {
   return {
     id, s, x, mc: newCombat(), v: 0, vx: 0, lap: 0, draft: 0, draftBonus: 0, slingshot: 0, draftLeader: -1, spin: 0, damage: 0,
-    steering: 0, yaw: 0, roll: 0, pitch: 0, tireSlip: 0,
+    steering: 0, yaw: 0, roll: 0, pitch: 0, tireSlip: 0, doorLoad: 0,
     onWall: false, onApron: false, edgeWarn: false, look,
     item: 'surge', itemDown: false, gateLap: -1, charge: 0, chargeTime: 0, chargeSpent: false,
     boost: 0, guard: 0, incoming: 0, pulseFrom: -1, pulseX: 0, pulseImmune: 0, recovery: 0,
@@ -73,7 +73,7 @@ export function stepCar(car: CarState, input: InputState, track: Track, dt: numb
   else car.vx += (steer * T.STEER_MAX - car.vx) * (1 - Math.exp(-dt / T.STEER_RESPONSE))
   const push = centrifugalPush(car, track)
   const lateral = Math.max(-LIMITS.lateral, Math.min(LIMITS.lateral, car.vx + push))
-  const dash = car.mc.shunt > 0 ? 5.5 * car.mc.direction : 0
+  const dash = car.mc.shunt > 0 ? T.SHUNT_SPEED * car.mc.direction : 0
 
   v = Math.max(0, Math.min(v, stats?.burst ?? Infinity))
   // path length of the car's line: the outside (x > 0) is longer, the inside shorter
@@ -90,13 +90,21 @@ export function stepCar(car: CarState, input: InputState, track: Track, dt: numb
   car.onApron = false
   if (car.x >= wallLimit) {
     car.x = wallLimit
-    if (stats && !wasOnWall && lateral > 4 && !stats.dragoon) {
+    const impact = lateral + Math.max(0, dash)
+    if (dash > 0) {
+      car.mc.shunt = 0
+      if (!stats?.dragoon) {
+        v *= 1 - T.SHUNT_MISS
+        events.push({kind:'warning',a:car.id,text:'SHUNT · RAIL'})
+      }
+    }
+    if (stats && (!wasOnWall || dash > 0) && impact > 4 && !stats.dragoon) {
       // A square hit kicks the nose off the wall. A light rub lets the
       // player ride the barrier, without repeatedly bouncing or losing hull.
-      car.vx = -Math.min(4.8, lateral * .4)
+      car.vx = -Math.min(4.8, impact * .4)
       car.yaw = -.055
       car.steering = 0
-      v *= 1 - .004 * lateral
+      v *= 1 - .004 * impact
     } else if (car.vx > 0) car.vx = 0
     if (stats) car.yaw = Math.min(0, car.yaw)
     car.onWall = true

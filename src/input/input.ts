@@ -6,7 +6,7 @@ import { touchSteer, keyboardSteer, gamepadSteer, tiltSteer, mergeInputs } from 
 
 export const TILT_FALLBACK_NOTICE = "Tilt isn't available, using touch steering."
 
-type Zone = 'brake' | 'item' | 'alt' | 'boost' | 'swap' | 'transform'
+type Zone = 'shunt-left' | 'shunt-right' | 'brake' | 'item' | 'alt' | 'boost' | 'swap' | 'transform'
 type Point = { x: number; y: number; id: number }
 
 // Pure touch bookkeeping; DOM listeners just forward to it.
@@ -95,6 +95,7 @@ export function createInput(
   const keys = new Set<string>()
   let camToggle = false
   let padSelectDown = false, padShuntDown=false
+  let shuntDirection=0
   let shunt=false, boost=false, swap=false, pointerBoost=false, brakePress=false
   let tapSide=0, tapTime=-1000
   const tap=(side:number)=>{
@@ -123,7 +124,15 @@ export function createInput(
     root.append(b)
     return b
   }
-  const brakeBtn=mkBtn('brake','Brake','Tap to shunt')
+  const brakeBtn=mkBtn('brake','Brake','Hold to charge')
+  const aim=(dir:number)=>{shuntDirection=dir;shunt=true}
+  const shuntButtons=([-1,1] as const).map(dir=>{
+    const b=mkBtn(dir<0?'shunt-left':'shunt-right',dir<0?'← Shunt':'Shunt →','Ready')
+    b.setAttribute('aria-label',dir<0?'Shunt left':'Shunt right')
+    b.onpointerdown=e=>{if(e.pointerType!=='touch'&&e.button===0)aim(dir)}
+    b.onclick=e=>{if(e.detail===0)aim(dir)}
+    return b
+  })
   const itemBtn=mkBtn('item','Item','Find a gate')
   const altBtn=mkBtn('alt','Alt','X')
   altBtn.hidden=true
@@ -164,6 +173,7 @@ export function createInput(
       const zone = zoneOf(t.target)
       // Keep a transform tap out of road steering, double-tap shunts and manual throttle.
       if (zone === 'transform') transformPressed = true
+      else if(zone==='shunt-left'||zone==='shunt-right')aim(zone==='shunt-left'?-1:1)
       else touchSeen = true
       if (zone === 'item') itemPressed = true
       if (zone === 'alt') altPressed = true
@@ -221,6 +231,7 @@ export function createInput(
     keys.clear()
     tracker.clear()
     tapSide=0
+    shuntDirection=0
     pointerBoost=shunt=boost=swap=brakePress=false
     camToggle = itemPressed = altPressed = transformPressed = pointerBrake = false
     cancelled = true
@@ -279,7 +290,7 @@ export function createInput(
   const srcKb: Source = { steer: 0, brake: false, throttle: 0 }
   const srcPad: Source = { steer: 0, brake: false, throttle: 0 }
   const sources: Source[] = [srcTouch, srcTilt, srcKb, srcPad, road.source]
-  const out = { steer: 0, throttle: 0, brake: false, shunt:false,boost:false,swap:false,transform:false,camToggle: false, useItem: false, altItem:false, cancelled: false }
+  const out = { steer: 0, throttle: 0, brake: false, shunt:false,shuntDirection:0,boost:false,swap:false,transform:false,camToggle: false, useItem: false, altItem:false, cancelled: false }
 
   const read = (): InputState & { camToggle: boolean } => {
     const settings = getSettings()
@@ -303,6 +314,8 @@ export function createInput(
     padSelectDown=select
     const dash=!!(pad?.buttons[4]?.pressed||pad?.buttons[2]?.pressed)
     out.shunt=!cancelled&&(shunt||dash&&!padShuntDown)
+    out.shuntDirection=out.shunt?shuntDirection:0
+    shuntDirection=0
     padShuntDown=dash
     out.boost=!cancelled&&(boost||pointerBoost||tracker.boosting()||keys.has('ShiftLeft')||keys.has('ShiftRight')||
       !!pad?.buttons[3]?.pressed||settings.autoThrottle&&!!pad?.buttons[7]?.pressed)
@@ -338,6 +351,7 @@ export function createInput(
     window.removeEventListener('deviceorientation', onOrient)
     tracker.clear()
     keys.clear()
+    shuntButtons.forEach(b=>b.remove())
     brakeBtn.remove()
     itemBtn.remove()
     altBtn.remove()

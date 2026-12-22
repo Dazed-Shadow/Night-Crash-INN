@@ -16,6 +16,7 @@ Thumbs.db
 
 # Keep creator drafts, prompt notes and local music packs out of the game repository.
 docs/creator/lyrics/
+docs/creator/playtests/
 docs/*-prompt.txt
 assets/after-hours/
 assets/creator/

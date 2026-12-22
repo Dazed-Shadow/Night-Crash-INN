@@ -7,7 +7,7 @@ export function createControlCard(root:HTMLElement,touch:boolean){
    start(name:string,goal:string){
      active=-1
      card.firstElementChild!.textContent=name+' · '+goal
-     card.lastElementChild!.textContent=touch?'Hold a side to steer · Tap brake to slam · Hold to charge':'A / D steer   ·   Q shunt   ·   Space charge   ·   Shift boost   ·   E item'
+     card.lastElementChild!.textContent=touch?'Hold a side to steer · Tap ← Shunt or Shunt → · Hold Brake to charge':'A / D steer   ·   Q shunt   ·   Space charge   ·   Shift boost   ·   E item'
      root.hidden=false
      card.removeAttribute('hidden')
      this.step(0)

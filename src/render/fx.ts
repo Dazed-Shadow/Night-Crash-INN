@@ -197,6 +197,11 @@ export function createFx(scene: THREE.Scene, track: Track): Fx {
       // spinning cars smoke at ~36 puffs/s each, independent of frame rate
       for (let i = 0; i < lastCars.length; i++) {
         const c = lastCars[i]
+        // One emitter per pressed seam, from the lower lane.
+        if (c.doorLoad>0 && !c.spin && c.v>12 && Math.random()<18*dt*density*c.doorLoad) {
+          at(c.s-.5,c.x+c.mc.stats!.width*.5)
+          spark(3)
+        }
         if (c.v>16 && c.spin===0 && Math.abs(c.tireSlip)>4.4 && Math.random()<24*dt*density) {
           at(c.s-1.6,c.x+Math.sign(c.tireSlip)*.8)
           puff(1,1.1)

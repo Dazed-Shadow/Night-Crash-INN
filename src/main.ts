@@ -6,6 +6,7 @@ import { registerDebug } from './debug.ts'
 import { defaultSave, loadSave, writeSave, type Settings } from './core/storage.ts'
 import { createPractice } from './study/recoveryRun.ts'
 import { createLoop } from './core/loop.ts'
+import { fwd } from './sim/draft.ts'
 import { createRecoveryClock } from './core/recoveryClock.ts'
 import { motorRevs } from './sim/handling.ts'
 import { TOUR } from './track/tour.ts'
@@ -181,7 +182,10 @@ function showroom(dt:number,now:number){
   if(phase==='studio')audio.setEngine(rev?.84:0,0,rev,save.loadout.chassisId)
 }
 function clearScreen(){
-  if(practice)delete document.body.dataset.pass
+  if(practice){
+    delete document.body.dataset.pass
+    delete document.body.dataset.bristol
+  }
   closeScreen()
   closeScreen=()=>{}
   screen.replaceChildren()
@@ -278,7 +282,7 @@ function snapPrev(){
 }
 function start(next:Mode){
   mode=next
-  if(practice){clearScreen();mountRace(0);return}
+  if(practice){clearScreen();mountRace(practice.bristol?TOUR.findIndex(t=>t.id==='bristol'):0);return}
   if(mode==='circuit'){
     if(!save.activeRun)startRun(save)
     if(save.activeRun!.inPit){openMeta('pit','circuit');return}
@@ -297,6 +301,7 @@ function mountRace(index:number){
   race=createRace({track:{...venue.track,laps},seed,playerGrid:12,playerLook:look,config})
   phase='countdown'
   if(practice){practice.begin(race);phase='green'}
+  if(practice?.bristol)document.body.dataset.bristol=practice.trial
   if(practice?.pass)document.body.dataset.pass=practice.pass===1?'Pass A':'Pass B'
   groups=race.world.cars.map(c=>{
     const g=buildCar(c.look,c.id===race.playerId)
@@ -354,9 +359,12 @@ function advance(dt:number){
     snapPrev()
     for(const e of race.world.events)if(e.kind==='wreck'){events.push(e);hud.feedback(e,race)}
   }
-  race.step(dt,practice ? {steer:practice.steer(race,i.steer),brake:false,throttle:1} : i)
+  race.step(dt,practice?practice.input(race,i):i)
   const m=player().mc
-  if(!practice||practice.slow)recoveryClock.advance(m.aftertouch,m.wreckAge,dt)
+  if(!practice||practice.slow){
+    const hit=race.world.events.find(e=>e.aftertouchHit&&e.a===race.playerId)
+    recoveryClock.advance(m.aftertouch,m.wreckAge,dt,hit?.b)
+  }
   if(practice?.done(race)){finish();return}
   if(green){
     for(const e of race.world.events){
@@ -392,10 +400,17 @@ function render(alpha:number){
     if(car===c){view.s=s;view.x=x}
     placeCar(groups[id],track.frameInto(frame,s,x),car,reduced?0:w.time,reduced)
   }
-  const hood=save.settings.camera==='hood'&&!m.aftertouch
+  const rival=w.cars[recoveryClock.target()]
+  if(rival&&!reduced){
+    // Frame both cars across the finish seam. Keep the horizon aligned to the track.
+    const mix=.46*recoveryClock.focus()
+    view.s+=mix*Math.max(-8,Math.min(8,fwd(track,c,rival)))
+    view.x+=mix*(rival.x-c.x)
+  }
+  const hood=save.settings.camera==='hood'&&!m.aftertouch&&!rival
   punch=Math.max(0,punch-dt)
   view.pace=c.v/track.def.topSpeed
-  view.wreck=!!m.aftertouch
+  view.wreck=!!m.aftertouch||!!rival
   view.steady=reduced
   const fov=drivingFov(hood,view.pace,(m.burning?6:c.boost?4:0)-punch*22,view.wreck,reduced)
   if(Math.abs(cam.fov-fov)>.04){cam.fov+=(fov-cam.fov)*(1-Math.exp(-dt*14));cam.updateProjectionMatrix()}
@@ -405,19 +420,19 @@ function render(alpha:number){
   updateCamera(cam,track,view,hood?'hood':'chase',dt)
   for(const car of w.cars){
     const g=groups[car.id]
-    g.visible=!car.mc.eliminated&&(car===c||hood||!blocksChase(cam.position,groups[c.id].position,g.position,!g.visible))
+    g.visible=!car.mc.eliminated&&(car===c||car===rival||hood||!blocksChase(cam.position,groups[c.id].position,g.position,!g.visible))
   }
   applyCarLod(groups,cam.position,level,canvas.height * cam.projectionMatrix.elements[5] * .5)
-  crew.update(w.cars,groups,reduced?0:w.time,w.mc.fog,level,w.mc.bounty)
+  crew.update(w.cars,groups,reduced?0:w.time,w.mc.fog,level,w.mc.bounty,track)
   loot.update(w,groups,cam,level)
   pocketDisplay.update(c,groups[c.id],hood)
   fx.onEvents(events,w.cars,c.id)
   audio.onEvents(events,c.id,w.cars,track)
-  if(frames%6===0||view.wreck!==recovering)hud.update(race)
-  recovering=view.wreck
+  if(frames%6===0||!!m.aftertouch!==recovering)hud.update(race)
+  recovering=!!m.aftertouch
   audio.setEngine(motorRevs(c.v/track.def.topSpeed),c.draft,true,c)
   const rolling=c.v>1&&!c.spin&&!m.respawn&&!m.eliminated
-  audio.setScrape(rolling&&c.onWall,rolling&&c.v>14?c.tireSlip:0)
+  audio.setScrape(rolling&&c.onWall,rolling&&c.v>14?c.tireSlip:0,rolling?Math.abs(c.doorLoad):0)
   events.length=0
   fx.update(dt)
   if(!reduced&&!view.wreck){
@@ -516,9 +531,9 @@ registerDebug('state',()=>({
     playerS:player().s,fieldSize:race.world.cars.length,chassis:player().look.chassisId,
     speed:player().v,mph:Math.round(player().v*2.23694),spin:player().spin,countdown:race.countdown,
     wheel:player().steering,yaw:player().yaw,lateral:player().vx,roll:player().roll,
-    aftertouch:player().mc.aftertouch,recoveries:player().mc.aftertouchKOs,rate:recoveryClock.rate(),
+    aftertouch:player().mc.aftertouch,recoveries:player().mc.aftertouchKOs,follow:recoveryClock.target(),rate:recoveryClock.rate(),
     pitch:player().pitch,fov:kit.camera.fov,viewDistance:kit.camera.position.distanceTo(groups[race.playerId].position),
-    kicks:player().mc.kicks,charge:player().charge,boost:player().boost,tank:player().mc.tank,shunt:player().mc.shuntCooldown,
+    kicks:player().mc.kicks,charge:player().charge,boost:player().boost,tank:player().mc.tank,shunt:player().mc.shuntCooldown,doorLoad:player().doorLoad,
     patches:player().mc.patches,bank:player().mc.form.bank,form:player().mc.form.active?.def.id,
     formLeft:player().mc.form.left,variant:player().mc.form.active?.variant,formUses:player().mc.form.uses,
     forecast:predictForm(player().mc.patches,player().mc.loadout.cupClears,player().mc.form.chips),

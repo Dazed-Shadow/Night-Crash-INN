@@ -13,7 +13,7 @@ export type Audio = {
   unlock(): void
   readonly running: boolean // the context exists and is running (gesture unlock succeeded)
   setEngine(speedRatio: number, draft: number, active?: boolean, car?: CarState | string): void
-  setScrape(on: boolean, slip?:number): void
+  setScrape(on: boolean, slip?:number, pressure?:number): void
   onEvents(events: SimEvent[], playerId: number, cars: CarState[], track: Track): void
   setEnabled(on: boolean): void
   setMix(sfxVolume: number, musicVolume: number): void
@@ -243,8 +243,8 @@ export function createAudio(opts: Opts = {}): Audio {
       transformed = form
       motor.update(speedRatio, draft, active, car)
     },
-    setScrape(on, slip=0) {
-      if (ctx && enabled && !paused && !hidden) motor.scrape(on, slip)
+    setScrape(on, slip=0, pressure=0) {
+      if (ctx && enabled && !paused && !hidden) motor.scrape(on, slip, pressure)
     },
     onEvents(events, playerId, cars, track) {
       if (!running() || !events.length || !sfxVolume) return

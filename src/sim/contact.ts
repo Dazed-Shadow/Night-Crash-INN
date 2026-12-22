@@ -115,8 +115,8 @@ function bump(w: World, follower: CarState, leader: CarState, fresh: boolean, of
 }
 
 function rub(w: World, low: CarState, high: CarState, fresh: boolean): void {
-  const lowDash = low.mc.shunt > 0 ? low.mc.direction * 5.5 : 0
-  const highDash = high.mc.shunt > 0 ? high.mc.direction * 5.5 : 0
+  const lowDash = low.mc.shunt > 0 ? low.mc.direction * T.SHUNT_SPEED : 0
+  const highDash = high.mc.shunt > 0 ? high.mc.direction * T.SHUNT_SPEED : 0
   const lowIn = low.vx + lowDash, highIn = -high.vx - highDash
   const closing = lowIn + highIn
   if (closing <= 0) return
@@ -127,10 +127,21 @@ function rub(w: World, low: CarState, high: CarState, fresh: boolean): void {
     sideHit(w, lowHits ? low : high, lowHits ? high : low, closing, lowHits ? 1 : -1)
     return
   }
-  // Remove only relative compression. Both cars can still change lanes
-  // together and carry different forward speeds through the rub.
+  // Cancel compression, then let pressed doors drag against each other.
+  // Exchange momentum along the track without reversing slip or paying twice.
   low.vx -= closing * mh / (ml + mh)
   high.vx += closing * ml / (ml + mh)
+  const load = Math.min(1, closing / .65)
+  if (load > Math.abs(low.doorLoad)) low.doorLoad = load
+  if (load > Math.abs(high.doorLoad)) high.doorLoad = -load
+  const slip = low.v - high.v
+  const transfer = Math.sign(slip) * Math.min(Math.abs(slip), 12 * load * w.dt)
+  low.v -= transfer * mh / (ml + mh)
+  high.v += transfer * ml / (ml + mh)
+  slow(w, low, .035 * load * w.dt / ml)
+  slow(w, high, .035 * load * w.dt / mh)
+  low.roll += (.052 * load - low.roll) * Math.min(1, w.dt * 10)
+  high.roll += (-.052 * load - high.roll) * Math.min(1, w.dt * 10)
   if (signature(low, 'sawtooth-bubba') && !high.guard) hit(w, high, 7 * w.dt, low, false)
   if (signature(high, 'sawtooth-bubba') && !low.guard && vulnerable(high)) hit(w, low, 7 * w.dt, high, false)
 }
@@ -200,8 +211,8 @@ export function createContactTracker(): { resolve(cars: CarState[], track: Track
     // side contact: velocity of each car toward the other
     const low = dx >= 0 ? a : b // lower x
     const high = low === a ? b : a
-    const lowToward = low.vx + (low.mc.shunt ? low.mc.direction * 5.5 : 0)
-    const highToward = -high.vx - (high.mc.shunt ? high.mc.direction * 5.5 : 0)
+    const lowToward = low.vx + (low.mc.shunt ? low.mc.direction * T.SHUNT_SPEED : 0)
+    const highToward = -high.vx - (high.mc.shunt ? high.mc.direction * T.SHUNT_SPEED : 0)
     const closingX = lowToward + highToward
     separate(a, b, d, dx, false, track)
     if (closingX >= T.SIDE_CRASH_DVX) {
@@ -234,6 +245,7 @@ export function createContactTracker(): { resolve(cars: CarState[], track: Track
   return {
     resolve(cars, track, events, world) {
       const w = world?.mc.config ? world : undefined
+      for (const c of cars) c.doorLoad = 0
       if (cars.length !== n) {
         n = cars.length
         lastD = new Float64Array(n * n)

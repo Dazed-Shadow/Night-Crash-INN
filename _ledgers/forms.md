@@ -1,5 +1,7 @@
 # Night Crash Inn · Transformations
 
+[NCI-32 · Bristol](../docs/playtest/bristol-contact.md) gives each activation a 1.35-second road pattern on the banking. Each racer uses the same effect. The practice selector shows the chosen form on a rival first, then the player. Recipes, cup requirements and effects below stay in force.
+
 [NCI-28 · Generation II](../docs/playtest/arsenal.md) adds deployment hinges, illuminated inlays and an inspection timeline for all seven pairs. The timing strip follows the remaining charge. The model viewer exposes locked designs for review without writing to a save.
 
 Choose a row lane and collect four chips. Each pair scores one point for each matching chip and one more for every pair. Held stacks break ties, then guide order. A variant requires both stats in the car and three combined stacks. Banked chips survive a spill. Held stats can drop, changing the variant before activation.

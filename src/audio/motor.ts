@@ -150,12 +150,12 @@ export function createMotor(c: AudioContext, output: AudioNode, noise: AudioBuff
     whine(active ? (.08 + r * r) * (voice.whine + lift * (1 - 12 * voice.whine)) : 0, now)
   }
 
-  function scrape(on: boolean, slip: number) {
+  function scrape(on: boolean, slip: number, pressure=0) {
     const now = c.currentTime
     const slide = on ? 0 : unit((Math.abs(slip) - 3) / 7)
     if (slide) squealPitch(850 + 730 * slide, now)
     squeal(.77 * slide, now)
-    grind(on ? .105 : 0, now)
+    grind(on ? .105 : .076 * unit(pressure), now)
   }
 
   function silence() {

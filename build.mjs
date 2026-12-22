@@ -96,7 +96,7 @@ export async function buildGame(root = process.cwd(), { study = false } = {}) {
     const preview = bundled.replace('</body>', () => notes + '</body>')
     const drill = join(dirname(directory), 'Driving Practice.html')
     const practiceStyle = await readFile(join(root, 'src/study/recovery.css'), 'utf8')
-    await writeFile(drill + '.tmp', bundled.replace('</head>', () =>
+    await writeFile(drill + '.tmp', preview.replace('</head>', () =>
       '<meta name="aftertouch-practice"><style>' + practiceStyle + '</style></head>'))
     await rename(drill + '.tmp', drill)
     const bytes = leanBytes(preview)

@@ -1,5 +1,11 @@
 # Night Crash Inn · Current game spec
 
+## Generation II · NCI-32
+
+DEC-064 extends the [driving study](docs/playtest/bristol-contact.md) in both modes. Shunt left or right independently of Brake. Keep steer plus Q, controller, double-tap and brake-tap shortcuts. Every racer commits 2% speed to a 0.22-second lunge at 8.5 m/s sideways. An empty lunge costs another 4% of current speed. A normal outside rail spends the attack and adds impact loss. Retain the speed floor, chassis exceptions and counter rules. Pressed doors exchange forward speed by mass and lose speed under pressure. Only the initial impact earns contact credit.
+
+On a confirmed player Aftertouch takedown, return control immediately. Hold 35% speed for 0.25 simulated seconds and ease out over 0.15 more while showing the struck car. This supersedes the prompt exit on an early hit in NCI-31. Keep the miss, reward and rescue rules. Give each of 14 transformations a 1.35-second visual effect that follows the banking. Reduced motion holds the pattern still and skips the extra camera movement. Keep perk values, AI strategy and form attributes unchanged pending review.
+
 ## Generation II · NCI-31
 
 DEC-063 resumes the driving and Aftertouch portion of [PLAY-03](docs/playtest/driving-feel.md) from the [NCI-30 review](docs/playtest/gameplay-review.md). Show acceleration and corner load through the car while its wheels stay on the road. Carry engine and camera feedback through the upgraded speed range. Keep the large camera move for player wrecks. Reduced motion retains the same steering time with a steady chase view.

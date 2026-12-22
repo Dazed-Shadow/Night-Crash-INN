@@ -86,7 +86,8 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
   const phone=!document.body.classList.contains('desktop')
   const el=(q:string)=>root.querySelector<HTMLElement>(q)!
   const zone=(q:string)=>document.querySelector<HTMLElement>('#touch [data-zone='+q+']')!
-  const brake=zone('brake'),item=zone('item'),boost=zone('boost'),swap=zone('swap')
+  const shunts=[zone('shunt-left'),zone('shunt-right')]
+  const item=zone('item'),boost=zone('boost'),swap=zone('swap')
   const tower=createTower(root),alt=zone('alt'),reticle=el('.aim')
   const forms=createFormHud(root,zone('transform'),phone)
   const direction=new Vector3()
@@ -212,6 +213,11 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
       call('↑ '+d.name+' · '+d.tag+' '+m.patches[i],now,1,1.05)
       return
     }
+    if(e.aftertouchHit&&e.b!==undefined){
+      const number=String(r.world.cars[e.b].look.number).padStart(2,'0')
+      call('Aftertouch · #'+number+' down',now,4,1.3)
+      return
+    }
     const special=e.kind==='takedown'||e.kind==='soul'||e.kind==='patch'&&r.world.cars[e.a].mc.parts===3&&e.text?.startsWith('THE ')
     const msg=e.text||({clean:'Clean pass',kick:'Turn boost',slingshot:'Slingshot',block:'Blocked',dodge:'Dodged'} as Partial<Record<SimEvent['kind'],string>>)[e.kind]
     if(msg&&e.kind!=='wreck')call(msg,now,special?4:e.kind==='pickup'?2:1,special?1.65:.9)
@@ -303,7 +309,10 @@ export function createHud(root:HTMLElement,pause:()=>void,camera:()=>void){
       const hint=locked?(rear?'↓ #'+rear.look.number:active==='pulse'?'↓ Align 6–40m':'↓ Within 24m'):'Alt fire'
       put(alt.lastElementChild as HTMLElement,(phone?'':'X · ')+hint)
     }
-    put(brake.lastElementChild as HTMLElement,m.shuntCooldown>0?m.shuntCooldown.toFixed(1)+' s':'Tap shunt')
+    for(const b of shunts){
+      b.classList.toggle('cooling',m.shuntCooldown>0)
+      put(b.lastElementChild as HTMLElement,m.shuntCooldown>0?Math.ceil(m.shuntCooldown*10)/10+' s':'Ready')
+    }
     const ready=m.tank>=.25
     boost.classList.toggle('ready',ready)
     put(boost.lastElementChild as HTMLElement,m.burning?'Ignited':Math.floor(m.tank*100)+'%')

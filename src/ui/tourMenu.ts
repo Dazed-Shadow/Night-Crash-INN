@@ -238,7 +238,7 @@ export function showTour(root:HTMLElement,s:SaveData,a:HomeActions){
    sheet('Field guide',`${gridChoice()}<h3>Race the pack</h3>
    <p>Hold farther from the center for stronger steering. On desktop, use A / D, arrows or drag. Ease off before you reach your line. Slip behind a rival, then pull out when the draft bar fills.</p>
    <p>Tap your position to toggle all 16 drivers. Each symbol shows the item that driver is holding.</p>
-   <p><b>Shunt</b> · Steer at a rival and tap Brake or Q. Drive them into the wall to grow your boost tank. A takedown refills every segment. Tap Boost or hold Shift to burn it.</p>
+   <p><b>Shunt</b> · Tap ← Shunt or Shunt →, or steer and press Q. You trade a little speed for the hit. Miss or hit the rail and you lose more. Drive them into the wall to grow your boost tank. A takedown refills every segment. Tap Boost or hold Shift to burn it.</p>
    <p><b>Corner charge</b> · Hold Brake or Space through a bend. Release as the bar fills for an exit kick. A long hold slows the car.</p>
    <p><b>Aftertouch</b> · Steer your wreck into a rival to recover. If your hull broke, that hit also steals their power until the next break.</p>
    <p>Pick a lane in each stat row. Four chips bank a transformation. Tap the lit form or press T when ready. Three red Crypt parts still grant a separate legendary ride.</p>

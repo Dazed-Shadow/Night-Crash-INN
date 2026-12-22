@@ -36,6 +36,7 @@ export type InputState = {
   useItem?: boolean
   altItem?: boolean
   shunt?: boolean
+  shuntDirection?: number
   transform?: boolean
   boost?: boolean
   swap?: boolean
@@ -133,6 +134,7 @@ export type CarState = {
   roll: number
   pitch: number
   tireSlip: number
+  doorLoad: number // signed pressure on the left or right door this step
   lap: number
   draft: number
   draftBonus: number
@@ -177,6 +179,7 @@ export type SimEvent = {
     | 'pickup' | 'surge' | 'guard' | 'pulse' | 'hit' | 'block' | 'dodge' | 'kick' | 'clean'
     | 'takedown' | 'shunt' | 'patch' | 'wreck' | 'soul' | 'warning' | 'item' | 'form'
   patchIndex?: number
+  aftertouchHit?: boolean
   formReady?: boolean
   threatensPlayer?: boolean
   a: number

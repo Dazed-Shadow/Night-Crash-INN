@@ -73,6 +73,15 @@ try{
       else assert.ok(view.viewDistance>13)
     }
     await shot(side)
+    if(clock==='slow'&&key){
+      await p.waitForFunction(()=>window.__RACE_DEBUG__.state().follow>=0)
+      const caught=await state()
+      assert.equal(caught.aftertouch,0)
+      assert.equal(caught.recoveries,1)
+      assert.equal(caught.follow,side==='left'?0:1)
+      assert.ok(caught.rate<.55 && caught.viewDistance>12)
+      await shot('caught-'+side)
+    }
     await phase('hub')
     if(key)await p.keyboard.up(key)
     assert.equal(await p.textContent('h1'),verdict)

@@ -128,7 +128,7 @@ function road(){
     camera.lookAt(field[0].position)
   }
   kit.focus(...field[0].position.toArray())
-  crew.update(w.cars,field,reduced.matches?0:w.time)
+  crew.update(w.cars,field,reduced.matches?0:w.time,false,0,-1,track)
   kit.setAtmosphere(false,0,reduced.matches?0:w.time)
   pocket.update(c,field[0],hood)
   loot.update(w,field,camera,0,view==='Overhead'?32:11)

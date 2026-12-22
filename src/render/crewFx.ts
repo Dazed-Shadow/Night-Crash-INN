@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import type { CarState } from '../sim/types.ts'
+import { shiftMarks, MAX_SHIFT_QUADS } from './shiftMarks.ts'
+import type { Track } from '../track/track.ts'
 import { createFormFx } from './formFx.ts'
 
 // One additive batch for exhaust, guard rings, lens glows and incoming pulse markers.
@@ -7,7 +9,8 @@ import { createFormFx } from './formFx.ts'
 export function createCrewFx(scene:THREE.Scene){
   const capacity=16
   const forms=createFormFx(scene,pt,capacity)
-  const limit=capacity*210
+  const limit=capacity*(210+MAX_SHIFT_QUADS)
+  const reduced=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null
   const positions=new THREE.BufferAttribute(new Float32Array(limit*12),3).setUsage(THREE.DynamicDrawUsage)
   const colors=new THREE.BufferAttribute(new Float32Array(limit*16),4).setUsage(THREE.DynamicDrawUsage)
   const geo=new THREE.BufferGeometry()
@@ -29,7 +32,10 @@ export function createCrewFx(scene:THREE.Scene){
   let pose:THREE.Group
   function pt(x:number,y:number,z:number,r:number,g:number,b:number,a:number){
     p.set(x,y,z).applyQuaternion(pose.quaternion).add(pose.position)
-    positions.setXYZ(n,p.x,p.y,p.z)
+    vertex(p.x,p.y,p.z,r,g,b,a)
+  }
+  function vertex(x:number,y:number,z:number,r:number,g:number,b:number,a:number){
+    positions.setXYZ(n,x,y,z)
     colors.setXYZW(n++,r,g,b,a)
   }
   function ring(warning:boolean,clock:number,tone=0){
@@ -93,7 +99,7 @@ export function createCrewFx(scene:THREE.Scene){
       mesh.material.dispose()
       geo.dispose()
     },
-    update(cars:CarState[],groups:THREE.Group[],time:number, fog=false, level=0,bounty=-1){
+    update(cars:CarState[],groups:THREE.Group[],time:number, fog=false, level=0,bounty=-1,track?:Track){
       forms.begin(time)
       n=0
       for(const c of cars){
@@ -101,6 +107,7 @@ export function createCrewFx(scene:THREE.Scene){
         if(!pose.visible)continue
         const m=c.mc
         forms.add(c,pose)
+        if(track&&m.form?.active)shiftMarks(track,c,m.form.active,!time||!!reduced?.matches,vertex)
         if(!pose.userData.low?.visible || (fog && level < 3)){
           beam(-.68,fog?.66:.23);beam(.68,fog?.66:.23)
         }

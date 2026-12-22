@@ -96,7 +96,7 @@ function reward(w: World, c: CarState, victim: CarState, cause: string): void {
   award(c, scrap * bonus, 250 * m.chain)
   const text = revenge ? 'REVENGE TAKEDOWN!' : bounty ? 'BOUNTY CLAIMED!' :
     m.chain > 1 ? 'THE BIG ONE ×' + m.chain : cause + ' TAKEDOWN!'
-  w.events.push({ kind: 'takedown', a: c.id, b: victim.id, text })
+  w.events.push({ kind: 'takedown', a: c.id, b: victim.id, text, aftertouchHit:cause==='AFTERTOUCH' })
 }
 
 export function eliminate(w: World, c: CarState): void {
@@ -244,17 +244,27 @@ export function tickCombat(w: World, c: CarState, input: InputState, dt: number)
   m.chainTime = Math.max(0, m.chainTime - dt)
   m.wallWindow = Math.max(0, m.wallWindow - dt)
   m.shuntCooldown = Math.max(0, m.shuntCooldown - dt)
+  const lunging = m.shunt > 0
   m.shunt = Math.max(0, m.shunt - dt)
   if (!active(c)) return
+  // Contact, counters and the rail consume the dash immediately.
+  if (lunging && !m.shunt && !input.cancelled) {
+    slow(w, c, T.SHUNT_MISS)
+    w.events.push({kind:'warning',a:c.id,text:'SHUNT MISSED'})
+  }
   if (input.cancelled) { m.burning = false; m.brakeTime = 0; m.boostTap = 0 }
   const tap = !input.brake && m.brakeTime > 0 && m.brakeTime < 0.18
-  if (!input.cancelled && ((input.shunt && !m.shuntDown) || tap) && m.shuntCooldown < 1e-9 && Math.abs(input.steer) > 0.05) {
-    m.direction = Math.sign(input.steer)
+  const aim = input.shunt && input.shuntDirection ? input.shuntDirection : input.steer
+  if (!input.cancelled && ((input.shunt && !m.shuntDown) || tap) && m.shuntCooldown < 1e-9 && Math.abs(aim) > 0.05) {
+    m.direction = Math.sign(aim)
+    slow(w, c, T.SHUNT_COST)
+    c.pitch = -.022
+    c.roll = -.055 * m.direction
     m.shunt = 0.22
     m.shuntCooldown = m.stats!.cooldown
     w.events.push({ kind: 'shunt', a: c.id, text: 'SHUNT' })
   }
-  m.shuntDown = !!input.shunt
+  m.shuntDown = !input.cancelled && !!input.shunt
   const auto = m.loadout.autoBoost && m.tank >= m.cap
   const upgrade = m.burning && !m.overdrive && m.tank >= 4
   if (!input.cancelled && (!m.burning || upgrade) && (auto || input.boost) && m.tank >= 0.25) {
@@ -354,6 +364,7 @@ export function sideHit(w: World, hitter: CarState, victim: CarState, closing: n
   const opposed = counter || (!slam && -victim.vx * direction >= hitter.vx * direction * 0.8)
   const strike = !opposed && closing >= 0.65 && square >= 0.4
   if (strike && (vm.stats!.hellcat || blocked(w, victim, hitter.id))) {
+    hitter.roll = direction * .085
     hitter.vx = victim.vx - direction * Math.min(7, 1 + closing * 0.65)
     return
   }
@@ -367,6 +378,9 @@ export function sideHit(w: World, hitter: CarState, victim: CarState, closing: n
   const impulse = direction * Math.max(0, Math.min(magnitude, recoilLimit, pushLimit))
   hitter.vx -= impulse / mh
   victim.vx += impulse / mv
+  const rock = (v:number)=>Math.max(-.095,Math.min(.095,v))
+  hitter.roll = rock(hitter.roll*.35 + impulse*.015/mh)
+  victim.roll = rock(victim.roll*.35 - impulse*.015/mv)
   if (!strike) {
     if (closing >= 0.35) w.events.push({ kind: 'sideswipe', a: hitter.id, b: victim.id })
     return

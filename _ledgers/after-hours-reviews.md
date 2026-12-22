@@ -51,6 +51,8 @@ The [sound review](../docs/playtest/sound-effects.md) records the initial gaps, 
 
 ## Listening queue
 
+[NCI-32 · Bristol](../docs/playtest/bristol-contact.md) uses the existing scrape channel at a lower level for loaded doors. Check if the sound releases with the pressure and whether it masks nearby weapons. Speaker and headphone checks remain open.
+
 [NCI-31 · Driving feel](../docs/playtest/driving-feel.md) extends fifth-gear pitch through the upgraded range. Filtered wind follows road speed, falls in a draft and fades during a wreck. Under SOUND-03, listen for a rising engine above base pace and check whether the wind masks a threat. No speaker or headphone verdict has been recorded.
 
 No human listening review or track approval is on record. For a future session, log the date, reviewer, device, track ID, scene, cue and decision. During the next drive, compare phone speakers with headphones for engine fatigue and threat clarity. Keep the device verdict under SOUND-03.

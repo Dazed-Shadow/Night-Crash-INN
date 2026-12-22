@@ -8,10 +8,14 @@
 .practice-menu button.primary{background:linear-gradient(115deg,#ff9c37,#ffca43);color:#170f27;border-color:#ffe2a1}
 .practice-menu label{display:flex;align-items:center;gap:.4em;font:700 clamp(15px,2.6vh,21px) var(--display);cursor:pointer}
 .practice-menu input{accent-color:#26ffe6;width:1.2em;height:1.2em}
-body.drill #touch [data-zone],body.drill .hud-left,body.drill .intel,body.drill .tower,body.drill .race-signs,body.drill .driver-loop,body.drill .r-banner:not(.major){display:none!important}
+body.drill:not([data-bristol=contact]) #touch [data-zone],body.drill[data-bristol=contact] #touch [data-zone]:not([data-zone^=shunt-]),body.drill .hud-left,body.drill .intel,body.drill .tower,body.drill .race-signs,body.drill .driver-loop,body.drill .r-banner:not(.major){display:none!important}
+body.drill[data-bristol=contact] #touch button[data-zone^=shunt-]{bottom:max(6vh,env(safe-area-inset-bottom));height:clamp(52px,12vh,84px)}
+body.drill[data-bristol=contact] #touch button[data-zone=shunt-right]{left:auto;right:max(2.5vw,env(safe-area-inset-right))}
+.practice-menu .shift-select{display:grid;grid-template-columns:1.1fr 1fr;gap:8px}
+.shift-select select{min-width:0;border:1px solid #8b7a9b;border-radius:6px;color:white;font:700 clamp(17px,3.4vh,27px) var(--display);background:#170d2a;padding:0 .55em}
 body.drill #touch{pointer-events:auto}
 body.drill .hud-right{background:#100e25}
-body.drill[data-pass] :is(.dash,.r-banner,.r-alert){display:none}
+body.drill[data-bristol=shift] .dash,body.drill[data-pass] :is(.dash,.r-banner,.r-alert){display:none}
 body.drill[data-pass]:after{content:attr(data-pass);position:fixed;top:3vh;left:50%;transform:translateX(-50%) skew(-6deg);background:#100e25f2;color:var(--cyan);font:800 clamp(17px,4.5vh,36px) var(--display);text-transform:uppercase;padding:.3em 1em;pointer-events:none;z-index:5}
 @media(max-height:450px){.practice-menu section{gap:1.4vh;padding-block:2vh}.practice-menu button{min-height:40px}}
 @media(orientation:portrait){.practice-menu section{width:92vw}}
