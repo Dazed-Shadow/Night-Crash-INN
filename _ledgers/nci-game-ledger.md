@@ -38,6 +38,8 @@ Laps include the Midnight Brawl Showdown. A finish earns one star, meeting the s
 
 ## 2. Modes
 
+[NCI-30 · Gameplay review](../docs/playtest/gameplay-review.md) records Brawl and Circuit proposals under PLAY-02 and PLAY-03. The seven speedways, mode rules, progression and power catalog below remain the playable baseline.
+
 | ID | Mode | Race format | Rules |
 |---|---|---|---|
 | brawl | [Midnight Brawl](../src/meta/brawl.ts) | One speedway, a midrace event and a final Showdown | Garage Loaded applies Chop Shop ranks and starting bonuses. Pure Arcade removes ranks and starting patches while retaining the driver, chassis and unlocked items. |

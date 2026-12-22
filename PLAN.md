@@ -1,6 +1,6 @@
 # Night Crash Inn · Project status
 
-December 21, 2026 · All seven Generation II tracks, the powers and the transformation visuals are approved. New section design is paused. Start with [pickup visibility and playtest notes](docs/playtest/pickup-visibility.md). Capture the first missed cue before opening the review prompts. G1 still needs a real phone. See the [spec](spec.md) and [backlog](_ledgers/backlog.md).
+December 21, 2026 · All seven Generation II speedways, the powers and transformation visuals remain approved. New section design is paused. The [three-mode review](docs/playtest/gameplay-review.md) records nine proposals and current build evidence. Continue the [pickup and player checks](docs/playtest/pickup-visibility.md). G1 still needs a real phone. See the [spec](spec.md) and [backlog](_ledgers/backlog.md).
 
 | ID | Phase | Status | Scope | Evidence | Next gate |
 |---|---|---|---|---|---|
@@ -33,6 +33,7 @@ December 21, 2026 · All seven Generation II tracks, the powers and the transfor
 | NCI-27 | Pocket powers | Powers approved | Ten 3D power models, close traps, fourteen firing actions and a three-car practice scene | [Arsenal study](docs/playtest/arsenal.md) | Check attacker and outcome recognition with a player under FX-01 |
 | NCI-28 | Transformation visuals | Transformations approved | Seven base forms and seven variants with articulated parts and a shared timing viewer | [Arsenal study](docs/playtest/arsenal.md) | Check deliberate selection and timing with a player under FORM-01 |
 | NCI-29 | Pickup visibility and playtest notes | Needs player | Gate lane cues, bounded pickup sizes, matched race captures and a local playtest notebook | [Pickup visibility](docs/playtest/pickup-visibility.md) | Compare the first unassisted drive with G3 and PLAY-01. Keep new section design paused. |
+| NCI-30 | Gameplay review | Review only | Three proposals per mode, controlled driving comparisons and offline Inn continuity | [Gameplay review](docs/playtest/gameplay-review.md) | Review a deliberate Aftertouch test first. Hold new section work, track expansion and tuning for review. |
 
 ## How a change moves through the project
 

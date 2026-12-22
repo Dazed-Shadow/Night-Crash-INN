@@ -12,6 +12,10 @@
 | INN-06 | Motor Lodge | Spend Scrap after discoveries and finishes to expand the garage. | Two bays grow to six over five levels. Existing Studio builds remain available. | Built locally |
 | INN-07 | Gallery | Design, equip, light and photograph a car. | Each saved bay retains paint, graphics, lettering and decal. Wide and square PNGs can be shared independently of saves. | Built locally |
 
+## Arcade of Haunts · Review only
+
+[PLAY-04](../docs/playtest/gameplay-review.md) links cabinet scores, trophy cards and optional racing clues to a room mystery and cosmetic rewards. Start the review with sums of 13, then consider suits and hands. The current Grounds and INN-08 return test remain unchanged.
+
 ## Future decoration idea · Leave a light on
 
 After one race, offer a single optional porch change. Preview the light on the player's own car. Let the driver skip straight to another race. Close the game, return the following day and check whether the player notices the light and wants to earn a second piece.
