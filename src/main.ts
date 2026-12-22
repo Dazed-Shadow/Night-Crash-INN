@@ -256,7 +256,7 @@ function enter(slot:string,place:string,label:string,ready:()=>void){
   if(arrival)return
   clearScreen()
   phase='loading'
-  arrival={...showArrival(place,label,slot==='grounds'?'grounds':mode),ready}
+  arrival={...showArrival(place,label,slot==='grounds'?'grounds':mode,save.grounds.firstReel),ready}
   audio.setMusic(slot,slot==='grounds'?1:2)
 }
 function openGrounds(){

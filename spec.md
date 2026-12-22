@@ -1,10 +1,16 @@
 # Night Crash Inn · Current game spec
 
+## Generation II · NCI-34
+
+DEC-066 adds the [first Double Feature](docs/playtest/double-feature.md) to the private study. In the Grounds, reach the Crypt at Bone Orchard. Keeping the reel is optional and free. Remember one discovery flag in the profile. Leave weapons, currencies, garage counts and race state alone.
+
+After discovery, open the cinema at the Inn and select the framed poster to compare The Naked Gun (1988) with The Last Slip. Pair them on the three-second Midnight Brawl arrival. Alternate them in place on small screens. Selecting a print holds the timer until the player resumes or continues. Other arrivals retain their own art. Keep the film print out of practice, generic editions and saves. Review these three views before considering any additional film.
+
 ## Generation II · NCI-33
 
 DEC-065 adds the [family welcome and drive-in arrivals](docs/playtest/welcome.md) to the game. Give the letter an untimed first screen and an envelope in the lobby. Keep the racing remembrance separate. Start your engines uses the current sound settings. Each race mode and Night Inn has its own poster. The poster timer is three seconds, can be held and can be skipped. Start the race countdown or Grounds visit only on exit.
 
-The local study can supply the family addressee privately. Keep the name out of generic builds, practice, career data and exports. The proposed Crypt collection and account drawer are future work. The Bristol driving review and hold on balance changes remain in force.
+The local study can supply the family addressee privately. Keep the name out of generic builds, practice, career data and exports. The first Crypt find follows in NCI-34. The account drawer remains a proposal. The Bristol driving review and hold on balance changes remain in force.
 
 ## Generation II · NCI-32
 

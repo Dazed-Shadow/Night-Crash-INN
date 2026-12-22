@@ -38,6 +38,8 @@ Laps include the Midnight Brawl Showdown. A finish earns one star, meeting the s
 
 ## 2. Modes
 
+[NCI-34 · Dad’s Double Feature](../docs/playtest/double-feature.md) changes two places in the private study. Night Inn offers one film at the Crypt and a framed display on return. Midnight Brawl can pair that print with The Last Slip after discovery. The same countdown and track choices apply.
+
 [NCI-33 · Family welcome](../docs/playtest/welcome.md) opens before the lobby. Midnight Brawl shows Pit Grim in The Last Slip. Cursed Circuit shows Carrie Clutch and the key to room 13. Night Inn shows Jack O'Apex at the desk. Holding an arrival keeps its destination waiting. Progression, race rules and track choices stay unchanged.
 
 [NCI-32 · Bristol follow-up](../docs/playtest/bristol-contact.md) applies to both modes. Tap either Shunt direction or steer and press Q. A missed lunge costs extra speed. Pressed doors exchange speed and scrub under load. A successful player Aftertouch holds the rival in view. All seven form pairs have distinct activation effects on the banking. Bristol practice uses a disposable profile.

@@ -3,6 +3,7 @@ import circuit from './posters/circuit.webp'
 import inn from './posters/inn.webp'
 import { icon } from './art.ts'
 import './arrival.css'
+import { familyPrint, inspectPrint } from './doubleFeature.ts'
 
 const posters={
   brawl:{art:slip,alt:'The Last Slip. Pit Grim skids on a banana peel with the checkered flag in hand.',
@@ -16,7 +17,7 @@ export type Feature=keyof typeof posters
 const duration=3000
 
 // Only the arrival clock runs here. The race and its countdown start on exit.
-export function showArrival(destination:string,mode:string,feature:Feature){
+export function showArrival(destination:string,mode:string,feature:Feature,firstReel:boolean){
   const panel=document.createElement('section')
   panel.className='arrival'
   panel.dataset.feature=feature
@@ -41,22 +42,52 @@ export function showArrival(destination:string,mode:string,feature:Feature){
   image.alt=poster.alt
   panel.querySelector('h1')!.textContent=mode
   panel.querySelector('h2')!.textContent=destination
+  const paired=feature==='brawl'&&firstReel&&familyPrint
+  let second:HTMLImageElement|undefined
+  if(paired){
+    panel.classList.add('paired')
+    const print=panel.querySelector('.feature-print')!
+    const main=document.createElement('button')
+    main.dataset.slip=''
+    main.setAttribute('aria-label','Inspect The Last Slip')
+    main.append(image)
+    print.append(main)
+    panel.querySelector('header')!.innerHTML='<span>Tonight’s</span> Double Feature'
+    const guest=document.createElement('button')
+    guest.className='feature-guest'
+    guest.setAttribute('aria-label','Inspect The Naked Gun')
+    guest.innerHTML='<img alt="The Naked Gun"><span>Dad’s pick &nbsp; · &nbsp; 1988</span>'
+    second=guest.querySelector('img')!
+    second.src=paired
+    panel.append(guest)
+    const inspect=(which:0|1)=>{
+      if(!held)hold.click()
+      inspectPrint(panel,which)
+    }
+    main.onclick=()=>inspect(1)
+    guest.onclick=()=>inspect(0)
+  }
   const hold=panel.querySelector<HTMLButtonElement>('[data-hold]')!
   const next=panel.querySelector<HTMLButtonElement>('[data-continue]')!
   const meter=panel.querySelector('i')!
   const steady=document.body.classList.contains('reduce')||matchMedia('(prefers-reduced-motion: reduce)').matches
   let held=false,skip=false,start=0,elapsed=0
-  const proceed=()=>{skip=true}
+  const proceed=()=>{if(!panel.querySelector('dialog[open]'))skip=true}
   hold.onclick=()=>{
     held=!held
     panel.classList.toggle('holding',held)
     hold.setAttribute('aria-pressed',String(held))
-    hold.textContent=held?'Resume timer':'Hold poster'
+    hold.textContent=held?'Resume timer':paired?'Hold posters':'Hold poster'
+    if(paired)panel.querySelector('blockquote')!.innerHTML=held
+      ?'Pick a poster to compare.<cite>Dad’s Double Feature</cite>'
+      :`“${poster.line}”<cite>${poster.actor}</cite>`
     start=0
   }
+  if(paired)hold.textContent='Hold posters'
   next.onclick=proceed
   const key=(e:KeyboardEvent)=>{
-    if(!e.repeat&&(e.key==='Escape'||(e.key==='Enter'&&e.target!==hold))){
+    if(panel.querySelector('dialog[open]'))return
+    if(!e.repeat&&(e.key==='Escape'||(e.key==='Enter'&&!(e.target instanceof HTMLButtonElement)))){
       e.preventDefault()
       proceed()
     }
@@ -66,10 +97,11 @@ export function showArrival(destination:string,mode:string,feature:Feature){
   return {proceed,update(now:number){
     // Wait for the local poster before timing it. Continue works immediately.
     if(!skip){
-      if(held||!image.complete)return false
+      if(held||!image.complete||(second&&!second.complete))return false
       if(start)elapsed+=now-start
       start=now
       const t=Math.min(1,elapsed/duration)
+      if(second&&t>=.5)panel.classList.add('second-print')
       if(!steady)meter.style.transform='scaleX('+t+')'
       if(t<1)return false
     }

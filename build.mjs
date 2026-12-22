@@ -103,7 +103,17 @@ export async function buildGame(root = process.cwd(), { study = false } = {}) {
     }
     const preview = bundled.replace('</body>', () => notes + '</body>')
     const name = addressee.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
-    const personal = name ? preview.replace('</head>', () => '<meta name="inn-dedication" content="'+name+'"></head>') : preview
+    // Only the full private study gets the family print. A fresh checkout
+    // has no artwork in assets/creator and keeps the original single bill.
+    let tags = name ? '<meta name="inn-dedication" content="'+name+'">' : ''
+    try {
+      const print = await readFile(join(root, 'assets', 'creator', 'first-reel.webp'))
+      if (print.toString('ascii',0,4)!=='RIFF' || print.toString('ascii',8,12)!=='WEBP') throw Error('Invalid family print')
+      tags += '<meta name="inn-first-reel" content="data:image/webp;base64,'+print.toString('base64')+'">'
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+    }
+    const personal = preview.replace('</head>', () => tags + '</head>')
     const drill = join(dirname(directory), 'Driving Practice.html')
     const practiceStyle = await readFile(join(root, 'src/study/recovery.css'), 'utf8')
     await writeFile(drill + '.tmp', preview.replace('</head>', () =>

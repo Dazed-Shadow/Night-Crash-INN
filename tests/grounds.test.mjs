@@ -7,6 +7,22 @@ import { makeConfig, settle, startRun } from '../src/meta/run.ts'
 const result = { position:5, completed:true, bossWin:false, score:340, scrap:23, takedowns:3, bigOne:2,
   aftertouch:1, clean:3, kicks:4, skill:true, hull:.45, patches:[1,1,2,4,0,0], spare:false, pact:'', crypt:0 }
 
+test('the first reel persists separately from weapons, race progress and garage materials', () => {
+  const save=defaultSave()
+  startRun(save)
+  delete save.grounds.firstReel
+  assert.equal(parseSave(exportSave(save)).grounds.firstReel,false)
+  for(const invalid of [1,'true',{},['film']])assert.equal(readGrounds({firstReel:invalid}).firstReel,false)
+  save.grounds.firstReel=true
+  const restored=parseSave(exportSave(save))
+  assert.equal(restored.grounds.firstReel,true)
+  assert.deepEqual(restored.grounds.opened,[])
+  assert.deepEqual(restored.activeRun,save.activeRun)
+  assert.deepEqual(restored.currencies,save.currencies)
+  assert.deepEqual(garageNeeds(restored),garageNeeds(defaultSave()))
+  assert.equal(cacheStops.length,8)
+})
+
 test('older profiles keep the active heat and funds, invalid Grounds data is bounded', () => {
   const old = defaultSave()
   startRun(old)

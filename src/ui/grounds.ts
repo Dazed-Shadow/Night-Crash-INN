@@ -1,4 +1,5 @@
 import './grounds.css'
+import { familyPrint, showReel } from './doubleFeature.ts'
 import { writeSave, type SaveData } from '../core/storage.ts'
 import { STOPS, cacheStops, claimTrial, trialReady, unseal, buildBay, garageNeeds, garagePlans, fitTreasure, treasure, type Stop } from '../meta/grounds.ts'
 import { groundsSet } from '../render/grounds.ts'
@@ -33,6 +34,7 @@ export function showGrounds(root:HTMLElement,save:SaveData,renderer:WebGLRendere
   const initial=STOPS.find(s=>s.id===state.station)??STOPS[1]
   let x=initial.x-125,y=initial.y,face=1,speed=0,t=0,last=0
   let tx=x,ty=y,active:Stop|undefined,auto:Stop|undefined
+  let reelVisit=false
   let scroll=0,wide=1400,showing=false,spinning=false,progress=0,attempt=0
   const keys=new Set<string>()
   const refreshSet=()=>{set.dispose();set=groundsSet(renderer,save.loadout.studio,state.level)}
@@ -52,6 +54,7 @@ export function showGrounds(root:HTMLElement,save:SaveData,renderer:WebGLRendere
     <div class="g-controls">
       <div class="g-walk"><button data-walk="left" aria-label="Walk left">${icon('back')}</button>
       <button data-walk="right" aria-label="Walk right">${icon('next')}</button></div>
+      ${familyPrint?'<button data-cinema></button>':''}
       <button data-map>${icon('book')}<span></span></button>
       <button data-search></button>
     </div>
@@ -60,6 +63,7 @@ export function showGrounds(root:HTMLElement,save:SaveData,renderer:WebGLRendere
   const pins=STOPS.map(stop=>({stop,button:el<HTMLButtonElement>('[data-cache="'+stop.id+'"]')}))
   function update(){
     el('.g-stats').innerHTML=`<span>${icon('scrap')}${save.currencies.scrap}</span><span>${ember}${state.embers}</span>`
+    if(familyPrint)el('[data-cinema]').textContent=state.firstReel?'Inn cinema':'Crypt'
     el('[data-map] span').textContent='Map · '+state.opened.length+'/'+cacheStops.length
     el('[data-gallery] span').textContent='Garage · '+state.level
     for(const {stop,button} of pins){
@@ -71,16 +75,29 @@ export function showGrounds(root:HTMLElement,save:SaveData,renderer:WebGLRendere
   function close(){
     spinning=showing=false;overlay.hidden=true;panel.replaceChildren()
     for(const child of root.children)if(child!==overlay)(child as HTMLElement).inert=false
+    panel.setAttribute('aria-label','Grounds activity')
     active=undefined;action.textContent='';update()
+    if(familyPrint&&reelVisit){el('[data-cinema]').focus({preventScroll:true});reelVisit=false}
+  }
+  function openPanel(reel=false){
+    tx=x;ty=y;auto=undefined;keys.clear()
+    overlay.hidden=false;showing=true;spinning=false;reelVisit=reel
+    for(const child of root.children)if(child!==overlay)(child as HTMLElement).inert=true
   }
   function dialog(title:string,tag:string,contents:string){
-    tx=x;ty=y;auto=undefined;keys.clear()
-    overlay.hidden=false;showing=true;spinning=false
-    for(const child of root.children)if(child!==overlay)(child as HTMLElement).inert=true
+    openPanel()
     panel.innerHTML=`<header><div><small>${tag}</small><h3>${title}</h3></div><button data-dismiss aria-label="Close">×</button></header>${contents}`
     on('[data-dismiss]',close)
     el('[data-dismiss]').focus({preventScroll:true})
     panel.scrollTop=0
+  }
+  function screenReel(room:boolean){
+    if(!familyPrint)return
+    openPanel(true)
+    showReel(panel,room,{collected:state.firstReel,leave:close,lobby:h.back,collect:()=>{
+      state.firstReel=true
+      store();update();h.note(660)
+    }})
   }
   function go(s:Stop){
     close()
@@ -138,6 +155,8 @@ export function showGrounds(root:HTMLElement,save:SaveData,renderer:WebGLRendere
     const price=owned?'Already owned · Free discovery':s.scrap+s.embers===0?'Welcome gift · Free':s.scrap+' Scrap  +  '+s.embers+' Ember'+(s.embers===1?'':'s')
     const info=weapon?.description??(gear?.slot==='backdrop'?'Driver portrait background':gear?.slot==='finish'?'Car finish · Studio':'Driver helmet · Studio')
     dialog(found?name:s.name,justOpened?'New discovery':found?'Discovered · '+s.name:s.kind+' cache',`
+      ${familyPrint&&s.id==='crypt'?'<button data-film>Crypt · '+(state.firstReel?'View memento':'Inspect film tin')+'</button>':''}
+      ${familyPrint&&state.firstReel&&s.id==='porch'?'<button data-film>Enter Inn cinema</button>':''}
       <div class="g-reward ${justOpened?'new':''}">
         ${weapon?itemGlyph(weapon.id):gear?.slot==='finish'?icon('car'):'<canvas width="224" height="224"></canvas>'}
         <div><strong>${found?info:price}</strong><p>${found?(s.prize==='thunder'?'Available at gates in positions 11–16.':equipped?'Equipped for your next race.':'Available in both race modes.'):s.story}</p></div>
@@ -145,6 +164,7 @@ export function showGrounds(root:HTMLElement,save:SaveData,renderer:WebGLRendere
       ${!found&&locked?'<p>Earn Scrap on the track. Find Embers at Wisp Well or by racing.</p>':''}
       <div class="g-actions"><button data-walk-on>${found?'Continue':'Back'}</button>
       ${!found?`<button data-unseal class="g-hot" ${locked?'disabled':''}>Open cache</button>`:!equipped&&s.prize!=='thunder'?`<button data-fit class="g-hot">${gear?'Equip':'Start with this'}</button>`:''}</div>`)
+    if(el('[data-film]'))on('[data-film]',()=>screenReel(s.id==='porch'))
     if(gear&&gear.slot!=='finish')drawPortrait(el('canvas'),{...save.loadout.studio,[gear.slot]:gear.value},0,justOpened?'win':'idle')
     on('[data-walk-on]',close)
     if(!found)on('[data-unseal]',()=>{
@@ -159,16 +179,23 @@ export function showGrounds(root:HTMLElement,save:SaveData,renderer:WebGLRendere
   }
   function visit(s:Stop){
     auto=undefined;state.station=s.id;store()
-    if(s.kind==='garage')workshop()
+    if(reelVisit&&s.id==='crypt')screenReel(false)
+    else if(s.kind==='garage')workshop()
     else if(s.kind==='trial')trial()
     else find(s)
   }
   on('[data-gallery]',h.gallery);on('[data-sound]',h.radio);on('[data-lobby]',h.back)
+  if(familyPrint)on('[data-cinema]',()=>{
+    if(state.firstReel){screenReel(true);return}
+    go(STOPS.find(s=>s.id==='crypt')!)
+    reelVisit=true
+  })
   on('[data-map]',map);on('[data-search]',()=>{if(active)visit(active);else map()})
   overlay.onclick=e=>{if(e.target===overlay)close()}
   for(const {stop,button} of pins)button.onclick=()=>go(stop)
   el('.g-field').onpointerdown=e=>{
     if((e.target as HTMLElement).closest('button'))return
+    reelVisit=false
     auto=undefined;tx=scroll+e.clientX/innerWidth*wide;ty=Math.max(455,Math.min(570,e.clientY/innerHeight*H))
   }
   for(const dir of ['left','right']){
@@ -179,7 +206,7 @@ export function showGrounds(root:HTMLElement,save:SaveData,renderer:WebGLRendere
   }
   const movement:Record<string,string>={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down'}
   window.addEventListener('keydown',e=>{
-    if(root.inert||e.ctrlKey||e.metaKey||document.hidden)return
+    if((showing&&panel.querySelector('dialog[open]'))||root.inert||e.ctrlKey||e.metaKey||document.hidden)return
     if(e.code==='Escape'&&!e.repeat){if(showing)close();else h.back();return}
     if(showing){
       if(spinning&&['Space','KeyE'].includes(e.code)){e.preventDefault();if(!e.repeat)el('[data-catch]').click()}
@@ -202,7 +229,8 @@ export function showGrounds(root:HTMLElement,save:SaveData,renderer:WebGLRendere
       el('.g-meter b').style.left=progress*100+'%'
     }
     const dx=Number(keys.has('right'))-Number(keys.has('left')),dy=Number(keys.has('down'))-Number(keys.has('up'))
-    if(dx||dy){auto=undefined;tx=x+dx*52;ty=y+dy*52}
+    if(showing&&reelVisit)return
+    if(dx||dy){reelVisit=false;auto=undefined;tx=x+dx*52;ty=y+dy*52}
     tx=Math.max(83,Math.min(W-100,tx));ty=Math.max(455,Math.min(570,ty))
     const left=tx-x,down=ty-y,dist=Math.hypot(left,down)
     const amount=Math.min(1,dt*(auto?Math.max(510,dist*2.85):397)/Math.max(dist,.01))
