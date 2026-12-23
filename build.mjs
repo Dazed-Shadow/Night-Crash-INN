@@ -64,7 +64,8 @@ export async function writeEditions(root, html) {
 
 // Build a conventional Vite distribution and a portable file with no runtime fetches.
 // A separate root lets the offline test run the same pipeline on a small fixture.
-export async function buildGame(root = process.cwd(), { study = false } = {}) {
+export async function buildGame(root = process.cwd(), { study = false, playtest = false } = {}) {
+  if (playtest && study) throw Error('Choose one edition')
   const { build } = await import('vite')
   const directory = study ? join(root, 'reports', 'generation-ii', 'dist') : join(root, 'dist')
   await build({ root, base: './', define: { 'import.meta.env.NCI_REVIEW': JSON.stringify(study) }, build: {
@@ -84,6 +85,13 @@ export async function buildGame(root = process.cwd(), { study = false } = {}) {
   const notice = (await Promise.all(['three', '@fontsource/barlow-condensed', '@fontsource/tomorrow'].map(async pkg =>
     pkg + '\n' + await readFile(new URL('./node_modules/' + pkg + '/LICENSE', import.meta.url), 'utf8')))).join('\n\n')
   await writeFile(join(directory, 'THIRD-PARTY.txt'), notice)
+  // Use the normal web bundle. Add only the empty, browser-local notebook.
+  // Stop before reading any creator files or rewriting the portable releases.
+  if (playtest) {
+    const notes = await readFile(join(root, 'src/study/playtest.html'), 'utf8')
+    await writeFile(join(directory, 'index.html'), html.replace('</body>', () => notes + '</body>'))
+    return
+  }
   const logo = 'data:image/svg+xml;base64,' + (await readFile(new URL('./night-crash-inn.svg', import.meta.url))).toString('base64')
   const bundled = html.replace(/(?:\.\/|\/)(?:assets\/)?night-crash-inn(?:-[^"]+)?\.svg/, logo)
     .replace(script[0], () => '<script type="module">' + js.replace(/<\/script/gi, '<\\/script') + '</script>')

@@ -1,6 +1,6 @@
 # Night Crash Inn
 
-**Generation II development** · [Art direction and first playable target](docs/generation-ii/README.md) · [Baseline checks](docs/playtest/generation-ii.md)
+**Generation II development** · [Netlify playtest and private Family Edition](docs/playtest/netlify.md) · [Art direction and first playable target](docs/generation-ii/README.md) · [Baseline checks](docs/playtest/generation-ii.md)
 
 Run `npm run study:daytona` with Chrome installed to inspect [Daytona Full Moon](docs/playtest/daytona-full-moon.md). The offline viewer covers the entire oval. Choose a landmark, Crowd or Rooms for a close-up, Drivers for all eight turntables, or Chase and Hood to drive the lap. Freeze holds the activity while you orbit.
 

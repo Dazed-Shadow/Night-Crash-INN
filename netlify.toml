@@ -1,0 +1,10 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# The live site keeps its own production configuration. This branch only.
+[context."codex/generation-ii"]
+  command = "npm run build:playtest"
+  publish = "dist"
+  ignore = 'test "$NCI_PLAYTEST" != "enabled"'
+
+[context."codex/generation-ii".environment]
+  NODE_VERSION = "26"

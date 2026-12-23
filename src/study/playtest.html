@@ -1,4 +1,4 @@
-<!-- Included in the offline study only. No note or test data goes into career storage. -->
+<!-- Notes stay in this browser, separate from career storage. -->
 <style>
 [data-notes]{color:var(--cyan);font:800 18px var(--display);text-transform:uppercase}
 .top [data-notes]{font-size:clamp(14px,1.25vw,20px);padding-inline:3px}
@@ -178,7 +178,7 @@ form.onsubmit=e=>{
 }
 download.onclick=()=>{
   const lines=ordered().map(n=>[describe(n),n.context,n.setup,n.text].filter(Boolean).join('\n'))
-  const text=['Night Crash Inn · Generation II · NCI-33',...lines].join('\n\n')
+  const text=['Night Crash Inn · Generation II · NCI-37',...lines].join('\n\n')
   const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}))
   const a=document.createElement('a')
   a.href=url;a.download='NCI-playtest-'+new Date().toISOString().slice(0,10)+'.txt'

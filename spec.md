@@ -1,5 +1,9 @@
 # Night Crash Inn · Current game spec
 
+## Generation II · NCI-37
+
+DEC-069 prepares [two web builds](docs/playtest/netlify.md) without changing the main release. A Generation II branch build includes browser-local notes and the standard game. Only the separately packaged Family Edition includes the local portrait, named dedication and private cinema. Keep that package outside Git and continuous deployment. Both builds restore the published soundtrack from the checked-in portable edition. Keep local edits, player data and raw assets off the server.
+
 ## Generation II · NCI-36
 
 DEC-068 adds [two Double Features](docs/playtest/second-bill.md) to the private study. In the Crypt or Inn cinema select a film tin, ignition key or desk bell. Turning the key or ringing the bell gives an immediate response. Only the Keep action saves a new discovery. The two new flags default to false on old profiles. Preserve the original reel, weapons, caches, currency and active run.

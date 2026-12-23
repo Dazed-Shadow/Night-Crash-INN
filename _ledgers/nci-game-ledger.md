@@ -38,6 +38,8 @@ Laps include the Midnight Brawl Showdown. A finish earns one star, meeting the s
 
 ## 2. Modes
 
+[NCI-37 · Netlify preparation](../docs/playtest/netlify.md) separates the branch playtest from the private Family Edition. The public web build includes the local notebook. The family package includes the portrait and all three Double Features. Each origin has separate browser storage.
+
 [NCI-36 · Two more Double Features](../docs/playtest/second-bill.md) expands the private cinema to three films. The key pairs Christine with Cursed Circuit. The bell pairs Psycho with Night Inn. Each has a separate discovery flag, framed print and short. The eight Grounds caches and race rewards are unchanged.
 
 [NCI-35 · Interactive keepsakes](../docs/playtest/keepsakes.md) adds a menu portrait in the private study, a folding letter, an engine preview, a Crypt ticket and a projector in the Inn. The first Double Feature remains the only movie pairing.

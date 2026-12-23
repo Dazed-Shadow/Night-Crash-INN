@@ -1,6 +1,6 @@
 # Night Crash Inn · Project status
 
-December 22, 2026 · The creator approved [Christine and Psycho](docs/playtest/second-bill.md) and the [interactive keepsakes](docs/playtest/keepsakes.md) together for the local Generation II branch. The [welcome and drive-in arrivals](docs/playtest/welcome.md) remain available. The [Bristol follow-up](docs/playtest/bristol-contact.md) is ready for another drive. The [speed and Aftertouch review](docs/playtest/driving-feel.md) remains open. Perk and competition balance, the other [gameplay proposals](docs/playtest/gameplay-review.md) and new section work remain on hold. See the [spec](spec.md) and [backlog](_ledgers/backlog.md). Physical phone checks remain open.
+December 22, 2026 · [Netlify preparation](docs/playtest/netlify.md) keeps the playtest and Family Edition separate. The creator approved [Christine and Psycho](docs/playtest/second-bill.md) and the [interactive keepsakes](docs/playtest/keepsakes.md) together for the local Generation II branch. The [welcome and drive-in arrivals](docs/playtest/welcome.md) remain available. The [Bristol follow-up](docs/playtest/bristol-contact.md) is ready for another drive. The [speed and Aftertouch review](docs/playtest/driving-feel.md) remains open. Perk and competition balance, the other [gameplay proposals](docs/playtest/gameplay-review.md) and new section work remain on hold. See the [spec](spec.md) and [backlog](_ledgers/backlog.md). Physical phone checks remain open.
 
 | ID | Phase | Status | Scope | Evidence | Next gate |
 |---|---|---|---|---|---|
@@ -40,6 +40,7 @@ December 22, 2026 · The creator approved [Christine and Psycho](docs/playtest/s
 | NCI-34 | Dad’s Double Feature | Needs player | One Crypt memento, a framed film at the Inn and a paired Midnight Brawl arrival in the private local study | [First Double Feature review](docs/playtest/double-feature.md) | Review all three views and the return visit before a second film. Physical phone, Bristol and Aftertouch checks remain open. |
 | NCI-35 | Interactive keepsakes | Needs player | Optional menu portrait, folding letter, engine and light cues, two-sided ticket and a playable eight-second short at the Inn | [Keepsakes and projector review](docs/playtest/keepsakes.md) | Creator review complete. Check the ticket, projector controls and engine volume on a physical phone. |
 | NCI-36 | Two more Double Features | Needs player | Christine with Cursed Circuit and Psycho with Night Inn. Two Crypt mementos, two framed tribute prints and two silent shorts in the private study. | [Key and bell review](docs/playtest/second-bill.md) | Both pairings approved. Check the selector and heat label on a physical phone. Bristol and Aftertouch playtests remain open. |
+| NCI-37 | Netlify preparation | Prepared | Generation II branch, playtest with local notes, separate private Family Edition and checks for both packages | [Netlify review](docs/playtest/netlify.md) | Review hosting separately. Confirm the intended audience before sharing the Family Edition and test access while signed out. |
 
 ## How a change moves through the project
 

@@ -106,7 +106,7 @@ try{
   await tap('#export-pad')
   const file=await download
   const exported=await readFile(await file.path(),'utf8')
-  assert.match(exported,/NCI-33[\s\S]*DRIVE-02[\s\S]*Isolated export check/)
+  assert.match(exported,/NCI-\d+[\s\S]*DRIVE-02[\s\S]*Isolated export check/)
   assert.deepEqual(errors,[])
   console.log('Race controls clear at 3 sizes. Offline notes export passed.')
 }catch(e){

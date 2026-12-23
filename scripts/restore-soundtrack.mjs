@@ -6,8 +6,8 @@ import { join, resolve } from 'node:path'
 import { MANIFEST, parseManifest } from '../src/audio/manifest.ts'
 
 const root = resolve(import.meta.dirname, '..')
-export async function restorePack(folder=root) {
-  const destination=join(folder,'assets','after-hours')
+export async function restorePack(folder=root,output=folder) {
+  const destination=join(output,'assets','after-hours')
   try {
     await stat(join(destination,MANIFEST))
     return false
